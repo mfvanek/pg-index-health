@@ -15,7 +15,6 @@ import io.github.mfvanek.pg.core.checks.common.Diagnostic;
 import io.github.mfvanek.pg.core.fixtures.support.DatabaseAwareTestBase;
 import io.github.mfvanek.pg.core.fixtures.support.DatabasePopulator;
 import io.github.mfvanek.pg.model.column.Column;
-import io.github.mfvanek.pg.model.column.PgColumnType;
 import io.github.mfvanek.pg.model.context.PgContext;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
@@ -48,7 +47,7 @@ class PrimaryKeysWithIntegerTypeCheckOnHostTest extends DatabaseAwareTestBase {
                 .containsExactly(
                     Column.ofInteger(ctx, "\"bad-table\"", "\"bad-id\""),
                     Column.ofInteger(ctx, "int_identity_pk", "id"),
-                    Column.ofNotNull(ctx, "smallint_identity_pk", "id", PgColumnType.SMALLINT)
+                    Column.ofSmallint(ctx, "smallint_identity_pk", "id")
                 ));
     }
 
