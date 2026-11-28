@@ -296,6 +296,40 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     }
 
     /**
+     * Constructs an {@code IndexWithColumns} object of zero size with one not-null column of {@code smallint} type and given context.
+     *
+     * @param ctx        the schema context to enrich table and index name; must be non-null.
+     * @param tableName  table name; should be non-blank.
+     * @param indexName  index name; should be non-blank.
+     * @param columnName column name; should be non-blank.
+     * @return {@code IndexWithColumns}
+     * @since 0.60.0
+     */
+    public static IndexWithColumns ofSmallint(final PgContext ctx,
+                                              final String tableName,
+                                              final String indexName,
+                                              final String columnName) {
+        return ofNotNull(ctx, tableName, indexName, columnName, PgColumnType.SMALLINT.getColumnType());
+    }
+
+    /**
+     * Constructs an {@code IndexWithColumns} object of zero size with one nullable column of {@code smallint} type and given context.
+     *
+     * @param ctx        the schema context to enrich table and index name; must be non-null.
+     * @param tableName  table name; should be non-blank.
+     * @param indexName  index name; should be non-blank.
+     * @param columnName column name; should be non-blank.
+     * @return {@code IndexWithColumns}
+     * @since 0.60.0
+     */
+    public static IndexWithColumns ofNullableSmallint(final PgContext ctx,
+                                                      final String tableName,
+                                                      final String indexName,
+                                                      final String columnName) {
+        return ofNullable(ctx, tableName, indexName, columnName, PgColumnType.SMALLINT.getColumnType());
+    }
+
+    /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column of {@code character varying} type and given context.
      *
      * @param ctx        the schema context to enrich table and index name; must be non-null.

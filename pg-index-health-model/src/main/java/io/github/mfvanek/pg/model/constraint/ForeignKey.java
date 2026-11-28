@@ -399,6 +399,40 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     }
 
     /**
+     * Constructs a {@code ForeignKey} object with not null column of {@code smallint} type and given context.
+     *
+     * @param ctx            the schema context to enrich table name; must be non-null.
+     * @param tableName      table name; should be non-blank.
+     * @param constraintName constraint name; should be non-blank.
+     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @return {@code ForeignKey}
+     * @since 0.60.0
+     */
+    public static ForeignKey ofSmallint(final PgContext ctx,
+                                        final String tableName,
+                                        final String constraintName,
+                                        final String columnName) {
+        return ofNotNull(ctx, tableName, constraintName, columnName, PgColumnType.SMALLINT.getColumnType());
+    }
+
+    /**
+     * Constructs a {@code ForeignKey} object with nullable column of {@code smallint} type and given context.
+     *
+     * @param ctx            the schema context to enrich table name; must be non-null.
+     * @param tableName      table name; should be non-blank.
+     * @param constraintName constraint name; should be non-blank.
+     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @return {@code ForeignKey}
+     * @since 0.60.0
+     */
+    public static ForeignKey ofNullableSmallint(final PgContext ctx,
+                                                final String tableName,
+                                                final String constraintName,
+                                                final String columnName) {
+        return ofNullable(ctx, tableName, constraintName, columnName, PgColumnType.SMALLINT.getColumnType());
+    }
+
+    /**
      * Constructs a {@code ForeignKey} object with not null column of {@code character varying} type and given context.
      *
      * @param ctx            the schema context to enrich table name; must be non-null.

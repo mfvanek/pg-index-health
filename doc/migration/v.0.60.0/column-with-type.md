@@ -19,8 +19,8 @@ The overloads without `PgContext` have been removed. Use `PgContext.ofDefault()`
 for already qualified table names.
 
 For the most common types there are shortcut factories (all with `PgContext`):
-`ofBigint`, `ofInteger`, `ofVarchar`, `ofText`, `ofCharacter`, `ofBoolean`, `ofTimestamp`, `ofTimestamptz`, `ofUuid`, `ofDate` (not null)
-and `ofNullableBigint`, `ofNullableInteger`, `ofNullableVarchar`, `ofNullableText`, `ofNullableCharacter`, `ofNullableBoolean`,
+`ofBigint`, `ofInteger`, `ofSmallint`, `ofVarchar`, `ofText`, `ofCharacter`, `ofBoolean`, `ofTimestamp`, `ofTimestamptz`, `ofUuid`, `ofDate` (not null)
+and `ofNullableBigint`, `ofNullableInteger`, `ofNullableSmallint`, `ofNullableVarchar`, `ofNullableText`, `ofNullableCharacter`, `ofNullableBoolean`,
 `ofNullableTimestamp`, `ofNullableTimestamptz`, `ofNullableUuid`, `ofNullableDate` (nullable).
 
 ```java
