@@ -320,7 +320,8 @@ public final class DatabasePopulator implements AutoCloseable {
     }
 
     /**
-     * Configures a table with an identity column as primary key.
+     * Configures a table with an identity column as primary key
+     * and tables with generated and not generated primary keys of smallint/integer type.
      *
      * @return this {@code DatabasePopulator} instance
      */
@@ -388,6 +389,7 @@ public final class DatabasePopulator implements AutoCloseable {
 
     /**
      * Configures partitioned tables with varchar, char, money, timestamp, blob, enum, json, serial and incrementing columns,
+     * a partitioned table with an integer identity primary key,
      * a partitioned table with very long names, a partitioned table with a dropped column
      * and a partitioned index with an unnecessary WHERE clause.
      *

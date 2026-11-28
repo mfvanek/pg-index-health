@@ -121,6 +121,14 @@ public class CreatePartitionedTableWithVarcharStatement extends AbstractDbStatem
                 create table if not exists {schemaName}.tp_dropped_column_default
                     partition of {schemaName}.tp_dropped_column default;""",
             """
+                create table if not exists {schemaName}.tp_int_identity_pk(
+                    id integer not null generated always as identity primary key,
+                    name text not null
+                ) partition by range (id);""",
+            """
+                create table if not exists {schemaName}.tp_int_identity_pk_default
+                    partition of {schemaName}.tp_int_identity_pk default;""",
+            """
                 create index if not exists "idx_deliveries_status-id"
                     on {schemaName}.deliveries (status, id)
                     where id is not null;"""

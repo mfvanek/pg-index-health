@@ -43,6 +43,7 @@ import io.github.mfvanek.pg.core.checks.host.NotValidConstraintsCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ObjectsNotFollowingNamingConventionCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PossibleObjectNameOverflowCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PrimaryKeysThatMostLikelyNaturalKeysCheckOnHost;
+import io.github.mfvanek.pg.core.checks.host.PrimaryKeysWithIntegerTypeCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PrimaryKeysWithSerialTypesCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PrimaryKeysWithVarcharCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.SelfReferencedForeignKeysCheckOnHost;
@@ -180,7 +181,8 @@ abstract class AutoConfigurationTestBase {
             UnloggedTablesCheckOnHost.class,
             UnloggedSequencesCheckOnHost.class,
             ColumnsWithEnumTypeCheckOnHost.class,
-            CyclicForeignKeysCheckOnHost.class
+            CyclicForeignKeysCheckOnHost.class,
+            PrimaryKeysWithIntegerTypeCheckOnHost.class
         );
     }
 }
