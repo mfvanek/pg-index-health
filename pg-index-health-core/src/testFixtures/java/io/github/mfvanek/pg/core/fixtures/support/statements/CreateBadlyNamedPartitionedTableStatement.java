@@ -31,7 +31,7 @@ public class CreateBadlyNamedPartitionedTableStatement extends AbstractDbStateme
         return List.of(
             """
                 create table if not exists {schemaName}."one-partitioned"(
-                    "bad-id" bigserial not null primary key,
+                    "bad-id" serial not null primary key,
                     description text,
                     "1st_column" text
                 ) partition by range ("bad-id");""",

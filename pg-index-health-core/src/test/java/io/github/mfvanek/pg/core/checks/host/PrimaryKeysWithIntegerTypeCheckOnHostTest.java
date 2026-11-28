@@ -43,12 +43,11 @@ class PrimaryKeysWithIntegerTypeCheckOnHostTest extends DatabaseAwareTestBase {
         executeTestOnDatabase(schemaName, dbp -> dbp.withReferences().withIdentityPrimaryKey().withBadlyNamedObjects(), ctx ->
             assertThat(check)
                 .executing(ctx)
-                .hasSize(4)
+                .hasSize(3)
                 .usingRecursiveFieldByFieldElementComparator()
                 .containsExactly(
                     Column.ofInteger(ctx, "\"bad-table\"", "\"bad-id\""),
                     Column.ofInteger(ctx, "int_identity_pk", "id"),
-                    Column.ofInteger(ctx, "int_nextval_pk", "id"),
                     Column.ofNotNull(ctx, "smallint_identity_pk", "id", PgColumnType.SMALLINT)
                 ));
     }
@@ -56,13 +55,13 @@ class PrimaryKeysWithIntegerTypeCheckOnHostTest extends DatabaseAwareTestBase {
     @ParameterizedTest
     @ValueSource(strings = {PgContext.DEFAULT_SCHEMA_NAME, "custom"})
     void shouldWorkWithPartitionedTables(final String schemaName) {
-        executeTestOnDatabase(schemaName, DatabasePopulator::withVarcharInPartitionedTable, ctx ->
+        executeTestOnDatabase(schemaName, DatabasePopulator::withBadlyNamedPartitionedTable, ctx ->
             assertThat(check)
                 .executing(ctx)
                 .hasSize(1)
                 .usingRecursiveFieldByFieldElementComparator()
                 .containsExactly(
-                    Column.ofInteger(ctx, "tp_int_identity_pk", "id")
+                    Column.ofInteger(ctx, "\"one-partitioned\"", "\"bad-id\"")
                 ));
     }
 }

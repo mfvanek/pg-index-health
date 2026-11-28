@@ -389,7 +389,6 @@ public final class DatabasePopulator implements AutoCloseable {
 
     /**
      * Configures partitioned tables with varchar, char, money, timestamp, blob, enum, json, serial and incrementing columns,
-     * a partitioned table with an integer identity primary key,
      * a partitioned table with very long names, a partitioned table with a dropped column
      * and a partitioned index with an unnecessary WHERE clause.
      *
