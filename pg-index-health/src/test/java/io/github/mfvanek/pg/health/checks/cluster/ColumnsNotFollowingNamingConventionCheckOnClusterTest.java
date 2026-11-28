@@ -67,7 +67,7 @@ class ColumnsNotFollowingNamingConventionCheckOnClusterTest extends DatabaseAwar
                 .usingRecursiveFieldByFieldElementComparator()
                 .containsExactly(
                     Column.ofNullableText(ctx, "\"one-partitioned\"", "\"1st_column\""),
-                    Column.ofBigint(ctx, "\"one-partitioned\"", "\"bad-id\"")
+                    Column.ofInteger(ctx, "\"one-partitioned\"", "\"bad-id\"")
                 )
         );
     }

@@ -320,7 +320,8 @@ public final class DatabasePopulator implements AutoCloseable {
     }
 
     /**
-     * Configures a table with an identity column as primary key.
+     * Configures a table with an identity column as primary key
+     * and tables with generated and not generated primary keys of smallint/integer type.
      *
      * @return this {@code DatabasePopulator} instance
      */

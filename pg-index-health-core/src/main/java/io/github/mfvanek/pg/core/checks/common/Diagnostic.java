@@ -220,7 +220,11 @@ public enum Diagnostic implements CheckInfo {
     /**
      * Check for cyclic foreign keys (cyclical relationships between tables).
      */
-    CYCLIC_FOREIGN_KEYS;
+    CYCLIC_FOREIGN_KEYS,
+    /**
+     * Check for single-column primary keys of {@code smallint} or {@code integer} type with generated values.
+     */
+    PRIMARY_KEYS_WITH_INTEGER_TYPE;
 
     private final CheckInfo inner;
 

@@ -90,7 +90,8 @@ public final class StandardChecksOnCluster implements Function<HighAvailabilityP
             new UnloggedTablesCheckOnCluster(haPgConnection),
             new UnloggedSequencesCheckOnCluster(haPgConnection),
             new ColumnsWithEnumTypeCheckOnCluster(haPgConnection),
-            new CyclicForeignKeysCheckOnCluster(haPgConnection)
+            new CyclicForeignKeysCheckOnCluster(haPgConnection),
+            new PrimaryKeysWithIntegerTypeCheckOnCluster(haPgConnection)
         );
     }
 }

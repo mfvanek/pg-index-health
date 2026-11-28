@@ -42,6 +42,7 @@ import io.github.mfvanek.pg.core.checks.host.NotValidConstraintsCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ObjectsNotFollowingNamingConventionCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PossibleObjectNameOverflowCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PrimaryKeysThatMostLikelyNaturalKeysCheckOnHost;
+import io.github.mfvanek.pg.core.checks.host.PrimaryKeysWithIntegerTypeCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PrimaryKeysWithSerialTypesCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PrimaryKeysWithVarcharCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.SelfReferencedForeignKeysCheckOnHost;
@@ -420,6 +421,13 @@ public class DatabaseStructureChecksAutoConfiguration {
     @ConditionalOnMissingBean
     public CyclicForeignKeysCheckOnHost cyclicForeignKeysCheckOnHost(final PgConnection pgConnection) {
         return new CyclicForeignKeysCheckOnHost(pgConnection);
+    }
+
+    @Bean
+    @ConditionalOnClass(PrimaryKeysWithIntegerTypeCheckOnHost.class)
+    @ConditionalOnMissingBean
+    public PrimaryKeysWithIntegerTypeCheckOnHost primaryKeysWithIntegerTypeCheckOnHost(final PgConnection pgConnection) {
+        return new PrimaryKeysWithIntegerTypeCheckOnHost(pgConnection);
     }
 
     @Bean

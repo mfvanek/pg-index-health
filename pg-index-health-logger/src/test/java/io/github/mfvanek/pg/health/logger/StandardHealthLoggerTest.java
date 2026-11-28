@@ -101,8 +101,8 @@ class StandardHealthLoggerTest extends StatisticsAwareTestBase {
                         "intersected_indexes:18",
                         "unused_indexes:29",
                         "tables_with_missing_indexes:0",
-                        "tables_without_description:28",
-                        "columns_without_description:72",
+                        "tables_without_description:32",
+                        "columns_without_description:80",
                         "columns_with_json_type:1",
                         "columns_with_serial_types:3",
                         "functions_without_description:6",
@@ -114,7 +114,7 @@ class StandardHealthLoggerTest extends StatisticsAwareTestBase {
                         "duplicated_foreign_keys:3",
                         "intersected_foreign_keys:1",
                         "possible_object_name_overflow:2",
-                        "tables_not_linked_to_others:17",
+                        "tables_not_linked_to_others:21",
                         "foreign_keys_with_unmatched_column_type:5",
                         "tables_with_zero_or_one_column:11",
                         isNotNullConstraintsSupported() ? "objects_not_following_naming_convention:43" : "objects_not_following_naming_convention:31",
@@ -131,15 +131,16 @@ class StandardHealthLoggerTest extends StatisticsAwareTestBase {
                         "columns_with_char_type:4",
                         "tables_with_inheritance:0",
                         "foreign_keys_with_null_values:2",
-                        "tables_with_no_data:24",
+                        "tables_with_no_data:28",
                         "self_referenced_foreign_keys:0",
                         "columns_with_blob_type:0",
                         "tables_with_incrementing_columns:0",
-                        "columns_with_inconsistent_types:18",
+                        "columns_with_inconsistent_types:25",
                         "unlogged_tables:0",
                         "unlogged_sequences:0",
                         "columns_with_enum_type:0",
-                        "cyclic_foreign_keys:0"
+                        "cyclic_foreign_keys:0",
+                        "primary_keys_with_integer_type:3"
                     );
             }
         );
