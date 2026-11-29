@@ -92,7 +92,8 @@ public final class StandardChecksOnCluster implements Function<HighAvailabilityP
             new ColumnsWithEnumTypeCheckOnCluster(haPgConnection),
             new CyclicForeignKeysCheckOnCluster(haPgConnection),
             new PrimaryKeysWithIntegerTypeCheckOnCluster(haPgConnection),
-            new ColumnsWithNullableBooleanCheckOnCluster(haPgConnection)
+            new ColumnsWithNullableBooleanCheckOnCluster(haPgConnection),
+            new PartitionedTablesWithoutPartitionsCheckOnCluster(haPgConnection)
         );
     }
 }

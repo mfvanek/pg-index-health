@@ -41,6 +41,7 @@ import io.github.mfvanek.pg.core.checks.host.IntersectedIndexesCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.InvalidIndexesCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.NotValidConstraintsCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ObjectsNotFollowingNamingConventionCheckOnHost;
+import io.github.mfvanek.pg.core.checks.host.PartitionedTablesWithoutPartitionsCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PossibleObjectNameOverflowCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PrimaryKeysThatMostLikelyNaturalKeysCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PrimaryKeysWithIntegerTypeCheckOnHost;
@@ -436,6 +437,13 @@ public class DatabaseStructureChecksAutoConfiguration {
     @ConditionalOnMissingBean
     public ColumnsWithNullableBooleanCheckOnHost columnsWithNullableBooleanCheckOnHost(final PgConnection pgConnection) {
         return new ColumnsWithNullableBooleanCheckOnHost(pgConnection);
+    }
+
+    @Bean
+    @ConditionalOnClass(PartitionedTablesWithoutPartitionsCheckOnHost.class)
+    @ConditionalOnMissingBean
+    public PartitionedTablesWithoutPartitionsCheckOnHost partitionedTablesWithoutPartitionsCheckOnHost(final PgConnection pgConnection) {
+        return new PartitionedTablesWithoutPartitionsCheckOnHost(pgConnection);
     }
 
     @Bean

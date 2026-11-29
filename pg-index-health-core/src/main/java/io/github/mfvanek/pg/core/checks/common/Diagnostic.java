@@ -228,7 +228,11 @@ public enum Diagnostic implements CheckInfo {
     /**
      * Check for columns of the {@code boolean} type that allow {@code null} values.
      */
-    COLUMNS_WITH_NULLABLE_BOOLEAN;
+    COLUMNS_WITH_NULLABLE_BOOLEAN,
+    /**
+     * Check for partitioned tables that have no partitions.
+     */
+    PARTITIONED_TABLES_WITHOUT_PARTITIONS;
 
     private final CheckInfo inner;
 

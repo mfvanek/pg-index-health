@@ -508,7 +508,8 @@ public final class DatabasePopulator implements AutoCloseable {
     }
 
     /**
-     * Configures empty partitioned tables (including two-level ones) and a two-level partitioned table with data.
+     * Configures empty partitioned tables (including multi-level ones), partitioned tables with data,
+     * and partitioned tables (at any level of the hierarchy) without partitions.
      *
      * @return this {@code DatabasePopulator} instance
      */

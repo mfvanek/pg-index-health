@@ -44,7 +44,7 @@ class TablesWithNoDataCheckOnClusterTest extends StatisticsAwareTestBase {
             assertThat(check)
                 .executing(ctx)
                 .hasSize(6)
-                .usingRecursiveFieldByFieldElementComparatorIgnoringFields()
+                .usingRecursiveFieldByFieldElementComparator()
                 .containsExactly(
                     Table.of(ctx, "\"1st_table\""),
                     Table.of(ctx, "\"bad-table\""),
@@ -68,12 +68,12 @@ class TablesWithNoDataCheckOnClusterTest extends StatisticsAwareTestBase {
 
             assertThat(check)
                 .executing(ctx)
-                .hasSize(2)
-                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("tableSizeInBytes")
+                .hasSize(3)
+                .usingRecursiveFieldByFieldElementComparator()
                 .containsExactly(
+                    Table.of(ctx, "\"EmptyPartitioned\""),
                     Table.of(ctx, "partitioned_table_with_no_data"),
-                    Table.of(ctx, "two_level_partitioned_empty"))
-                .allMatch(t -> t.getTableSizeInBytes() >= 0L);
+                    Table.of(ctx, "two_level_partitioned_empty"));
         });
     }
 }

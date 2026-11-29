@@ -42,6 +42,7 @@ import io.github.mfvanek.pg.core.checks.host.IntersectedIndexesCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.InvalidIndexesCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.NotValidConstraintsCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ObjectsNotFollowingNamingConventionCheckOnHost;
+import io.github.mfvanek.pg.core.checks.host.PartitionedTablesWithoutPartitionsCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PossibleObjectNameOverflowCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PrimaryKeysThatMostLikelyNaturalKeysCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.PrimaryKeysWithIntegerTypeCheckOnHost;
@@ -184,7 +185,8 @@ abstract class AutoConfigurationTestBase {
             ColumnsWithEnumTypeCheckOnHost.class,
             CyclicForeignKeysCheckOnHost.class,
             PrimaryKeysWithIntegerTypeCheckOnHost.class,
-            ColumnsWithNullableBooleanCheckOnHost.class
+            ColumnsWithNullableBooleanCheckOnHost.class,
+            PartitionedTablesWithoutPartitionsCheckOnHost.class
         );
     }
 }
