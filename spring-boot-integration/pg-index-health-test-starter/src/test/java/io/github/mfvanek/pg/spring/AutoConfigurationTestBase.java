@@ -21,6 +21,7 @@ import io.github.mfvanek.pg.core.checks.host.ColumnsWithFixedLengthVarcharCheckO
 import io.github.mfvanek.pg.core.checks.host.ColumnsWithInconsistentTypesCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ColumnsWithJsonTypeCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ColumnsWithMoneyTypeCheckOnHost;
+import io.github.mfvanek.pg.core.checks.host.ColumnsWithNullableBooleanCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ColumnsWithSerialTypesCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ColumnsWithTimestampOrTimetzTypeCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ColumnsWithoutDescriptionCheckOnHost;
@@ -182,7 +183,8 @@ abstract class AutoConfigurationTestBase {
             UnloggedSequencesCheckOnHost.class,
             ColumnsWithEnumTypeCheckOnHost.class,
             CyclicForeignKeysCheckOnHost.class,
-            PrimaryKeysWithIntegerTypeCheckOnHost.class
+            PrimaryKeysWithIntegerTypeCheckOnHost.class,
+            ColumnsWithNullableBooleanCheckOnHost.class
         );
     }
 }

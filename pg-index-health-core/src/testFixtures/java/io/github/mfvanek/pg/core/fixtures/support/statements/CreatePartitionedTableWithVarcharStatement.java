@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * Represents a database statement that creates partitioned tables with varchar, char, money, timestamp,
- * blob, enum, JSON, serial and incrementing columns, and a partitioned table with very long names.
+ * nullable boolean, blob, enum, JSON, serial and incrementing columns, and a partitioned table with very long names.
  */
 public class CreatePartitionedTableWithVarcharStatement extends AbstractDbStatement {
 
@@ -41,6 +41,7 @@ public class CreatePartitionedTableWithVarcharStatement extends AbstractDbStatem
                     contact_person character(500),
                     nickname bpchar(200),
                     safe_word bpchar,
+                    is_archived boolean,
                     primary key (creation_date, ref_type, entity_id)
                 ) partition by range (creation_date);""",
             """

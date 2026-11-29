@@ -92,7 +92,8 @@ public final class StandardChecksOnHost implements Function<PgConnection, List<D
             new UnloggedSequencesCheckOnHost(pgConnection),
             new ColumnsWithEnumTypeCheckOnHost(pgConnection),
             new CyclicForeignKeysCheckOnHost(pgConnection),
-            new PrimaryKeysWithIntegerTypeCheckOnHost(pgConnection)
+            new PrimaryKeysWithIntegerTypeCheckOnHost(pgConnection),
+            new ColumnsWithNullableBooleanCheckOnHost(pgConnection)
         );
     }
 }

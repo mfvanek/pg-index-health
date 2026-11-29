@@ -140,7 +140,8 @@ class StandardHealthLoggerTest extends StatisticsAwareTestBase {
                         "unlogged_sequences:0",
                         "columns_with_enum_type:0",
                         "cyclic_foreign_keys:0",
-                        "primary_keys_with_integer_type:3"
+                        "primary_keys_with_integer_type:3",
+                        "columns_with_nullable_boolean:0"
                     );
             }
         );
