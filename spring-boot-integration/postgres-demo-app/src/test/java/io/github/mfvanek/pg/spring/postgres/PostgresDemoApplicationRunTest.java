@@ -29,6 +29,6 @@ class PostgresDemoApplicationRunTest {
             .contains("Starting PostgresDemoApplication using Java")
             .contains("Container is started (JDBC URL: jdbc:postgresql://localhost:")
             .contains("Started PostgresDemoApplication in")
-            .contains("(v4.0.9)");
+            .contains("(v4.0.10)");
     }
 }

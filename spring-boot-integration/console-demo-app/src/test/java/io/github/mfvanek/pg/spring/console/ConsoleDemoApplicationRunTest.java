@@ -28,6 +28,6 @@ class ConsoleDemoApplicationRunTest {
         assertThat(output.getAll())
             .contains("Starting ConsoleDemoApplication using Java")
             .contains("Started ConsoleDemoApplication in")
-            .contains("(v4.0.9)");
+            .contains("(v4.0.10)");
     }
 }
