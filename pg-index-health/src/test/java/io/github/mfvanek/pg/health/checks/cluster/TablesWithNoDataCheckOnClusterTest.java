@@ -68,9 +68,10 @@ class TablesWithNoDataCheckOnClusterTest extends StatisticsAwareTestBase {
 
             assertThat(check)
                 .executing(ctx)
-                .hasSize(3)
+                .hasSize(4)
                 .usingRecursiveFieldByFieldElementComparator()
                 .containsExactly(
+                    Table.of(ctx, "chain_a"),
                     Table.of(ctx, "\"EmptyPartitioned\""),
                     Table.of(ctx, "partitioned_table_with_no_data"),
                     Table.of(ctx, "two_level_partitioned_empty"));
