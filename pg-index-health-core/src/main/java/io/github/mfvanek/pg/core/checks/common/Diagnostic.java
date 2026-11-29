@@ -224,7 +224,11 @@ public enum Diagnostic implements CheckInfo {
     /**
      * Check for single-column primary keys of {@code smallint} or {@code integer} type with generated values.
      */
-    PRIMARY_KEYS_WITH_INTEGER_TYPE;
+    PRIMARY_KEYS_WITH_INTEGER_TYPE,
+    /**
+     * Check for columns of the {@code boolean} type that allow {@code null} values.
+     */
+    COLUMNS_WITH_NULLABLE_BOOLEAN;
 
     private final CheckInfo inner;
 

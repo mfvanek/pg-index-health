@@ -62,6 +62,7 @@ All checks can be divided into two groups:
 | 48 | [Columns with an enum type](doc/eng/columns_with_enum_type.md)                                                                     | static             | yes                   | [sql](https://github.com/mfvanek/pg-index-health-sql/blob/master/sql/columns_with_enum_type.sql)                      |
 | 49 | [Cyclic foreign keys](doc/eng/cyclic_foreign_keys.md) (cyclical relationships between tables)                                      | static             | yes                   | [sql](https://github.com/mfvanek/pg-index-health-sql/blob/master/sql/cyclic_foreign_keys.sql)                         |
 | 50 | [Primary keys with generated values of the smallint/integer type](doc/eng/primary_keys_with_integer_type.md)                       | static             | yes                   | [sql](https://github.com/mfvanek/pg-index-health-sql/blob/master/sql/primary_keys_with_integer_type.sql)              |
+| 51 | [Columns of the boolean type that allow null values](doc/eng/columns_with_nullable_boolean.md)                                     | static             | yes                   | [sql](https://github.com/mfvanek/pg-index-health-sql/blob/master/sql/columns_with_nullable_boolean.sql)               |
 
 ### Raw SQL queries to use with other languages
 

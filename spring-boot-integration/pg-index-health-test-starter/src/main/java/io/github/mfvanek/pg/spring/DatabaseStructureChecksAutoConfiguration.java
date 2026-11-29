@@ -20,6 +20,7 @@ import io.github.mfvanek.pg.core.checks.host.ColumnsWithFixedLengthVarcharCheckO
 import io.github.mfvanek.pg.core.checks.host.ColumnsWithInconsistentTypesCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ColumnsWithJsonTypeCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ColumnsWithMoneyTypeCheckOnHost;
+import io.github.mfvanek.pg.core.checks.host.ColumnsWithNullableBooleanCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ColumnsWithSerialTypesCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ColumnsWithTimestampOrTimetzTypeCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.ColumnsWithoutDescriptionCheckOnHost;
@@ -428,6 +429,13 @@ public class DatabaseStructureChecksAutoConfiguration {
     @ConditionalOnMissingBean
     public PrimaryKeysWithIntegerTypeCheckOnHost primaryKeysWithIntegerTypeCheckOnHost(final PgConnection pgConnection) {
         return new PrimaryKeysWithIntegerTypeCheckOnHost(pgConnection);
+    }
+
+    @Bean
+    @ConditionalOnClass(ColumnsWithNullableBooleanCheckOnHost.class)
+    @ConditionalOnMissingBean
+    public ColumnsWithNullableBooleanCheckOnHost columnsWithNullableBooleanCheckOnHost(final PgConnection pgConnection) {
+        return new ColumnsWithNullableBooleanCheckOnHost(pgConnection);
     }
 
     @Bean

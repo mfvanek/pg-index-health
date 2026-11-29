@@ -14,6 +14,7 @@ import java.util.List;
 
 /**
  * Represents a database statement that creates tables with enum columns.
+ * The {@code orders} table also has a nullable boolean column, which is selected by a view and a materialized view as well.
  */
 public class CreateTablesWithEnumColumnsStatement extends AbstractDbStatement {
 
@@ -42,12 +43,13 @@ public class CreateTablesWithEnumColumnsStatement extends AbstractDbStatement {
                     numbers integer[],
                     full_name name,
                     location point,
+                    "is-paid" boolean,
                     legacy_status {schemaName}.order_status
                 );""",
             "alter table if exists {schemaName}.orders drop column legacy_status;",
             "create index if not exists i_orders_status on {schemaName}.orders (status);",
-            "create or replace view {schemaName}.v_orders as select id, status, status_history from {schemaName}.orders;",
-            "create materialized view if not exists {schemaName}.mv_orders as select id, status, status_history from {schemaName}.orders;",
+            "create or replace view {schemaName}.v_orders as select id, status, status_history, \"is-paid\" from {schemaName}.orders;",
+            "create materialized view if not exists {schemaName}.mv_orders as select id, status, status_history, \"is-paid\" from {schemaName}.orders;",
             """
                 create table if not exists {schemaName}."Bad-Orders" (
                     id bigint primary key,
