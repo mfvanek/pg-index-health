@@ -4,9 +4,12 @@ Identifies tables that contain no data, based on storage statistics from `pg_cat
 
 For **regular tables**, the check uses `relpages = 0` as the signal — meaning no data pages have been allocated.
 
-For **partitioned tables**, the `relpages` of the parent table is always zero (data lives exclusively in partitions),
+For **partitioned tables**, the parent table never stores data itself (data lives exclusively in partitions),
 so the check uses `pg_partition_tree()` to sum `relpages` across all leaf partitions.
+The parent's own `relpages` is never used: it is `0` before `ANALYZE` and `-1` after it.
 A partitioned table is considered empty only when all its leaf partitions have no allocated data pages.
+A partitioned table without any leaf partitions (no partitions at all, only partitioned descendants,
+or all partitions detached) cannot hold data and is always reported.
 
 > **Note:** tables from which rows were deleted but not yet vacuumed will still have `relpages > 0` and will not be detected by this check.
 
@@ -45,6 +48,7 @@ create table demo.regular_with_data
     val text
 );
 insert into demo.regular_with_data (id, val) values (1, 'hello');
+analyze demo.regular_with_data;
 
 create table demo.regular_deleted_no_vacuum
 (
@@ -111,6 +115,20 @@ create table demo.two_level_with_data_2020_eu partition of demo.two_level_with_d
 
 insert into demo.two_level_with_data (id, region, val) values (50, 'us', 'hello');
 analyze demo.two_level_with_data;
+
+-- Partitioned tables without leaf partitions (only partitioned descendants)
+
+create table demo.chain_a
+(
+    id  bigint,
+    val text
+) partition by range (id);
+
+create table demo.chain_b partition of demo.chain_a for values from (1) to (1000) partition by range (id);
+create table demo.chain_c partition of demo.chain_b for values from (1) to (100) partition by range (id);
+
+-- After analyze, relpages of chain_a becomes -1, but the table is still reported
+analyze demo.chain_a;
 ```
 
 ## How to fix

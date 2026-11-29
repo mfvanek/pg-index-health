@@ -13,7 +13,8 @@ package io.github.mfvanek.pg.core.fixtures.support.statements;
 import java.util.List;
 
 /**
- * Represents a database statement that creates partitioned tables (including two-level ones) with and without data.
+ * Represents a database statement that creates partitioned tables (including multi-level ones) with and without data,
+ * and partitioned tables (at any level of the hierarchy) without partitions.
  */
 public class CreatePartitionedTableWithNoDataStatement extends AbstractDbStatement {
 
@@ -74,7 +75,54 @@ public class CreatePartitionedTableWithNoDataStatement extends AbstractDbStateme
             """
                 create table if not exists {schemaName}.two_level_partitioned_with_data_p1_eu
                     partition of {schemaName}.two_level_partitioned_with_data_p1 for values in ('eu');""",
-            "insert into {schemaName}.two_level_partitioned_with_data (id, region, val) values (50, 'us', 'hello');"
+            "insert into {schemaName}.two_level_partitioned_with_data (id, region, val) values (50, 'us', 'hello');",
+            // Multi-level partitioned table where some levels have no partitions:
+            // orders (p) -> orders_2026 (p) -> orders_2026_q1 (p) -> orders_2026_01 (r)
+            //                               -> orders_2026_q2 (p) - has no partitions
+            //            -> orders_2027 (p) - has no partitions
+            """
+                create table if not exists {schemaName}.orders(
+                    id         bigint,
+                    created_at timestamptz not null
+                ) partition by range (created_at);""",
+            """
+                create table if not exists {schemaName}.orders_2026
+                    partition of {schemaName}.orders
+                    for values from ('2026-01-01') to ('2027-01-01') partition by range (created_at);""",
+            """
+                create table if not exists {schemaName}.orders_2026_q1
+                    partition of {schemaName}.orders_2026
+                    for values from ('2026-01-01') to ('2026-04-01') partition by range (created_at);""",
+            """
+                create table if not exists {schemaName}.orders_2026_01
+                    partition of {schemaName}.orders_2026_q1 for values from ('2026-01-01') to ('2026-02-01');""",
+            """
+                create table if not exists {schemaName}.orders_2026_q2
+                    partition of {schemaName}.orders_2026
+                    for values from ('2026-04-01') to ('2026-07-01') partition by range (created_at);""",
+            """
+                create table if not exists {schemaName}.orders_2027
+                    partition of {schemaName}.orders
+                    for values from ('2027-01-01') to ('2028-01-01') partition by range (created_at);""",
+            "insert into {schemaName}.orders (id, created_at) values (1, '2026-01-15');",
+            // Chain of partitioned tables without any leaf partition: chain_a (p) -> chain_b (p) -> chain_c (p)
+            """
+                create table if not exists {schemaName}.chain_a(
+                    id  bigint,
+                    val text
+                ) partition by range (id);""",
+            """
+                create table if not exists {schemaName}.chain_b
+                    partition of {schemaName}.chain_a for values from (1) to (1000) partition by range (id);""",
+            """
+                create table if not exists {schemaName}.chain_c
+                    partition of {schemaName}.chain_b for values from (1) to (100) partition by range (id);""",
+            // Partitioned table with a quoted name and without partitions
+            """
+                create table if not exists {schemaName}."EmptyPartitioned"(
+                    id  bigint,
+                    val text
+                ) partition by range (id);"""
         );
     }
 }

@@ -4,9 +4,12 @@
 
 Для **обычных таблиц** признаком отсутствия данных служит `relpages = 0` — то есть ни одна страница данных не была выделена.
 
-Для **секционированных таблиц** значение `relpages` родительской таблицы всегда равно нулю (данные хранятся только в секциях),
+Для **секционированных таблиц** родительская таблица сама никогда не хранит данные (данные хранятся только в секциях),
 поэтому проверка использует `pg_partition_tree()` для суммирования `relpages` по всем листовым секциям.
+Собственное значение `relpages` родительской таблицы никогда не используется: до `ANALYZE` оно равно `0`, а после — `-1`.
 Секционированная таблица считается пустой только в том случае, если все её листовые секции не имеют выделенных страниц данных.
+Секционированная таблица без листовых секций (совсем без секций, только с секционированными потомками
+или после отсоединения всех секций) не может содержать данные и всегда попадает в результат.
 
 > **Примечание:** таблицы, из которых были удалены строки, но ещё не выполнена операция `VACUUM`, будут иметь `relpages > 0` и не будут обнаружены данной проверкой.
 
@@ -45,6 +48,7 @@ create table demo.regular_with_data
     val text
 );
 insert into demo.regular_with_data (id, val) values (1, 'hello');
+analyze demo.regular_with_data;
 
 create table demo.regular_deleted_no_vacuum
 (
@@ -111,6 +115,20 @@ create table demo.two_level_with_data_2020_eu partition of demo.two_level_with_d
 
 insert into demo.two_level_with_data (id, region, val) values (50, 'us', 'hello');
 analyze demo.two_level_with_data;
+
+-- Partitioned tables without leaf partitions (only partitioned descendants)
+
+create table demo.chain_a
+(
+    id  bigint,
+    val text
+) partition by range (id);
+
+create table demo.chain_b partition of demo.chain_a for values from (1) to (1000) partition by range (id);
+create table demo.chain_c partition of demo.chain_b for values from (1) to (100) partition by range (id);
+
+-- После analyze значение relpages таблицы chain_a становится равным -1, но таблица всё равно попадает в результат
+analyze demo.chain_a;
 ```
 
 ## Как исправить
