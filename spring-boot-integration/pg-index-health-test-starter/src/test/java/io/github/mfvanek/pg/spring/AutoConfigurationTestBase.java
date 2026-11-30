@@ -12,58 +12,7 @@ package io.github.mfvanek.pg.spring;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.core.checks.common.DatabaseCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.BtreeIndexesOnArrayColumnsCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ColumnsNotFollowingNamingConventionCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ColumnsWithBlobTypeCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ColumnsWithCharTypeCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ColumnsWithEnumTypeCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ColumnsWithFixedLengthVarcharCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ColumnsWithInconsistentTypesCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ColumnsWithJsonTypeCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ColumnsWithMoneyTypeCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ColumnsWithNullableBooleanCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ColumnsWithSerialTypesCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ColumnsWithTimestampOrTimetzTypeCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ColumnsWithoutDescriptionCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.CyclicForeignKeysCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.DuplicatedForeignKeysCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.DuplicatedIndexesCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ForeignKeysNotCoveredWithIndexCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ForeignKeysWithNullValuesCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ForeignKeysWithUnmatchedColumnTypeCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.FunctionsWithoutDescriptionCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.IndexesWithBloatCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.IndexesWithBooleanCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.IndexesWithNullValuesCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.IndexesWithTimestampInTheMiddleCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.IndexesWithUnnecessaryWhereClauseCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.IntersectedForeignKeysCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.IntersectedIndexesCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.InvalidIndexesCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.NotValidConstraintsCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.ObjectsNotFollowingNamingConventionCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.PartitionedTablesWithoutPartitionsCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.PossibleObjectNameOverflowCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.PrimaryKeysThatMostLikelyNaturalKeysCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.PrimaryKeysWithIntegerTypeCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.PrimaryKeysWithSerialTypesCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.PrimaryKeysWithVarcharCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.SelfReferencedForeignKeysCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.SequenceOverflowCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.TablesNotLinkedToOthersCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.TablesWhereAllColumnsNullableExceptPrimaryKeyCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.TablesWherePrimaryKeyColumnsNotFirstCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.TablesWithBloatCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.TablesWithIncrementingColumnsCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.TablesWithInheritanceCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.TablesWithMissingIndexesCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.TablesWithNoDataCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.TablesWithZeroOrOneColumnCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.TablesWithoutDescriptionCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.TablesWithoutPrimaryKeyCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.UnloggedSequencesCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.UnloggedTablesCheckOnHost;
-import io.github.mfvanek.pg.core.checks.host.UnusedIndexesCheckOnHost;
+import io.github.mfvanek.pg.core.checks.host.StandardChecksOnHost;
 import io.github.mfvanek.pg.core.statistics.StatisticsMaintenanceOnHost;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.NonNull;
@@ -133,60 +82,10 @@ abstract class AutoConfigurationTestBase {
     }
 
     protected static List<Class<?>> getCheckTypes() {
-        return List.of(
-            DuplicatedIndexesCheckOnHost.class,
-            ForeignKeysNotCoveredWithIndexCheckOnHost.class,
-            IndexesWithBloatCheckOnHost.class,
-            IndexesWithNullValuesCheckOnHost.class,
-            IntersectedIndexesCheckOnHost.class,
-            InvalidIndexesCheckOnHost.class,
-            TablesWithBloatCheckOnHost.class,
-            TablesWithMissingIndexesCheckOnHost.class,
-            TablesWithoutPrimaryKeyCheckOnHost.class,
-            UnusedIndexesCheckOnHost.class,
-            TablesWithoutDescriptionCheckOnHost.class,
-            ColumnsWithoutDescriptionCheckOnHost.class,
-            ColumnsWithJsonTypeCheckOnHost.class,
-            ColumnsWithSerialTypesCheckOnHost.class,
-            FunctionsWithoutDescriptionCheckOnHost.class,
-            IndexesWithBooleanCheckOnHost.class,
-            NotValidConstraintsCheckOnHost.class,
-            BtreeIndexesOnArrayColumnsCheckOnHost.class,
-            StatisticsMaintenanceOnHost.class,
-            SequenceOverflowCheckOnHost.class,
-            PrimaryKeysWithSerialTypesCheckOnHost.class,
-            DuplicatedForeignKeysCheckOnHost.class,
-            IntersectedForeignKeysCheckOnHost.class,
-            PossibleObjectNameOverflowCheckOnHost.class,
-            TablesNotLinkedToOthersCheckOnHost.class,
-            ForeignKeysWithUnmatchedColumnTypeCheckOnHost.class,
-            TablesWithZeroOrOneColumnCheckOnHost.class,
-            ObjectsNotFollowingNamingConventionCheckOnHost.class,
-            ColumnsNotFollowingNamingConventionCheckOnHost.class,
-            PrimaryKeysWithVarcharCheckOnHost.class,
-            ColumnsWithFixedLengthVarcharCheckOnHost.class,
-            IndexesWithUnnecessaryWhereClauseCheckOnHost.class,
-            PrimaryKeysThatMostLikelyNaturalKeysCheckOnHost.class,
-            ColumnsWithMoneyTypeCheckOnHost.class,
-            IndexesWithTimestampInTheMiddleCheckOnHost.class,
-            ColumnsWithTimestampOrTimetzTypeCheckOnHost.class,
-            TablesWherePrimaryKeyColumnsNotFirstCheckOnHost.class,
-            TablesWhereAllColumnsNullableExceptPrimaryKeyCheckOnHost.class,
-            ColumnsWithCharTypeCheckOnHost.class,
-            TablesWithInheritanceCheckOnHost.class,
-            ForeignKeysWithNullValuesCheckOnHost.class,
-            TablesWithNoDataCheckOnHost.class,
-            SelfReferencedForeignKeysCheckOnHost.class,
-            ColumnsWithBlobTypeCheckOnHost.class,
-            TablesWithIncrementingColumnsCheckOnHost.class,
-            ColumnsWithInconsistentTypesCheckOnHost.class,
-            UnloggedTablesCheckOnHost.class,
-            UnloggedSequencesCheckOnHost.class,
-            ColumnsWithEnumTypeCheckOnHost.class,
-            CyclicForeignKeysCheckOnHost.class,
-            PrimaryKeysWithIntegerTypeCheckOnHost.class,
-            ColumnsWithNullableBooleanCheckOnHost.class,
-            PartitionedTablesWithoutPartitionsCheckOnHost.class
-        );
+        final PgConnection pgConnectionMock = mock(PgConnection.class);
+        return Stream.concat(
+                new StandardChecksOnHost().apply(pgConnectionMock).stream().map(Object::getClass),
+                Stream.of(StatisticsMaintenanceOnHost.class))
+            .toList();
     }
 }

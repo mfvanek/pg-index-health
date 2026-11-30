@@ -10,6 +10,7 @@
 
 package io.github.mfvanek.pg.core.utils;
 
+import io.github.mfvanek.pg.model.fixtures.support.TestUtils;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +20,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Tag("fast")
 class NamedParametersParserTest {
+
+    @Test
+    void privateConstructor() {
+        assertThatThrownBy(() -> TestUtils.invokePrivateConstructor(NamedParametersParser.class))
+            .isInstanceOf(UnsupportedOperationException.class);
+    }
 
     @SuppressWarnings("ConstantConditions")
     @Test
@@ -50,6 +57,8 @@ class NamedParametersParserTest {
             .isEqualTo("select * from accounts where account_number = ? --test");
         assertThat(parse("select * from clients where id = :p_id --test\n and name = :p_name"))
             .isEqualTo("select * from clients where id = ? --test\n and name = ?");
+        assertThat(parse("select * from clients --where id = :p_id\n where id = :p"))
+            .isEqualTo("select * from clients --where id = :p_id\n where id = ?");
     }
 
     @Test
@@ -58,6 +67,20 @@ class NamedParametersParserTest {
             .isEqualTo("select * from /* test \ncomment */ accounts");
         assertThat(parse("select * from /* test \n:comment */ accounts where id = :p_id;"))
             .isEqualTo("select * from /* test \n:comment */ accounts where id = ?;");
+        assertThat(parse("select /*/ :p */ 1"))
+            .isEqualTo("select /*/ :p */ 1");
+        assertThat(parse("select 2 /* c */*3, :p"))
+            .isEqualTo("select 2 /* c */*3, ?");
+    }
+
+    @Test
+    void parseWithTrailingOperator() {
+        assertThat(parse("select 8 / 4 /"))
+            .isEqualTo("select 8 / 4 /");
+        assertThat(parse("select 2 - 1 -"))
+            .isEqualTo("select 2 - 1 -");
+        assertThat(parse("select 1 /* unterminated * comment *"))
+            .isEqualTo("select 1 /* unterminated * comment *");
     }
 
     @Test
@@ -66,6 +89,10 @@ class NamedParametersParserTest {
             .isEqualTo("select id as \"counter\" from orders where name = 'test';");
         assertThat(parse("select id as \"counter\" from orders where name = :p_name;"))
             .isEqualTo("select id as \"counter\" from orders where name = ?;");
+        assertThat(parse("select ':p', \"col:p\", 'it''s :p', \"a\"\"b:p\" from orders where id = :p_id;"))
+            .isEqualTo("select ':p', \"col:p\", 'it''s :p', \"a\"\"b:p\" from orders where id = ?;");
+        assertThat(parse("select '--', '/*', \"a--b\" from orders where id = :p_id;"))
+            .isEqualTo("select '--', '/*', \"a--b\" from orders where id = ?;");
     }
 
     @Test
@@ -98,6 +125,8 @@ class NamedParametersParserTest {
             .isEqualTo("select * from accounts where account_number = :");
         assertThat(parse("select * from accounts where account_number = :%"))
             .isEqualTo("select * from accounts where account_number = :%");
+        assertThat(parse("select * from accounts where account_number = :p"))
+            .isEqualTo("select * from accounts where account_number = ?");
     }
 
     @Test

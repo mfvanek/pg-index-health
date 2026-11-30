@@ -69,4 +69,7 @@
         <Bug pattern="PDP_POORLY_DEFINED_PARAMETER"/>
         <Class name="io.github.mfvanek.pg.spring.AutoConfigurationTestBase"/>
     </Match>
+    <Match>
+        <Bug pattern="MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR"/>
+    </Match>
 </FindBugsFilter>

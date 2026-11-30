@@ -10,6 +10,7 @@
         <exclude name="GuardLogStatement"/> <!-- useless -->
         <exclude name="AbstractClassWithoutAbstractMethod"/> <!-- useless -->
         <exclude name="ImplicitFunctionalInterface"/> <!-- useless -->
+        <exclude name="ControlFlowInTest"/> <!-- trash -->
     </rule>
 
     <rule ref="category/java/codestyle.xml">
@@ -21,6 +22,7 @@
         <exclude name="CallSuperInConstructor"/> <!-- useless -->
         <exclude name="EmptyMethodInAbstractClassShouldBeAbstract"/> <!-- useless -->
         <exclude name="UnnecessaryConstructor"/> <!-- useless -->
+        <exclude name="LocalVariableDeclarationShouldBeAtStartOfBlock"/> <!-- trash -->
     </rule>
 
     <rule ref="category/java/codestyle.xml/ClassNamingConventions">

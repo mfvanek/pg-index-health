@@ -28,6 +28,6 @@ class H2DemoApplicationRunTest {
         assertThat(output.getAll())
             .contains("Starting H2DemoApplication using Java")
             .contains("Started H2DemoApplication in")
-            .contains("(v4.0.9)");
+            .contains("(v4.0.10)");
     }
 }
