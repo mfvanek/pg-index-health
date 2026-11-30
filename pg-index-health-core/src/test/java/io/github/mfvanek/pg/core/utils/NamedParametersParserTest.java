@@ -10,6 +10,7 @@
 
 package io.github.mfvanek.pg.core.utils;
 
+import io.github.mfvanek.pg.model.fixtures.support.TestUtils;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +20,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Tag("fast")
 class NamedParametersParserTest {
+
+    @Test
+    void privateConstructor() {
+        assertThatThrownBy(() -> TestUtils.invokePrivateConstructor(NamedParametersParser.class))
+            .isInstanceOf(UnsupportedOperationException.class);
+    }
 
     @SuppressWarnings("ConstantConditions")
     @Test

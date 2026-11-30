@@ -16,109 +16,12 @@ import io.github.mfvanek.pg.model.validation.Validators;
  * Utility class for parsing SQL queries containing named parameters and replacing
  * them with positional placeholders (e.g., '?').
  */
-@SuppressWarnings({"PMD.AvoidReassigningLoopVariables", "PMD.CognitiveComplexity", "PMD.CyclomaticComplexity", "checkstyle:CyclomaticComplexity", "checkstyle:ModifiedControlVariable"})
 public final class NamedParametersParser {
 
-    private static final char SINGLE_QUOTE = '\'';
+    private static final String DOUBLE_COLON = "::";
 
-    private final String originalSqlQuery;
-    private final int queryLength;
-
-    private boolean isInSingleQuotes;
-    private boolean isInDoubleQuotes;
-    private boolean isPartOfSingleLineComment;
-    private boolean isPartOfMultiLineComment;
-    private boolean isNextCharacterSkipped;
-    private boolean isInSquareBrackets;
-    private char currentCharacter;
-
-    private NamedParametersParser(final String originalSqlQuery) {
-        this.originalSqlQuery = Validators.notBlank(originalSqlQuery, "originalSqlQuery");
-        this.queryLength = originalSqlQuery.length();
-    }
-
-    private String doParse() {
-        final StringBuilder resultQuery = new StringBuilder(queryLength);
-        for (int i = 0; i < queryLength; ++i) {
-            currentCharacter = originalSqlQuery.charAt(i);
-            if (isNextCharacterSkipped) {
-                isNextCharacterSkipped = false; // the second character of '::', '/*' or '*/'
-            } else if (isInSingleQuotes) {
-                processNextSingleQuoteIfNeed();
-            } else if (isInDoubleQuotes) {
-                processNextDoubleQuoteIfNeed();
-            } else if (isPartOfMultiLineComment) {
-                processEndOfMultiLineCommentIfNeed(i);
-            } else if (isPartOfSingleLineComment) {
-                processEndOfSingleLineCommentIfNeed();
-            } else if (isInSquareBrackets) {
-                processClosingSquareBracketIfNeed();
-            } else {
-                if (currentCharacter == SINGLE_QUOTE) {
-                    isInSingleQuotes = true;
-                } else if (currentCharacter == '"') {
-                    isInDoubleQuotes = true;
-                } else if (currentCharacter == '[') {
-                    isInSquareBrackets = true;
-                } else if (currentCharacter == '/' && hasNextChar(i) && nextChar(i) == '*') {
-                    isPartOfMultiLineComment = true;
-                    isNextCharacterSkipped = true;
-                } else if (currentCharacter == '-' && hasNextChar(i) && nextChar(i) == '-') {
-                    isPartOfSingleLineComment = true;
-                } else if (currentCharacter == ':' && hasNextChar(i) && nextChar(i) == ':') {
-                    isNextCharacterSkipped = true;
-                } else if (currentCharacter == ':' && hasNextChar(i) && Character.isJavaIdentifierStart(nextChar(i))) {
-                    int j = i + 2;
-                    while (j < queryLength && Character.isJavaIdentifierPart(originalSqlQuery.charAt(j))) {
-                        ++j;
-                    }
-                    currentCharacter = '?'; // replace the parameter with a question mark
-                    i = j - 1; // skip past the end if the parameter
-                }
-            }
-            resultQuery.append(currentCharacter);
-        }
-
-        return resultQuery.toString();
-    }
-
-    private char nextChar(final int currentPosition) {
-        return originalSqlQuery.charAt(currentPosition + 1);
-    }
-
-    private boolean hasNextChar(final int currentPosition) {
-        return currentPosition + 1 < queryLength;
-    }
-
-    private void processNextSingleQuoteIfNeed() {
-        if (currentCharacter == SINGLE_QUOTE) {
-            isInSingleQuotes = false;
-        }
-    }
-
-    private void processNextDoubleQuoteIfNeed() {
-        if (currentCharacter == '"') {
-            isInDoubleQuotes = false;
-        }
-    }
-
-    private void processEndOfMultiLineCommentIfNeed(final int currentPosition) {
-        if (currentCharacter == '*' && hasNextChar(currentPosition) && nextChar(currentPosition) == '/') {
-            isPartOfMultiLineComment = false;
-            isNextCharacterSkipped = true;
-        }
-    }
-
-    private void processEndOfSingleLineCommentIfNeed() {
-        if (currentCharacter == '\n') {
-            isPartOfSingleLineComment = false;
-        }
-    }
-
-    private void processClosingSquareBracketIfNeed() {
-        if (currentCharacter == ']') {
-            isInSquareBrackets = false;
-        }
+    private NamedParametersParser() {
+        throw new UnsupportedOperationException();
     }
 
     /**
@@ -128,6 +31,80 @@ public final class NamedParametersParser {
      * @return the SQL query with named parameters replaced by positional parameters
      */
     public static String parse(final String originalSqlQuery) {
-        return new NamedParametersParser(originalSqlQuery).doParse();
+        final String sql = Validators.notBlank(originalSqlQuery, "originalSqlQuery");
+        final StringBuilder resultQuery = new StringBuilder(sql.length());
+        int position = 0;
+        while (position < sql.length()) {
+            position = processNext(sql, position, resultQuery);
+        }
+        return resultQuery.toString();
+    }
+
+    /**
+     * Copies the next token of the query starting at the given position to the result.
+     *
+     * @return the position right after the processed token
+     */
+    private static int processNext(final String sql, final int position, final StringBuilder resultQuery) {
+        for (final VerbatimRegion region : VerbatimRegion.values()) {
+            if (region.startsAt(sql, position)) {
+                final int end = region.findEnd(sql, position);
+                resultQuery.append(sql, position, end);
+                return end;
+            }
+        }
+        if (sql.startsWith(DOUBLE_COLON, position)) { // type cast: the second ':' must not start a parameter
+            resultQuery.append(DOUBLE_COLON);
+            return position + DOUBLE_COLON.length();
+        }
+        if (isNamedParameterStart(sql, position)) {
+            resultQuery.append('?'); // replace the parameter with a question mark
+            return skipIdentifier(sql, position + 1);
+        }
+        resultQuery.append(sql.charAt(position));
+        return position + 1;
+    }
+
+    private static boolean isNamedParameterStart(final String sql, final int position) {
+        final int nextPosition = position + 1;
+        return sql.charAt(position) == ':' && nextPosition < sql.length() && Character.isJavaIdentifierStart(sql.charAt(nextPosition));
+    }
+
+    private static int skipIdentifier(final String sql, final int start) {
+        int end = start;
+        while (end < sql.length() && Character.isJavaIdentifierPart(sql.charAt(end))) {
+            ++end;
+        }
+        return end;
+    }
+
+    /**
+     * Parts of the query that are copied as is: named parameters inside them are not replaced.
+     * An unterminated region lasts until the end of the query.
+     */
+    private enum VerbatimRegion {
+
+        SINGLE_QUOTES("'", "'"),
+        DOUBLE_QUOTES("\"", "\""),
+        LINE_COMMENT("--", "\n"),
+        BLOCK_COMMENT("/*", "*/"),
+        SQUARE_BRACKETS("[", "]");
+
+        private final String opening;
+        private final String closing;
+
+        VerbatimRegion(final String opening, final String closing) {
+            this.opening = opening;
+            this.closing = closing;
+        }
+
+        boolean startsAt(final String sql, final int position) {
+            return sql.startsWith(opening, position);
+        }
+
+        int findEnd(final String sql, final int start) {
+            final int closingIndex = sql.indexOf(closing, start + opening.length());
+            return closingIndex == -1 ? sql.length() : closingIndex + closing.length();
+        }
     }
 }

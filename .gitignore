@@ -36,3 +36,4 @@ out/
 *.ipr
 *.iws
 /.claude/settings.local.json
+/.kotlin/
