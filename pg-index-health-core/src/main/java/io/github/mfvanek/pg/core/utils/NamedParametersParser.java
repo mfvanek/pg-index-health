@@ -28,7 +28,7 @@ public final class NamedParametersParser {
     private boolean isInDoubleQuotes;
     private boolean isPartOfSingleLineComment;
     private boolean isPartOfMultiLineComment;
-    private boolean isDoubleColon;
+    private boolean isNextCharacterSkipped;
     private boolean isInSquareBrackets;
     private char currentCharacter;
 
@@ -41,14 +41,14 @@ public final class NamedParametersParser {
         final StringBuilder resultQuery = new StringBuilder(queryLength);
         for (int i = 0; i < queryLength; ++i) {
             currentCharacter = originalSqlQuery.charAt(i);
-            if (isInSingleQuotes) {
+            if (isNextCharacterSkipped) {
+                isNextCharacterSkipped = false; // the second character of '::', '/*' or '*/'
+            } else if (isInSingleQuotes) {
                 processNextSingleQuoteIfNeed();
             } else if (isInDoubleQuotes) {
                 processNextDoubleQuoteIfNeed();
             } else if (isPartOfMultiLineComment) {
                 processEndOfMultiLineCommentIfNeed(i);
-            } else if (isDoubleColon) {
-                isDoubleColon = false;
             } else if (isPartOfSingleLineComment) {
                 processEndOfSingleLineCommentIfNeed();
             } else if (isInSquareBrackets) {
@@ -60,12 +60,13 @@ public final class NamedParametersParser {
                     isInDoubleQuotes = true;
                 } else if (currentCharacter == '[') {
                     isInSquareBrackets = true;
-                } else if (currentCharacter == '/' && nextChar(i) == '*') {
+                } else if (currentCharacter == '/' && hasNextChar(i) && nextChar(i) == '*') {
                     isPartOfMultiLineComment = true;
-                } else if (currentCharacter == '-' && nextChar(i) == '-') {
+                    isNextCharacterSkipped = true;
+                } else if (currentCharacter == '-' && hasNextChar(i) && nextChar(i) == '-') {
                     isPartOfSingleLineComment = true;
                 } else if (currentCharacter == ':' && hasNextChar(i) && nextChar(i) == ':') {
-                    isDoubleColon = true;
+                    isNextCharacterSkipped = true;
                 } else if (currentCharacter == ':' && hasNextChar(i) && Character.isJavaIdentifierStart(nextChar(i))) {
                     int j = i + 2;
                     while (j < queryLength && Character.isJavaIdentifierPart(originalSqlQuery.charAt(j))) {
@@ -102,8 +103,9 @@ public final class NamedParametersParser {
     }
 
     private void processEndOfMultiLineCommentIfNeed(final int currentPosition) {
-        if (currentCharacter == '*' && nextChar(currentPosition) == '/') {
+        if (currentCharacter == '*' && hasNextChar(currentPosition) && nextChar(currentPosition) == '/') {
             isPartOfMultiLineComment = false;
+            isNextCharacterSkipped = true;
         }
     }
 
