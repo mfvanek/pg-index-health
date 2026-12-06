@@ -11,6 +11,7 @@
 plugins {
     id("pg-index-health.java-library")
     id("pg-index-health.pitest")
+    id("pg-index-health.mandatory-javadoc")
 }
 
 description = "pg-index-health-model-jackson3-module is an extension for serializing and deserializing database objects to and from JSON format with Jackson 3."
