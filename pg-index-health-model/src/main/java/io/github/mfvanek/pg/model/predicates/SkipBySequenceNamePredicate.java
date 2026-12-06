@@ -59,7 +59,7 @@ public final class SkipBySequenceNamePredicate implements Predicate<DbObject> {
     /**
      * Creates a predicate to skip one or more sequence names in the default context.
      *
-     * @param rawSequenceNameToSkip  the raw sequence name to skip; must not be null and non-blank
+     * @param rawSequenceNameToSkip  the raw sequence name to skip; must not be null or blank
      * @param rawSequenceNamesToSkip other raw sequence names to skip; must not be null and must not contain null or blank elements
      * @return a {@code SkipBySequenceNamePredicate} instance for the specified sequence names
      * @since 0.60.0
@@ -82,7 +82,7 @@ public final class SkipBySequenceNamePredicate implements Predicate<DbObject> {
      * Creates a predicate to skip one or more sequence names in the given PostgreSQL context.
      *
      * @param ctx                    the PostgreSQL context to use; must not be null
-     * @param rawSequenceNameToSkip  the raw sequence name to skip; must not be null and non-blank
+     * @param rawSequenceNameToSkip  the raw sequence name to skip; must not be null or blank
      * @param rawSequenceNamesToSkip other raw sequence names to skip; must not be null and must not contain null or blank elements
      * @return a {@code SkipBySequenceNamePredicate} instance for the specified sequence names
      * @since 0.60.0

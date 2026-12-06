@@ -179,7 +179,7 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
      * Creates a new {@code ForeignKey} object with the specified {@code Constraint} and associated columns.
      *
      * @param constraint the underlying constraint to be associated with the foreign key; must not be null
-     * @param columns    an ordered list of columns that are part of the constraint; must not be null and non-empty
+     * @param columns    an ordered list of columns that are part of the constraint; must not be null or empty
      * @return a new instance of {@code ForeignKey}
      * @author Ivan Vakhrushev
      * @since 0.20.3

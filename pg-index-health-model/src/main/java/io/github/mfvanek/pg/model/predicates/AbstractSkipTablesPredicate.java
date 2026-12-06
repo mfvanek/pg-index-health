@@ -136,7 +136,7 @@ abstract class AbstractSkipTablesPredicate implements Predicate<DbObject> {
      * Duplicates are preserved here; they are eliminated later when the names are collected into a set.
      * </p>
      *
-     * @param rawNameToSkip          the first raw name to skip; must not be null and non-blank
+     * @param rawNameToSkip          the first raw name to skip; must not be null or blank
      * @param otherRawNamesToSkip    other raw names to skip; must not be null and must not contain null or blank elements
      * @param argumentName           the name of the first argument being checked
      * @param otherNamesArgumentName the name of the varargs argument being checked

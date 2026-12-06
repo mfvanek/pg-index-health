@@ -67,7 +67,7 @@ public final class SkipByConstraintNamePredicate implements Predicate<DbObject> 
     /**
      * Creates a predicate to skip one or more constraint names.
      *
-     * @param constraintNameToSkip  the constraint name to skip; must not be null and non-blank
+     * @param constraintNameToSkip  the constraint name to skip; must not be null or blank
      * @param constraintNamesToSkip other constraint names to skip; must not be null and must not contain null or blank elements
      * @return a {@code SkipByConstraintNamePredicate} instance for the specified constraint names
      * @since 0.60.0

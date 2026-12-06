@@ -76,7 +76,7 @@ public final class SkipDbObjectsByNamePredicate implements Predicate<DbObject> {
     /**
      * Creates a predicate to skip one or more fully qualified object names.
      *
-     * @param fullyQualifiedObjectNameToSkip  the fully qualified object name to skip; must not be null and non-blank
+     * @param fullyQualifiedObjectNameToSkip  the fully qualified object name to skip; must not be null or blank
      * @param fullyQualifiedObjectNamesToSkip other fully qualified object names to skip; must not be null and must not contain null or blank elements
      * @return a predicate that skips the specified objects
      * @throws NullPointerException     if {@code fullyQualifiedObjectNameToSkip}, {@code fullyQualifiedObjectNamesToSkip} or any of its elements is null
@@ -91,7 +91,7 @@ public final class SkipDbObjectsByNamePredicate implements Predicate<DbObject> {
      * Creates a predicate to skip one or more object names in the given context.
      *
      * @param ctx               the PostgreSQL context to use; must not be null
-     * @param objectNameToSkip  the object name to skip; must not be null and non-blank
+     * @param objectNameToSkip  the object name to skip; must not be null or blank
      * @param objectNamesToSkip other object names to skip; must not be null and must not contain null or blank elements
      * @return a predicate that skips the specified objects
      * @throws NullPointerException     if {@code ctx}, {@code objectNameToSkip}, {@code objectNamesToSkip} or any of its elements is null

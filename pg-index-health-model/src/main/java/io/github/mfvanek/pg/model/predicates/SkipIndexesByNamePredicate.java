@@ -76,7 +76,7 @@ public final class SkipIndexesByNamePredicate implements Predicate<DbObject> {
     /**
      * Creates a predicate to skip one or more index names in the default schema.
      *
-     * @param rawIndexNameToSkip  the raw index name to skip; must not be null and non-blank
+     * @param rawIndexNameToSkip  the raw index name to skip; must not be null or blank
      * @param rawIndexNamesToSkip other raw index names to skip; must not be null and must not contain null or blank elements
      * @return a {@link Predicate} to skip the specified index names
      * @since 0.60.0
@@ -99,7 +99,7 @@ public final class SkipIndexesByNamePredicate implements Predicate<DbObject> {
      * Creates a predicate to skip one or more index names in a specified schema context.
      *
      * @param ctx                 the PostgreSQL context used to enrich the raw index names with schema information; must not be null
-     * @param rawIndexNameToSkip  the raw index name to skip; must not be null and non-blank
+     * @param rawIndexNameToSkip  the raw index name to skip; must not be null or blank
      * @param rawIndexNamesToSkip other raw index names to skip; must not be null and must not contain null or blank elements
      * @return a {@link Predicate} to skip the specified index names
      * @since 0.60.0

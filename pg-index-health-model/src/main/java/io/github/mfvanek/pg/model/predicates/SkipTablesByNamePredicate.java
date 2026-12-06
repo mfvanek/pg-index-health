@@ -41,7 +41,7 @@ public final class SkipTablesByNamePredicate extends AbstractSkipTablesPredicate
     /**
      * Creates a predicate to skip one or more tables in the default schema.
      *
-     * @param rawTableNameToSkip  the name of the table to skip; must not be null and non-blank
+     * @param rawTableNameToSkip  the name of the table to skip; must not be null or blank
      * @param rawTableNamesToSkip names of other tables to skip; must not be null and must not contain null or blank elements
      * @return a predicate that skips the specified tables in the default schema
      * @throws NullPointerException     if {@code rawTableNameToSkip}, {@code rawTableNamesToSkip} or any of its elements is null
@@ -67,7 +67,7 @@ public final class SkipTablesByNamePredicate extends AbstractSkipTablesPredicate
      * Creates a predicate to skip one or more tables in the specified schema context.
      *
      * @param ctx                 the schema context for the tables to be skipped; must not be null
-     * @param rawTableNameToSkip  the name of the table to skip; must not be null and non-blank
+     * @param rawTableNameToSkip  the name of the table to skip; must not be null or blank
      * @param rawTableNamesToSkip names of other tables to skip; must not be null and must not contain null or blank elements
      * @return a predicate that skips the specified tables in the given schema
      * @throws NullPointerException     if {@code ctx}, {@code rawTableNameToSkip}, {@code rawTableNamesToSkip} or any of its elements is null

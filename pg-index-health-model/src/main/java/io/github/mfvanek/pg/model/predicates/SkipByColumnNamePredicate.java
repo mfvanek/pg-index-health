@@ -67,7 +67,7 @@ public final class SkipByColumnNamePredicate implements Predicate<DbObject> {
     /**
      * Creates a predicate to skip one or more column names.
      *
-     * @param columnNameToSkip  the column name to skip; must not be null and non-blank
+     * @param columnNameToSkip  the column name to skip; must not be null or blank
      * @param columnNamesToSkip other column names to skip; must not be null and must not contain null or blank elements
      * @return a {@code SkipByColumnNamePredicate} instance for the specified column names
      * @since 0.60.0
