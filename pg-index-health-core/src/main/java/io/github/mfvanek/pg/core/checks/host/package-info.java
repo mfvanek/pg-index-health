@@ -9,7 +9,7 @@
  */
 
 /**
- * Checks on host related classes and interfaces.
+ * Checks executed on a specific host.
  */
 @NullMarked
 package io.github.mfvanek.pg.core.checks.host;

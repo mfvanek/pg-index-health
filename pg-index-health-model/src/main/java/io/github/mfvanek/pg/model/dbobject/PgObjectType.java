@@ -57,7 +57,7 @@ public enum PgObjectType {
     SEQUENCE("sequence"),
     /**
      * A view in a database.
-     * It's a named query that you can refer to like an ordinary table.
+     * It is a named query that can be referenced like an ordinary table.
      *
      * @see <a href="https://www.postgresql.org/docs/current/sql-createview.html">CREATE VIEW</a>
      */
@@ -91,7 +91,7 @@ public enum PgObjectType {
     /**
      * Retrieves {@code PgObjectType} from given literal representation.
      *
-     * @param objectType literal PostgreSQL object type; should be non-null.
+     * @param objectType literal PostgreSQL object type; must not be null
      * @return {@code PgObjectType}
      */
     public static PgObjectType valueFrom(final String objectType) {

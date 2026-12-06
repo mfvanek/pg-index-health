@@ -13,11 +13,23 @@ package io.github.mfvanek.pg.spring.postgres.with.custom.user;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+/**
+ * Demo application with PostgreSQL datasource and a custom database user.
+ */
 @SpringBootApplication
 public class PostgresWithCustomUserDemoApplication {
 
     /**
-     * Demo application with PostgreSQL datasource.
+     * Constructs a new instance of {@code PostgresWithCustomUserDemoApplication}.
+     */
+    public PostgresWithCustomUserDemoApplication() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
+     * Starts the demo application.
+     *
+     * @param args the command line arguments
      */
     public static void main(final String[] args) {
         SpringApplication.run(PostgresWithCustomUserDemoApplication.class, args);

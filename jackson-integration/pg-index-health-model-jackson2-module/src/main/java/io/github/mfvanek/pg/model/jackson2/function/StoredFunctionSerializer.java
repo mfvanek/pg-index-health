@@ -26,6 +26,13 @@ import java.io.IOException;
 public class StoredFunctionSerializer extends JsonSerializer<StoredFunction> {
 
     /**
+     * Constructs a new instance of {@code StoredFunctionSerializer}.
+     */
+    public StoredFunctionSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

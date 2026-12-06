@@ -32,9 +32,9 @@ public final class ColumnsDataParser {
      * related to a specific table, typically used within contexts such as foreign keys
      * or indexes. The method enforces that at least one column must be provided.
      *
-     * @param tableName  the name of the table to which the columns belong; must be non-blank.
-     * @param rawColumns the raw column definitions; each definition is expected to be in the format {@code name,not_null,type}.
-     * @return a list of {@code Column} objects representing the parsed columns with their respective table association, nullability and type.
+     * @param tableName  the name of the table to which the columns belong; must not be blank
+     * @param rawColumns the raw column definitions; each definition is expected to be in the format {@code name,not_null,type}
+     * @return a list of {@code Column} objects representing the parsed columns with their respective table association, nullability and type
      */
     public static List<Column> parseRawColumnsInForeignKeyOrIndex(final String tableName, final String... rawColumns) {
         return parseRawColumnsData(tableName, true, rawColumns);
@@ -45,9 +45,9 @@ public final class ColumnsDataParser {
      * associated with a specific table. This method allows for zero or more columns
      * to be provided and determines nullability based on the input data.
      *
-     * @param tableName  the name of the table to which the columns belong; must be non-blank.
-     * @param rawColumns the raw column definitions as strings; each definition is expected to be in the format {@code name,not_null,type}.
-     * @return a list of {@code Column} objects representing the parsed column information with their associated table, nullability and type.
+     * @param tableName  the name of the table to which the columns belong; must not be blank
+     * @param rawColumns the raw column definitions as strings; each definition is expected to be in the format {@code name,not_null,type}
+     * @return a list of {@code Column} objects representing the parsed column information with their associated table, nullability and type
      */
     public static List<Column> parseRawColumnsInTable(final String tableName, final String... rawColumns) {
         return parseRawColumnsData(tableName, false, rawColumns);

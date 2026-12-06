@@ -16,7 +16,7 @@ import io.github.mfvanek.pg.core.checks.extractors.TableWithBloatExtractor;
 import io.github.mfvanek.pg.model.table.TableWithBloat;
 
 /**
- * Check for tables bloat on a specific host.
+ * Check for table bloat on a specific host.
  * <p>
  * Note: The database user on whose behalf this check will be executed
  * has to have read permissions for the corresponding tables.

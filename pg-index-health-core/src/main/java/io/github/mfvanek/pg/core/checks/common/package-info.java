@@ -9,7 +9,7 @@
  */
 
 /**
- * Common checks related classes and interfaces.
+ * Common classes and interfaces for checks.
  */
 @NullMarked
 package io.github.mfvanek.pg.core.checks.common;

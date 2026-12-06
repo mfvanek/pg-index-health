@@ -30,6 +30,13 @@ import java.io.IOException;
 public class ColumnWithSerialTypeDeserializer extends ModelDeserializer<ColumnWithSerialType> {
 
     /**
+     * Constructs a new instance of {@code ColumnWithSerialTypeDeserializer}.
+     */
+    public ColumnWithSerialTypeDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

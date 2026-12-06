@@ -13,7 +13,7 @@ package io.github.mfvanek.pg.connection.host;
 /**
  * An abstraction of database host.
  * <p>
- * This is a real server where your queries will be executed.
+ * This is a real server on which queries are executed.
  * </p>
  *
  * @author Ivan Vakhrushev
@@ -51,7 +51,7 @@ public interface PgHost {
     /**
      * Determines whether this host cannot act as a primary host.
      *
-     * @return {@code true} if this host cannot be a primary host; {@code false} otherwise.
+     * @return {@code true} if this host cannot be a primary host; {@code false} otherwise
      */
     default boolean cannotBePrimary() {
         return !canBePrimary();

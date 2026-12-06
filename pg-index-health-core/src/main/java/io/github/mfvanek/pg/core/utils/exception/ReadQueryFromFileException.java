@@ -25,7 +25,7 @@ public class ReadQueryFromFileException extends RuntimeException {
     private static final long serialVersionUID = 2030407491772154787L;
 
     /**
-     * Constructs a new {@code ReadQueryFromFileException} with the specified SQL file name and the cause of the error.
+     * Constructs a new instance of {@code ReadQueryFromFileException} with the specified SQL file name and the cause of the error.
      *
      * @param sqlFileName the name of the SQL file that caused the exception; must not be null
      * @param cause       the underlying {@code IOException} that caused this exception; must not be null

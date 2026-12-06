@@ -9,7 +9,7 @@
  */
 
 /**
- * Custom checks exceptions.
+ * Custom exceptions.
  */
 @NullMarked
 package io.github.mfvanek.pg.core.utils.exception;

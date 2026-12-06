@@ -27,7 +27,7 @@ import java.util.function.Function;
 public final class StandardChecksOnCluster implements Function<HighAvailabilityPgConnection, List<DatabaseCheckOnCluster<? extends DbObject>>> {
 
     /**
-     * Constructs an instance of {@code StandardChecksOnCluster}.
+     * Constructs a new instance of {@code StandardChecksOnCluster}.
      */
     public StandardChecksOnCluster() {
         // explicitly declared constructor for javadoc

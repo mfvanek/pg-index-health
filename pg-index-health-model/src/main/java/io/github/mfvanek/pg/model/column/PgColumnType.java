@@ -139,7 +139,7 @@ public enum PgColumnType {
     }
 
     /**
-     * Gets the PostgreSQL name of the column type.
+     * Retrieves the PostgreSQL name of the column type.
      *
      * @return the PostgreSQL name of the column type
      */
@@ -158,7 +158,7 @@ public enum PgColumnType {
     }
 
     /**
-     * Gets the PostgreSQL name of the one-dimensional array of this column type,
+     * Retrieves the PostgreSQL name of the one-dimensional array of this column type,
      * e.g. {@code text[]} for {@code text} or {@code integer[]} for {@code integer}.
      * <p>
      * PostgreSQL reports multidimensional arrays with the same type name, so {@code integer[][]} is also {@code integer[]}.
@@ -185,9 +185,9 @@ public enum PgColumnType {
     }
 
     /**
-     * Gets {@code PgColumnType} from the PostgreSQL name of the column type.
+     * Retrieves {@code PgColumnType} from the PostgreSQL name of the column type.
      *
-     * @param pgColumnType the PostgreSQL name of the column type; should be non-null.
+     * @param pgColumnType the PostgreSQL name of the column type; must not be null
      * @return {@code PgColumnType}
      * @throws IllegalArgumentException if the given type is not known
      */

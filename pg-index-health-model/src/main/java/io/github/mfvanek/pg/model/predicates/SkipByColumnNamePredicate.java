@@ -43,7 +43,7 @@ public final class SkipByColumnNamePredicate implements Predicate<DbObject> {
     /**
      * Tests whether the given database object should be skipped based on its column name.
      *
-     * @param dbObject the database object to test; must be non-null
+     * @param dbObject the database object to test; must not be null
      * @return {@code false} if the object's column name matches one in the skip list; {@code true} otherwise
      */
     @Override
@@ -67,8 +67,8 @@ public final class SkipByColumnNamePredicate implements Predicate<DbObject> {
     /**
      * Creates a predicate to skip one or more column names.
      *
-     * @param columnNameToSkip  the column name to skip; must be non-null and non-blank
-     * @param columnNamesToSkip other column names to skip; must be non-null and must not contain null or blank elements
+     * @param columnNameToSkip  the column name to skip; must not be null or blank
+     * @param columnNamesToSkip other column names to skip; must not be null and must not contain null or blank elements
      * @return a {@code SkipByColumnNamePredicate} instance for the specified column names
      * @since 0.60.0
      */
@@ -79,7 +79,7 @@ public final class SkipByColumnNamePredicate implements Predicate<DbObject> {
     /**
      * Creates a predicate to skip a collection of column names.
      *
-     * @param columnNamesToSkip the collection of column names to skip; must be non-null
+     * @param columnNamesToSkip the collection of column names to skip; must not be null
      * @return a {@code SkipByColumnNamePredicate} instance for the specified column names
      */
     public static Predicate<DbObject> of(final Collection<String> columnNamesToSkip) {

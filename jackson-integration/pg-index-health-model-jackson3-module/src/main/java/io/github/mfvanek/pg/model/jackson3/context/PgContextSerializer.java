@@ -24,6 +24,13 @@ import tools.jackson.databind.ValueSerializer;
 public class PgContextSerializer extends ValueSerializer<PgContext> {
 
     /**
+     * Constructs a new instance of {@code PgContextSerializer}.
+     */
+    public PgContextSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

@@ -50,11 +50,20 @@ abstract class GenerateJackson2ModuleVersionTask : DefaultTask() {
 
             import com.fasterxml.jackson.core.Version;
 
-            @SuppressWarnings("PMD.InstantiableUtilityClass")
+            /**
+             * Version of the ${moduleName.get()} artifact, generated at build time.
+             */
             @io.github.mfvanek.pg.model.annotations.ExcludeFromJacocoGeneratedReport
             public final class ModuleVersion {
 
+                /**
+                 * The version of the ${moduleName.get()} artifact.
+                 */
                 public static final Version VERSION = new Version(${moduleVersion.get().replace(".", ", ")}, null, "${moduleGroup.get()}", "${moduleName.get()}");
+
+                private ModuleVersion() {
+                    throw new UnsupportedOperationException();
+                }
             }
 
         """.trimIndent())

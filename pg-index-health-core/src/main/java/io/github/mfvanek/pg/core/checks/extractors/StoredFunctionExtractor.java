@@ -40,7 +40,7 @@ public final class StoredFunctionExtractor implements ResultSetExtractor<StoredF
     /**
      * Creates {@code StoredFunctionExtractor} instance.
      *
-     * @return a {@code StoredFunctionExtractor} instance.
+     * @return a {@code StoredFunctionExtractor} instance
      */
     public static ResultSetExtractor<StoredFunction> of() {
         return new StoredFunctionExtractor();

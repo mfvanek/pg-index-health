@@ -74,7 +74,7 @@ public abstract class AbstractIndexAware implements DbObject, TableNameAware, In
     }
 
     /**
-     * Returns the {@link Index} instance associated with this object.
+     * Retrieves the {@link Index} instance associated with this object.
      *
      * @return the associated {@code Index} instance
      * @author Ivan Vakhrushev

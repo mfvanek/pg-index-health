@@ -35,15 +35,15 @@ public final class PgContext {
      */
     public static final double DEFAULT_REMAINING_PERCENTAGE_THRESHOLD = 10.0;
     /**
-     * Represents the name of the schema field used for database operations or context within PostgreSQL schema management.
+     * The field name for the schema name.
      */
     public static final String SCHEMA_NAME_FIELD = "schemaName";
     /**
-     * Represents the field name for the bloat percentage threshold setting.
+     * The field name for the bloat percentage threshold.
      */
     public static final String BLOAT_PERCENTAGE_THRESHOLD_FIELD = "bloatPercentageThreshold";
     /**
-     * A constant field name used to represent the remaining percentage threshold in a PostgreSQL schema context.
+     * The field name for the remaining percentage threshold.
      */
     public static final String REMAINING_PERCENTAGE_THRESHOLD_FIELD = "remainingPercentageThreshold";
 
@@ -60,7 +60,7 @@ public final class PgContext {
     }
 
     /**
-     * Returns the specified schema name.
+     * Retrieves the specified schema name.
      *
      * @return schema name
      */
@@ -78,7 +78,7 @@ public final class PgContext {
     }
 
     /**
-     * Returns the specified bloat percentage threshold.
+     * Retrieves the specified bloat percentage threshold.
      *
      * @return bloat percentage threshold
      */
@@ -87,7 +87,7 @@ public final class PgContext {
     }
 
     /**
-     * Returns the specified remaining percentage threshold.
+     * Retrieves the specified remaining percentage threshold.
      *
      * @return remaining percentage threshold
      */
@@ -134,7 +134,7 @@ public final class PgContext {
     }
 
     /**
-     * Complement the given object (table or index) name with the specified schema name if it is necessary.
+     * Complements the given object (table or index) name with the specified schema name if it is necessary.
      *
      * @param objectName given object name
      * @return object name with schema for non-default schemas
@@ -210,10 +210,10 @@ public final class PgContext {
     }
 
     /**
-     * Complement the given object name with the specified schema name if it is necessary.
+     * Complements the given object name with the specified schema name if it is necessary.
      *
      * @param objectName the name of the object to be enriched with schema information; must not be null
-     * @param ctx        the schema context to enrich object name; must be non-null.
+     * @param ctx        the schema context to enrich object name; must not be null
      * @return the fully qualified object name with schema information
      * @since 0.14.3
      */

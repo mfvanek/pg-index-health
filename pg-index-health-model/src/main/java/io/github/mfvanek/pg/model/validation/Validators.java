@@ -195,8 +195,8 @@ public final class Validators {
     /**
      * Collects the given columns into a list, ensuring that none of them is null.
      *
-     * @param column       the first column; must be non-null.
-     * @param otherColumns other columns; must be non-null and must not contain null elements.
+     * @param column       the first column; must not be null
+     * @param otherColumns other columns; must not be null and must not contain null elements
      * @return a list with the first column followed by the other columns
      * @since 0.60.0
      */

@@ -38,9 +38,10 @@ public class StatisticsMaintenanceOnHostImpl implements StatisticsMaintenanceOnH
     }
 
     /**
-     * Constructs a new instance of the {@code StatisticsMaintenanceOnHostImpl} class, leveraging the provided
-     * {@link PgConnection} to manage database statistics on a specific PostgreSQL host. Uses a default query
-     * executor implementation for database operations.
+     * Constructs a new instance of {@code StatisticsMaintenanceOnHostImpl}
+     * that manages database statistics on the host of the given {@link PgConnection}.
+     * <p>
+     * Uses the default query executor implementation for database operations.
      *
      * @param pgConnection the connection to a specific PostgreSQL host; must not be null
      */

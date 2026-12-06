@@ -9,7 +9,7 @@
  */
 
 /**
- * Database migrations generator related classes and interfaces.
+ * Generators of database migrations.
  */
 @NullMarked
 package io.github.mfvanek.pg.generator;

@@ -47,7 +47,7 @@ abstract class AbstractSkipTablesPredicate implements Predicate<DbObject> {
     private final Set<String> fullyQualifiedTableNamesToSkip;
 
     /**
-     * Constructs an {@code AbstractSkipTablesPredicate} with the given schema context
+     * Constructs a new instance of {@code AbstractSkipTablesPredicate} with the given schema context
      * and a collection of raw table names to skip.
      * <p>
      * The provided table names are enriched with the schema from {@link PgContext}
@@ -72,7 +72,7 @@ abstract class AbstractSkipTablesPredicate implements Predicate<DbObject> {
      * Otherwise, returns {@code true}.
      * </p>
      *
-     * @param dbObject the database object to test; must be non-null
+     * @param dbObject the database object to test; must not be null
      * @return {@code false} if the {@code DbObject} matches a table name in the skip set, {@code true} otherwise
      */
     @Override
@@ -101,8 +101,8 @@ abstract class AbstractSkipTablesPredicate implements Predicate<DbObject> {
      * Prepares a set of fully qualified names to skip by enriching each raw name with schema information from the provided
      * PostgreSQL context and converting it to lowercase for case-insensitive matching.
      *
-     * @param ctx            the PostgreSQL context used to enrich each raw name with schema information; must be non-null
-     * @param rawNamesToSkip the collection of raw names to skip; must be non-null
+     * @param ctx            the PostgreSQL context used to enrich each raw name with schema information; must not be null
+     * @param rawNamesToSkip the collection of raw names to skip; must not be null
      * @return an unmodifiable {@link Set} of fully qualified names to skip, in lowercase
      * @throws NullPointerException if {@code ctx} or {@code rawNamesToSkip} is null
      */
@@ -119,7 +119,7 @@ abstract class AbstractSkipTablesPredicate implements Predicate<DbObject> {
     /**
      * Prepares a set of names to skip by converting each raw name to lowercase for case-insensitive matching.
      *
-     * @param rawNamesToSkip the collection of raw names to skip; must be non-null
+     * @param rawNamesToSkip the collection of raw names to skip; must not be null
      * @return an unmodifiable {@link Set} of names to skip, in lowercase
      * @throws NullPointerException if {@code ctx} or {@code rawNamesToSkip} is null
      */
@@ -136,8 +136,8 @@ abstract class AbstractSkipTablesPredicate implements Predicate<DbObject> {
      * Duplicates are preserved here; they are eliminated later when the names are collected into a set.
      * </p>
      *
-     * @param rawNameToSkip          the first raw name to skip; must be non-null and non-blank
-     * @param otherRawNamesToSkip    other raw names to skip; must be non-null and must not contain null or blank elements
+     * @param rawNameToSkip          the first raw name to skip; must not be null or blank
+     * @param otherRawNamesToSkip    other raw names to skip; must not be null and must not contain null or blank elements
      * @param argumentName           the name of the first argument being checked
      * @param otherNamesArgumentName the name of the varargs argument being checked
      * @return a {@link List} with the first name followed by the other names

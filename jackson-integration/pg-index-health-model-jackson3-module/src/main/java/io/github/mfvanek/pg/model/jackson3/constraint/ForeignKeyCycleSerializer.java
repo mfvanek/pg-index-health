@@ -24,6 +24,13 @@ import tools.jackson.databind.ValueSerializer;
 public class ForeignKeyCycleSerializer extends ValueSerializer<ForeignKeyCycle> {
 
     /**
+     * Constructs a new instance of {@code ForeignKeyCycleSerializer}.
+     */
+    public ForeignKeyCycleSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

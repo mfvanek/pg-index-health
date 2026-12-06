@@ -51,12 +51,12 @@ public abstract class AbstractCheckOnHost<T extends DbObject> implements Databas
      */
     protected final CheckInfo checkInfo;
     /**
-     * Extracts a single domain object from a {@link java.sql.ResultSet} row.
+     * The extractor that maps a single {@link java.sql.ResultSet} row to a domain object.
      */
     protected final ResultSetExtractor<T> rowMapper;
 
     /**
-     * Constructs an instance of AbstractCheckOnHost with the specified parameters.
+     * Constructs a new instance of {@code AbstractCheckOnHost} with the specified parameters.
      *
      * @param type         the type of the entity being checked; must not be null
      * @param pgConnection the PostgreSQL connection associated with this check; must not be null

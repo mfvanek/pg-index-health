@@ -28,6 +28,13 @@ import java.io.IOException;
 public class ColumnSerializer extends JsonSerializer<Column> {
 
     /**
+     * Constructs a new instance of {@code ColumnSerializer}.
+     */
+    public ColumnSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

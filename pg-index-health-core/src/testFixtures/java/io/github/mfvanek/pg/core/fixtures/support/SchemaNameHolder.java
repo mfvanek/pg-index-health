@@ -36,7 +36,7 @@ public final class SchemaNameHolder implements AutoCloseable {
     }
 
     /**
-     * Gets the currently active schema name.
+     * Retrieves the currently active schema name.
      *
      * @return the current schema name
      */

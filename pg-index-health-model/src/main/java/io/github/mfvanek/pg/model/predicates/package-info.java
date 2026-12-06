@@ -9,7 +9,7 @@
  */
 
 /**
- * Set of classes for filtering {@link io.github.mfvanek.pg.model.dbobject.DbObject} instances.
+ * Predicates for filtering {@link io.github.mfvanek.pg.model.dbobject.DbObject} instances.
  */
 @NullMarked
 package io.github.mfvanek.pg.model.predicates;

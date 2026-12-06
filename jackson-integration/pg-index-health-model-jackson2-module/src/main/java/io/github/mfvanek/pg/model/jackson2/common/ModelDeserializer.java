@@ -44,6 +44,13 @@ import java.util.List;
 public abstract class ModelDeserializer<T extends DbObject> extends AbstractDeserializer<T> {
 
     /**
+     * Constructs a new instance of {@code ModelDeserializer}.
+     */
+    protected ModelDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * Extracts the {@code tableName} field from the given {@code rootNode},
      * ensuring that it is present, non-null, and of type string.
      *

@@ -25,6 +25,13 @@ import tools.jackson.databind.ValueSerializer;
 public class UnusedIndexSerializer extends ValueSerializer<UnusedIndex> {
 
     /**
+     * Constructs a new instance of {@code UnusedIndexSerializer}.
+     */
+    public UnusedIndexSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

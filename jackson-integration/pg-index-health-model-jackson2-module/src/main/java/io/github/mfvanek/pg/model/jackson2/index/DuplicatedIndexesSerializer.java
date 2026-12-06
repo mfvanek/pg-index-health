@@ -27,6 +27,13 @@ import java.io.IOException;
 public class DuplicatedIndexesSerializer extends JsonSerializer<DuplicatedIndexes> {
 
     /**
+     * Constructs a new instance of {@code DuplicatedIndexesSerializer}.
+     */
+    public DuplicatedIndexesSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

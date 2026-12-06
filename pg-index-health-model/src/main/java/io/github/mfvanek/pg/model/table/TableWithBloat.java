@@ -97,10 +97,10 @@ public final class TableWithBloat extends AbstractTableAware implements BloatAwa
     /**
      * Constructs a {@code TableWithBloat} object.
      *
-     * @param tableName        table name; should be non-blank.
-     * @param tableSizeInBytes table size in bytes; should be positive or zero.
-     * @param bloatSizeInBytes bloat amount in bytes; should be positive or zero.
-     * @param bloatPercentage  bloat percentage in the range from 0 to 100 inclusive.
+     * @param tableName        table name; must not be blank
+     * @param tableSizeInBytes table size in bytes; must be positive or zero
+     * @param bloatSizeInBytes bloat amount in bytes; must be positive or zero
+     * @param bloatPercentage  bloat percentage in the range from 0 to 100 inclusive
      * @return {@code TableWithBloat}
      */
     public static TableWithBloat of(final String tableName,
@@ -114,11 +114,11 @@ public final class TableWithBloat extends AbstractTableAware implements BloatAwa
     /**
      * Constructs a {@code TableWithBloat} object with given context.
      *
-     * @param ctx              the schema context to enrich table name; must be non-null.
-     * @param tableName        table name; should be non-blank.
-     * @param tableSizeInBytes table size in bytes; should be positive or zero.
-     * @param bloatSizeInBytes bloat amount in bytes; should be positive or zero.
-     * @param bloatPercentage  bloat percentage in the range from 0 to 100 inclusive.
+     * @param ctx              the schema context to enrich table name; must not be null
+     * @param tableName        table name; must not be blank
+     * @param tableSizeInBytes table size in bytes; must be positive or zero
+     * @param bloatSizeInBytes bloat amount in bytes; must be positive or zero
+     * @param bloatPercentage  bloat percentage in the range from 0 to 100 inclusive
      * @return {@code TableWithBloat}
      * @since 0.14.3
      */
@@ -134,8 +134,8 @@ public final class TableWithBloat extends AbstractTableAware implements BloatAwa
     /**
      * Constructs a {@code TableWithBloat} object with given context and zero bloat.
      *
-     * @param ctx       the schema context to enrich table name; must be non-null.
-     * @param tableName table name; should be non-blank.
+     * @param ctx       the schema context to enrich table name; must not be null
+     * @param tableName table name; must not be blank
      * @return {@code TableWithBloat}
      * @since 0.14.3
      */
@@ -147,9 +147,9 @@ public final class TableWithBloat extends AbstractTableAware implements BloatAwa
     /**
      * Constructs a {@code TableWithBloat} object.
      *
-     * @param table            table; should be non-null.
-     * @param bloatSizeInBytes bloat amount in bytes; should be positive or zero.
-     * @param bloatPercentage  bloat percentage in the range from 0 to 100 inclusive.
+     * @param table            table; must not be null
+     * @param bloatSizeInBytes bloat amount in bytes; must be positive or zero
+     * @param bloatPercentage  bloat percentage in the range from 0 to 100 inclusive
      * @return {@code TableWithBloat}
      * @since 0.7.0
      */

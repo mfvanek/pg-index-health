@@ -32,11 +32,11 @@ public final class Index implements DbObject, TableNameAware, IndexSizeAware, Co
     private final long indexSizeInBytes;
 
     /**
-     * Constructs an {@code Index} object with the specified table name, index name, and index size.
+     * Constructs a new instance of {@code Index} with the specified table name, index name, and index size.
      *
-     * @param tableName        the name of the table associated with this index; must be non-blank.
-     * @param indexName        the name of this index; must be non-blank.
-     * @param indexSizeInBytes size of the index in bytes; must be non-negative.
+     * @param tableName        the name of the table associated with this index; must not be blank
+     * @param indexName        the name of this index; must not be blank
+     * @param indexSizeInBytes size of the index in bytes; must be non-negative
      */
     private Index(final String tableName, final String indexName, final long indexSizeInBytes) {
         this.tableName = Validators.tableNameNotBlank(tableName);
@@ -143,9 +143,9 @@ public final class Index implements DbObject, TableNameAware, IndexSizeAware, Co
     /**
      * Constructs an {@code Index} object.
      *
-     * @param tableName        table name; should be non-blank.
-     * @param indexName        index name; should be non-blank.
-     * @param indexSizeInBytes index size in bytes; should be positive or zero.
+     * @param tableName        table name; must not be blank
+     * @param indexName        index name; must not be blank
+     * @param indexSizeInBytes index size in bytes; must be positive or zero
      * @return {@code Index}
      * @since 0.15.0
      */
@@ -158,10 +158,10 @@ public final class Index implements DbObject, TableNameAware, IndexSizeAware, Co
     /**
      * Constructs an {@code Index} object with given context.
      *
-     * @param ctx              the schema context to enrich table and index name; must be non-null.
-     * @param tableName        table name; should be non-blank.
-     * @param indexName        index name; should be non-blank.
-     * @param indexSizeInBytes index size in bytes; should be positive or zero.
+     * @param ctx              the schema context to enrich table and index name; must not be null
+     * @param tableName        table name; must not be blank
+     * @param indexName        index name; must not be blank
+     * @param indexSizeInBytes index size in bytes; must be positive or zero
      * @return {@code Index}
      * @since 0.15.0
      */
@@ -175,8 +175,8 @@ public final class Index implements DbObject, TableNameAware, IndexSizeAware, Co
     /**
      * Constructs an {@code Index} object with zero size.
      *
-     * @param tableName table name; should be non-blank.
-     * @param indexName index name; should be non-blank.
+     * @param tableName table name; must not be blank
+     * @param indexName index name; must not be blank
      * @return {@code Index}
      */
     public static Index of(final String tableName,
@@ -187,9 +187,9 @@ public final class Index implements DbObject, TableNameAware, IndexSizeAware, Co
     /**
      * Constructs an {@code Index} object with zero size and given context.
      *
-     * @param ctx       the schema context to enrich table and index name; must be non-null.
-     * @param tableName table name; should be non-blank.
-     * @param indexName index name; should be non-blank.
+     * @param ctx       the schema context to enrich table and index name; must not be null
+     * @param tableName table name; must not be blank
+     * @param indexName index name; must not be blank
      * @return {@code Index}
      * @since 0.14.3
      */

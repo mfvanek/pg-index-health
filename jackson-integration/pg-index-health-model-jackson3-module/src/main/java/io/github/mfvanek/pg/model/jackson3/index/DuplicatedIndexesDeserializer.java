@@ -29,6 +29,13 @@ import java.util.List;
 public class DuplicatedIndexesDeserializer extends ModelDeserializer<DuplicatedIndexes> {
 
     /**
+     * Constructs a new instance of {@code DuplicatedIndexesDeserializer}.
+     */
+    public DuplicatedIndexesDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

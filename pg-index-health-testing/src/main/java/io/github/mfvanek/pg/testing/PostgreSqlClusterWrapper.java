@@ -29,9 +29,9 @@ import java.util.logging.Logger;
 import javax.sql.DataSource;
 
 /**
- * This wrapper provides postgres containers as part of the HA cluster with repmgr configured.
+ * A wrapper that provides PostgreSQL containers as part of a high-availability cluster with repmgr configured.
  * <p>
- * If master goes down, repmgr will ensure any of the standby nodes takes the primary role.
+ * If the primary goes down, repmgr ensures that one of the standby nodes takes over the primary role.
  *
  * @author Alexey Antipin
  * @since 0.6.2
@@ -218,8 +218,9 @@ public final class PostgreSqlClusterWrapper implements AutoCloseable {
     }
 
     /**
-     * Provide a convenient way to create a cluster with a single username / password.
-     * If no username/password is specified, "customuser" and "custompassword" will be used as default values for username and password, respectively.
+     * Builder for creating a cluster with a single username and password.
+     * <p>
+     * If no username and password are specified, {@code customuser} and {@code custompassword} are used by default.
      *
      * @author Alexey Antipin
      */

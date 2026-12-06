@@ -9,7 +9,7 @@
  */
 
 /**
- * An additional generator utils.
+ * Additional generator utilities.
  */
 @NullMarked
 package io.github.mfvanek.pg.generator.utils;

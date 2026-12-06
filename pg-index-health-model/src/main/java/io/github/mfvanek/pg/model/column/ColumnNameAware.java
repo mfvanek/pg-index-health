@@ -22,23 +22,22 @@ import io.github.mfvanek.pg.model.table.TableNameAware;
 public interface ColumnNameAware extends TableNameAware {
 
     /**
-     * Represents the name of the column field.
+     * The field name for the column name.
      */
     String COLUMN_NAME_FIELD = "columnName";
 
     /**
-     * Represents a constant for identifying a "not null" column constraint.
-     * It signifies that a column cannot contain null values.
+     * The field name for the flag that indicates whether the column cannot contain null values.
      */
     String NOT_NULL_FIELD = "notNull";
 
     /**
-     * Represents the constant value for identifying the "column" field.
+     * The field name for the column.
      */
     String COLUMN_FIELD = "column";
 
     /**
-     * The field name representing the type of column in a database.
+     * The field name for the column type.
      */
     String COLUMN_TYPE_FIELD = "columnType";
 
@@ -50,14 +49,14 @@ public interface ColumnNameAware extends TableNameAware {
     String getColumnName();
 
     /**
-     * Shows whether a column can or cannot accept null values.
+     * Determines whether the column cannot accept null values.
      *
      * @return true if a column cannot accept null values
      */
     boolean isNotNull();
 
     /**
-     * Shows whether a column can accept null values.
+     * Determines whether the column can accept null values.
      *
      * @return true if a column can accept null values
      */

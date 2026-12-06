@@ -26,6 +26,13 @@ import tools.jackson.databind.JsonNode;
 public class TableWithMissingIndexDeserializer extends ModelDeserializer<TableWithMissingIndex> {
 
     /**
+     * Constructs a new instance of {@code TableWithMissingIndexDeserializer}.
+     */
+    public TableWithMissingIndexDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

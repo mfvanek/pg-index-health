@@ -18,8 +18,8 @@ import io.github.mfvanek.pg.model.column.Column;
 /**
  * Check for columns of type {@code char}, {@code char(n)}, {@code character(n)} or {@code bpchar(n)} on a specific host.
  * <p>
- * Do not use the type {@code char(n)}. It is better to use the type {@code text} instead.
- * Any string you insert into a {@code char(n)} field will be padded with spaces to the declared width.
+ * The type {@code char(n)} should be avoided. It is better to use the type {@code text} instead.
+ * Any string inserted into a {@code char(n)} field is padded with spaces to the declared width.
  * The space-padding does waste space but does not make operations on it any faster.
  *
  * @author Ivan Vakhrushev

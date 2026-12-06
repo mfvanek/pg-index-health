@@ -15,9 +15,24 @@ import org.springframework.boot.jackson2.autoconfigure.Jackson2ObjectMapperBuild
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * Registers the pg-index-health Jackson module in the application {@code ObjectMapper}.
+ */
 @Configuration(proxyBeanMethods = false)
 public class JacksonConfig {
 
+    /**
+     * Constructs a new instance of {@code JacksonConfig}.
+     */
+    public JacksonConfig() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
+     * Creates a customizer that installs {@link PgIndexHealthModelModule}.
+     *
+     * @return a new {@link Jackson2ObjectMapperBuilderCustomizer} instance
+     */
     @Bean
     public Jackson2ObjectMapperBuilderCustomizer customizer() {
         return builder -> builder.modulesToInstall(new PgIndexHealthModelModule());

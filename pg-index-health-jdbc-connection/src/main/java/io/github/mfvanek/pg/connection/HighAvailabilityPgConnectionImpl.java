@@ -77,7 +77,7 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
     /**
      * Constructs a {@code HighAvailabilityPgConnection} object with the given {@code PgConnection}.
      *
-     * @param connectionToPrimary connection to the primary host in the single-node cluster.
+     * @param connectionToPrimary connection to the primary host in the single-node cluster
      * @return {@code HighAvailabilityPgConnection}
      */
     public static HighAvailabilityPgConnection of(final PgConnection connectionToPrimary) {
@@ -87,8 +87,8 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
     /**
      * Constructs a {@code HighAvailabilityPgConnection} object with the given connections to primary and replicas.
      *
-     * @param connectionToPrimary            connection to the primary host in the cluster.
-     * @param connectionsToAllHostsInCluster connections to all replicas in the cluster.
+     * @param connectionToPrimary            connection to the primary host in the cluster
+     * @param connectionsToAllHostsInCluster connections to all replicas in the cluster
      * @return {@code HighAvailabilityPgConnection}
      */
     public static HighAvailabilityPgConnection of(final PgConnection connectionToPrimary,
@@ -99,9 +99,9 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
     /**
      * Constructs a {@code HighAvailabilityPgConnection} object with the given connections to primary and replicas and a refresh interval.
      *
-     * @param connectionToPrimary                connection to the primary host in the cluster.
-     * @param connectionsToAllHostsInCluster     connections to all replicas in the cluster.
-     * @param primaryRefreshIntervalMilliseconds time interval in milliseconds to refresh the connection to the primary host.
+     * @param connectionToPrimary                connection to the primary host in the cluster
+     * @param connectionsToAllHostsInCluster     connections to all replicas in the cluster
+     * @param primaryRefreshIntervalMilliseconds time interval in milliseconds to refresh the connection to the primary host
      * @return {@code HighAvailabilityPgConnection}
      */
     public static HighAvailabilityPgConnection of(final PgConnection connectionToPrimary,

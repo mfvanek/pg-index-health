@@ -27,6 +27,13 @@ import java.io.IOException;
 public class SequenceStateSerializer extends JsonSerializer<SequenceState> {
 
     /**
+     * Constructs a new instance of {@code SequenceStateSerializer}.
+     */
+    public SequenceStateSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

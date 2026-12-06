@@ -26,10 +26,10 @@ public final class PgUrlValidators {
     /**
      * Validates that a PostgreSQL URL is not blank and has a valid format.
      *
-     * @param pgUrl        the PostgreSQL URL to validate; must not be null or blank.
-     * @param argumentName the name of the argument being validated, for use in error messages.
-     * @return the validated PostgreSQL URL.
-     * @throws IllegalArgumentException if the URL is blank or does not start with the expected header.
+     * @param pgUrl        the PostgreSQL URL to validate; must not be null or blank
+     * @param argumentName the name of the argument being validated, for use in error messages
+     * @return the validated PostgreSQL URL
+     * @throws IllegalArgumentException if the URL is blank or does not start with the expected header
      */
     public static String pgUrlNotBlankAndValid(final String pgUrl, final String argumentName) {
         Validators.notBlank(pgUrl, argumentName);
@@ -42,8 +42,8 @@ public final class PgUrlValidators {
     /**
      * Validates that a PostgreSQL URL is not blank and has a valid format.
      *
-     * @param pgUrl the PostgreSQL URL to validate; must not be null or blank.
-     * @return the validated PostgreSQL URL.
+     * @param pgUrl the PostgreSQL URL to validate; must not be null or blank
+     * @return the validated PostgreSQL URL
      */
     static String pgUrlNotBlankAndValid(final String pgUrl) {
         return pgUrlNotBlankAndValid(pgUrl, "pgUrl");
@@ -52,9 +52,9 @@ public final class PgUrlValidators {
     /**
      * Validates that a hostname is not blank.
      *
-     * @param hostName the hostname to validate; must not be null or blank.
-     * @return the validated hostname.
-     * @throws IllegalArgumentException if the hostname is blank.
+     * @param hostName the hostname to validate; must not be null or blank
+     * @return the validated hostname
+     * @throws IllegalArgumentException if the hostname is blank
      */
     static String hostNameNotBlank(final String hostName) {
         Validators.notBlank(hostName, "hostName");
@@ -64,9 +64,9 @@ public final class PgUrlValidators {
     /**
      * Validates that a port number is within the acceptable range (1024–65535).
      *
-     * @param port the port number to validate.
-     * @return the validated port number.
-     * @throws IllegalArgumentException if the port number is outside the acceptable range.
+     * @param port the port number to validate
+     * @return the validated port number
+     * @throws IllegalArgumentException if the port number is outside the acceptable range
      */
     static int portInAcceptableRange(final int port) {
         // https://en.wikipedia.org/wiki/List_of_TCP_and_UDP_port_numbers

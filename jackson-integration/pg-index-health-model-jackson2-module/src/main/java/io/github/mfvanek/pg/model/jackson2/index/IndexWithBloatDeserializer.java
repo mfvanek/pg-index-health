@@ -30,6 +30,13 @@ import java.io.IOException;
 public class IndexWithBloatDeserializer extends ModelDeserializer<IndexWithBloat> {
 
     /**
+     * Constructs a new instance of {@code IndexWithBloatDeserializer}.
+     */
+    public IndexWithBloatDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

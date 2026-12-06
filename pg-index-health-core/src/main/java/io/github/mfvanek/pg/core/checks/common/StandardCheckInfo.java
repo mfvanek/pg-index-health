@@ -35,7 +35,7 @@ public class StandardCheckInfo implements CheckInfo {
     private final boolean runtimeCheck;
 
     /**
-     * Constructs a new instance of StandardCheckInfo with the specified parameters.
+     * Constructs a new instance of {@code StandardCheckInfo} with the specified parameters.
      *
      * @param checkName         the name of the check; must not be blank and will be converted to the upper case
      * @param executionTopology the execution topology specifying where the diagnostic should be executed; must not be null
@@ -59,7 +59,7 @@ public class StandardCheckInfo implements CheckInfo {
     }
 
     /**
-     * Constructs a new instance of StandardCheckInfo with the default execution topology (ON_PRIMARY).
+     * Constructs a new instance of {@code StandardCheckInfo} with the default execution topology ({@code ON_PRIMARY}).
      *
      * @param checkName     the name of the check; must not be blank and will be converted to the upper case
      * @param sqlQuery      the SQL query associated with the check; must not be blank
@@ -129,8 +129,8 @@ public class StandardCheckInfo implements CheckInfo {
      * using the provided check name.
      * The SQL query is automatically fetched based on the check name.
      *
-     * @param checkName the name of the check; must not be blank.
-     * @return a new {@code CheckInfo} instance configured for bloat-related checks with the specified check name.
+     * @param checkName the name of the check; must not be blank
+     * @return a new {@code CheckInfo} instance configured for bloat-related checks with the specified check name
      */
     static CheckInfo ofBloat(final String checkName) {
         return new StandardCheckInfo(checkName, SqlQueryReader.getQueryForCheck(checkName), QueryExecutors::executeQueryWithBloatThreshold, true);

@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
 public final class ForeignKeyCycle implements DbObject, TableNameAware, ConstraintsAware, Comparable<ForeignKeyCycle> {
 
     /**
-     * Represents the field name used to store information about foreign keys that form a cycle.
+     * The field name for the list of foreign keys that form the cycle.
      */
     public static final String FOREIGN_KEYS_FIELD = "foreignKeys";
 
@@ -172,7 +172,7 @@ public final class ForeignKeyCycle implements DbObject, TableNameAware, Constrai
     /**
      * Constructs a {@code ForeignKeyCycle} object from a given list of foreign keys.
      *
-     * @param foreignKeys foreign keys ordered along the cycle; should be non-null, contain at least two items and no repeated tables.
+     * @param foreignKeys foreign keys ordered along the cycle; must not be null, contain at least two items and no repeated tables
      * @return {@code ForeignKeyCycle}
      */
     public static ForeignKeyCycle of(final Collection<ForeignKey> foreignKeys) {
@@ -182,9 +182,9 @@ public final class ForeignKeyCycle implements DbObject, TableNameAware, Constrai
     /**
      * Constructs a {@code ForeignKeyCycle} object from given foreign keys.
      *
-     * @param firstForeignKey  first foreign key; should be non-null.
-     * @param secondForeignKey second foreign key; should be non-null.
-     * @param otherForeignKeys other foreign keys.
+     * @param firstForeignKey  first foreign key; must not be null
+     * @param secondForeignKey second foreign key; must not be null
+     * @param otherForeignKeys other foreign keys
      * @return {@code ForeignKeyCycle}
      */
     public static ForeignKeyCycle of(final ForeignKey firstForeignKey,

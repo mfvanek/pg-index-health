@@ -28,7 +28,7 @@ import java.util.Locale;
 public abstract class AbstractDeserializer<T> extends ValueDeserializer<T> {
 
     /**
-     * Constructs the deserializer.
+     * Constructs a new instance of {@code AbstractDeserializer}.
      */
     protected AbstractDeserializer() {
     }

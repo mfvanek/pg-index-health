@@ -37,8 +37,8 @@ public final class SkipSmallTablesPredicate extends AbstractFilterBySize {
      * If the object is not an instance of {@link TableSizeAware}, or if the threshold is zero,
      * it automatically passes the filter. Otherwise, the object's size is compared to the threshold.
      *
-     * @param dbObject the {@code DbObject} to be evaluated; must not be null.
-     * @return {@code true} if the table size is greater than or equal to the threshold, or if the object is not {@code TableSizeAware}; {@code false} otherwise.
+     * @param dbObject the {@code DbObject} to be evaluated; must not be null
+     * @return {@code true} if the table size is greater than or equal to the threshold, or if the object is not {@code TableSizeAware}; {@code false} otherwise
      */
     @Override
     public boolean test(final DbObject dbObject) {
@@ -54,8 +54,8 @@ public final class SkipSmallTablesPredicate extends AbstractFilterBySize {
     /**
      * Creates a {@code SkipSmallTablesPredicate} with the specified size threshold.
      *
-     * @param thresholdInBytes the minimum table size in bytes required for a table to pass the filter; must be non-negative.
-     * @return a predicate that filters out tables smaller than the specified size threshold.
+     * @param thresholdInBytes the minimum table size in bytes required for a table to pass the filter; must be non-negative
+     * @return a predicate that filters out tables smaller than the specified size threshold
      */
     public static Predicate<DbObject> of(final long thresholdInBytes) {
         return new SkipSmallTablesPredicate(thresholdInBytes);

@@ -30,7 +30,7 @@ import java.util.Objects;
 public final class DuplicatedForeignKeys implements DbObject, TableNameAware, ConstraintsAware, Comparable<DuplicatedForeignKeys> {
 
     /**
-     * Represents the field name used to store information about foreign keys in the context of duplicated foreign key constraints.
+     * The field name for the list of duplicated foreign keys.
      */
     public static final String FOREIGN_KEYS_FIELD = "foreignKeys";
 
@@ -140,7 +140,7 @@ public final class DuplicatedForeignKeys implements DbObject, TableNameAware, Co
     /**
      * Constructs an {@code DuplicatedForeignKeys} object from a given list of foreign keys.
      *
-     * @param foreignKeys list of duplicated foreign keys; should be non-null.
+     * @param foreignKeys list of duplicated foreign keys; must not be null
      * @return {@code DuplicatedForeignKeys}
      */
     public static DuplicatedForeignKeys of(final Collection<ForeignKey> foreignKeys) {
@@ -150,9 +150,9 @@ public final class DuplicatedForeignKeys implements DbObject, TableNameAware, Co
     /**
      * Constructs an {@code DuplicatedForeignKeys} object from given foreign keys.
      *
-     * @param firstForeignKey  first foreign key; should be non-null.
-     * @param secondForeignKey second foreign key; should be non-null.
-     * @param otherForeignKeys other foreign keys.
+     * @param firstForeignKey  first foreign key; must not be null
+     * @param secondForeignKey second foreign key; must not be null
+     * @param otherForeignKeys other foreign keys
      * @return {@code DuplicatedForeignKeys}
      */
     public static DuplicatedForeignKeys of(final ForeignKey firstForeignKey,

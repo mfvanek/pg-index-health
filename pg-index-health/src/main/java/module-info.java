@@ -1,21 +1,8 @@
 /**
- * The {@code io.github.mfvanek.pg.health} module provides functionality for managing and monitoring the health
- * of PostgreSQL databases. It includes a collection of health checks and utility classes aimed at identifying and
- * addressing database issues.
+ * Defines the {@code io.github.mfvanek.pg.health} module, which contains database checks executed on all hosts in a PostgreSQL cluster.
  * <p>
- * Required Dependencies:
- * - org.jspecify: For type annotations and validation.
- * - io.github.mfvanek.pg.model: For database-related models.
- * - io.github.mfvanek.pg.connection: For handling database connections.
- * - io.github.mfvanek.pg.core: For core PostgreSQL utilities and processing.
- * - java.logging: For logging operations related to health checks.
- * - java.sql: For interacting with the database via SQL queries.
- * <p>
- * Exported Packages:
- * - {@code io.github.mfvanek.pg.health.checks.common}: Provides common health check implementations.
- * - {@code io.github.mfvanek.pg.health.checks.cluster}: Contains classes for performing health checks at a cluster level.
- * - {@code io.github.mfvanek.pg.health.checks.management}: Offers management-related health checks.
- * - {@code io.github.mfvanek.pg.health.utils}: Includes utility classes supporting health checks and related operations.
+ * The module provides cluster-level checks that aggregate the results of host-level checks,
+ * and management of database statistics across the cluster.
  */
 module io.github.mfvanek.pg.health {
     requires org.jspecify;

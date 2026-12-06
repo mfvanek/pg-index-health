@@ -27,6 +27,13 @@ import java.io.IOException;
 public class ForeignKeySerializer extends JsonSerializer<ForeignKey> {
 
     /**
+     * Constructs a new instance of {@code ForeignKeySerializer}.
+     */
+    public ForeignKeySerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

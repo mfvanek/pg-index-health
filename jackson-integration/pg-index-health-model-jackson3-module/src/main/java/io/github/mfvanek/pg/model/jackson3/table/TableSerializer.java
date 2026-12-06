@@ -26,6 +26,13 @@ import tools.jackson.databind.ValueSerializer;
 public class TableSerializer extends ValueSerializer<Table> {
 
     /**
+     * Constructs a new instance of {@code TableSerializer}.
+     */
+    public TableSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

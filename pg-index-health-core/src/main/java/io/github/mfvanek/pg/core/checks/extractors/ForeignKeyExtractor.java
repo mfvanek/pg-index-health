@@ -82,7 +82,7 @@ public final class ForeignKeyExtractor implements ResultSetExtractor<ForeignKey>
     /**
      * Creates {@code ForeignKeyExtractor} instance for duplicated/intersected constraint fields with given prefix.
      *
-     * @param prefix given prefix; must be non-null
+     * @param prefix given prefix; must not be null
      * @return {@code ForeignKeyExtractor} instance
      */
     public static ResultSetExtractor<ForeignKey> withPrefix(final String prefix) {

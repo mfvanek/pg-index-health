@@ -53,7 +53,7 @@ abstract class AbstractDbMigrationGenerator<T extends TableNameAware> implements
      * Generates a migration script for a single row.
      * This method must be implemented by subclasses to provide the actual generation logic for a single row.
      *
-     * @param row the row from which to generate a migration script, must not be null
+     * @param row the row from which to generate a migration script; must not be null
      * @return the generated migration script
      */
     protected abstract String generate(T row);

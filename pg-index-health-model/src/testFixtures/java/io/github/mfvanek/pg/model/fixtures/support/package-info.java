@@ -9,7 +9,7 @@
  */
 
 /**
- * Models testing utils.
+ * Support classes for testing models.
  */
 @NullMarked
 package io.github.mfvanek.pg.model.fixtures.support;

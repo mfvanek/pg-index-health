@@ -29,6 +29,13 @@ import java.io.IOException;
 public class IndexSerializer extends JsonSerializer<Index> {
 
     /**
+     * Constructs a new instance of {@code IndexSerializer}.
+     */
+    public IndexSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

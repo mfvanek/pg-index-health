@@ -42,7 +42,7 @@ public final class TableWithMissingIndexExtractor implements ResultSetExtractor<
     /**
      * Creates {@code TableWithMissingIndexExtractor} instance.
      *
-     * @return {@code TableWithMissingIndexExtractor} instance.
+     * @return {@code TableWithMissingIndexExtractor} instance
      */
     public static ResultSetExtractor<TableWithMissingIndex> of() {
         return new TableWithMissingIndexExtractor();

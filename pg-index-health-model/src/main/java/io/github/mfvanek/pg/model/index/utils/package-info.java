@@ -9,7 +9,7 @@
  */
 
 /**
- * An additional index related utilities.
+ * Additional index-related utilities.
  */
 @NullMarked
 package io.github.mfvanek.pg.model.index.utils;

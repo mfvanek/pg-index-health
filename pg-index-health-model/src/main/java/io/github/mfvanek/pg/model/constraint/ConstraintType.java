@@ -48,7 +48,7 @@ public enum ConstraintType {
     /**
      * Retrieves {@code ConstraintType} from internal PostgreSQL constraint type.
      *
-     * @param pgConType internal PostgreSQL constraint type; should be non-null.
+     * @param pgConType internal PostgreSQL constraint type; must not be null
      * @return {@code ConstraintType}
      */
     public static ConstraintType valueFrom(final String pgConType) {

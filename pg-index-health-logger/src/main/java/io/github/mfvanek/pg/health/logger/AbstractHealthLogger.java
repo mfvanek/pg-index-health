@@ -46,11 +46,11 @@ public abstract class AbstractHealthLogger implements HealthLogger {
     private final Function<HighAvailabilityPgConnection, List<DatabaseCheckOnCluster<? extends DbObject>>> databaseChecksFactory;
 
     /**
-     * Constructs an instance of {@code AbstractHealthLogger} with the specified parameters.
+     * Constructs a new instance of {@code AbstractHealthLogger} with the specified parameters.
      *
-     * @param credentials           the credentials required to connect to the database; must not be null.
-     * @param connectionFactory     the factory to create connections for high-availability PostgreSQL clusters; must not be null.
-     * @param databaseChecksFactory the factory function to create database checks on the cluster; must not be null.
+     * @param credentials           the credentials required to connect to the database; must not be null
+     * @param connectionFactory     the factory to create connections for high-availability PostgreSQL clusters; must not be null
+     * @param databaseChecksFactory the factory function to create database checks on the cluster; must not be null
      */
     @SuppressWarnings("WeakerAccess")
     protected AbstractHealthLogger(final ConnectionCredentials credentials,
@@ -101,9 +101,9 @@ public abstract class AbstractHealthLogger implements HealthLogger {
     /**
      * Writes the provided key and value to a log.
      *
-     * @param key   the {@code LoggingKey} object representing the key to be logged; must not be null.
-     * @param value the integer value associated with the key that will be logged.
-     * @return a message indicating the result of the logging operation; never null.
+     * @param key   the {@code LoggingKey} object representing the key to be logged; must not be null
+     * @param value the integer value associated with the key that will be logged
+     * @return a message indicating the result of the logging operation; never null
      */
     protected abstract String writeToLog(LoggingKey key, int value);
 

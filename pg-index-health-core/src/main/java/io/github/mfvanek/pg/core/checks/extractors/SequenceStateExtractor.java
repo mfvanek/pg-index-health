@@ -41,7 +41,7 @@ public final class SequenceStateExtractor implements ResultSetExtractor<Sequence
     /**
      * Creates {@code SequenceStateExtractor} instance.
      *
-     * @return {@code SequenceStateExtractor} instance.
+     * @return {@code SequenceStateExtractor} instance
      */
     public static ResultSetExtractor<SequenceState> of() {
         return new SequenceStateExtractor();

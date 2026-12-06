@@ -27,6 +27,13 @@ import tools.jackson.databind.JsonNode;
 public class TableWithBloatDeserializer extends ModelDeserializer<TableWithBloat> {
 
     /**
+     * Constructs a new instance of {@code TableWithBloatDeserializer}.
+     */
+    public TableWithBloatDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

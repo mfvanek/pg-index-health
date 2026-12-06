@@ -17,17 +17,17 @@ import java.time.OffsetDateTime;
 import java.util.Optional;
 
 /**
- * This interface provides methods for managing database statistics within a cluster.
- * It extends {@code StatisticsAware}, enabling operations for resetting statistics and
- * fetching their last reset timestamp, specifically for cluster-wide usage.
+ * Manages database statistics on all hosts in the cluster.
+ * <p>
+ * Allows resetting statistics and retrieving the time of their last reset.
  */
 public interface DatabaseManagement extends StatisticsAware {
 
     /**
-     * Reset all statistics counters on all hosts in the cluster to zero.
+     * Resets all statistics counters on all hosts in the cluster to zero.
      * <p>
-     * It is safe running this method on your database.
-     * It just reset counters without any impact on performance.
+     * It is safe to run this method on a production database:
+     * it only resets the counters without any impact on performance.
      *
      * @return true if the operation is successful
      * @see StatisticsMaintenanceOnHost
@@ -38,7 +38,7 @@ public interface DatabaseManagement extends StatisticsAware {
     /**
      * Retrieves the time at which database statistics were last reset on the primary host.
      *
-     * @return {@code Optional} of null or time at which database statistics were last reset.
+     * @return {@code Optional} of null or time at which database statistics were last reset
      */
     @Override
     Optional<OffsetDateTime> getLastStatsResetTimestamp();

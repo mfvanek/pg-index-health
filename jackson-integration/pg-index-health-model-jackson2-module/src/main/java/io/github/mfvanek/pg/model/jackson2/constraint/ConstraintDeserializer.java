@@ -29,6 +29,13 @@ import java.io.IOException;
 public class ConstraintDeserializer extends ModelDeserializer<Constraint> {
 
     /**
+     * Constructs a new instance of {@code ConstraintDeserializer}.
+     */
+    public ConstraintDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

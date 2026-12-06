@@ -25,6 +25,13 @@ import tools.jackson.databind.JsonNode;
 public class AnyObjectDeserializer extends ModelDeserializer<AnyObject> {
 
     /**
+     * Constructs a new instance of {@code AnyObjectDeserializer}.
+     */
+    public AnyObjectDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

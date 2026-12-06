@@ -16,7 +16,7 @@ import io.github.mfvanek.pg.core.checks.extractors.IndexWithBloatExtractor;
 import io.github.mfvanek.pg.model.index.IndexWithBloat;
 
 /**
- * Check for indexes bloat on a specific host.
+ * Check for index bloat on a specific host.
  * <p>
  * Note: The database user on whose behalf this check will be executed
  * has to have read permissions for the corresponding tables.

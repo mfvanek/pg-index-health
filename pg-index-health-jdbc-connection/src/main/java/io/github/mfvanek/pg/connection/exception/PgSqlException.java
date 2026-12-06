@@ -25,9 +25,9 @@ public class PgSqlException extends RuntimeException {
     private static final long serialVersionUID = -8740709401886468019L;
 
     /**
-     * Constructs a new {@code PgSqlException} with the specified cause.
+     * Constructs a new instance of {@code PgSqlException} with the specified cause.
      *
-     * @param cause the {@link SQLException} that caused this exception; must not be null.
+     * @param cause the {@link SQLException} that caused this exception; must not be null
      */
     public PgSqlException(final SQLException cause) {
         super(cause.getMessage(), cause);

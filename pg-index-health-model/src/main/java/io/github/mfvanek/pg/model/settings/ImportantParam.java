@@ -91,7 +91,7 @@ public enum ImportantParam implements ParamNameAware {
     }
 
     /**
-     * Returns the default value for this parameter.
+     * Retrieves the default value for this parameter.
      *
      * @return the non-null default value
      */

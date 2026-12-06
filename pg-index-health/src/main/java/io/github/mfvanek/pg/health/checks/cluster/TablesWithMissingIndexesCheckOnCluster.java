@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.logging.Logger;
 
 /**
- * Check for tables with missing indexes on all hosts in the cluster.
+ * Check for tables with potentially missing indexes on all hosts in the cluster.
  *
  * @author Ivan Vakhrushev
  * @since 0.6.0

@@ -67,11 +67,11 @@ public class DatabaseStructureHealthProperties {
     private final String datasourceUrlPropertyName;
 
     /**
-     * Constructs a new {@code DatabaseStructureHealthProperties} instance with the specified values.
+     * Constructs a new instance of {@code DatabaseStructureHealthProperties} with the specified values.
      *
      * @param enabled                   whether the autoconfiguration is enabled (default: {@code true})
-     * @param datasourceBeanName        the name of the datasource bean (default: {@code "dataSource"}, must not be blank)
-     * @param datasourceUrlPropertyName the name of the datasource URL property (default: {@code "spring.datasource.url"}, must not be blank)
+     * @param datasourceBeanName        the name of the datasource bean (default: {@code "dataSource"}; must not be blank)
+     * @param datasourceUrlPropertyName the name of the datasource URL property (default: {@code "spring.datasource.url"}; must not be blank)
      * @throws IllegalArgumentException if {@code datasourceBeanName} or {@code datasourceUrlPropertyName} is blank
      */
     public DatabaseStructureHealthProperties(@DefaultValue("true") final boolean enabled,
@@ -83,7 +83,7 @@ public class DatabaseStructureHealthProperties {
     }
 
     /**
-     * Checks if the autoconfiguration is enabled.
+     * Determines whether the autoconfiguration is enabled.
      *
      * @return {@code true} if the starter is enabled; {@code false} otherwise
      */

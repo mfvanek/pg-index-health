@@ -171,8 +171,8 @@ public final class ColumnWithSerialType implements DbObject, ColumnNameAware, Se
     /**
      * Constructs a {@code ColumnWithSerialType} object.
      *
-     * @param column       column with serial type; should be non-null.
-     * @param sequenceName sequence name; should be non-blank.
+     * @param column       column with serial type; must not be null
+     * @param sequenceName sequence name; must not be blank
      * @return {@code ColumnWithSerialType}
      * @since 0.60.0
      */
@@ -184,9 +184,9 @@ public final class ColumnWithSerialType implements DbObject, ColumnNameAware, Se
     /**
      * Constructs a {@code ColumnWithSerialType} object with given context.
      *
-     * @param ctx          the schema context to enrich sequence name; must be non-null.
-     * @param column       column with serial type; should be non-null.
-     * @param sequenceName sequence name; should be non-blank.
+     * @param ctx          the schema context to enrich sequence name; must not be null
+     * @param column       column with serial type; must not be null
+     * @param sequenceName sequence name; must not be blank
      * @return {@code ColumnWithSerialType}
      * @since 0.60.0
      */
@@ -200,12 +200,12 @@ public final class ColumnWithSerialType implements DbObject, ColumnNameAware, Se
      * Constructs a {@code ColumnWithSerialType} object with given context.
      * The column is created from the given table name, column name, nullability and column type.
      *
-     * @param ctx          the schema context to enrich table name and sequence name; must be non-null.
-     * @param tableName    table name; should be non-blank.
-     * @param columnName   column name; should be non-blank.
-     * @param notNull      whether the column is not null.
-     * @param columnType   column type; must be one of {@code smallserial}, {@code serial} or {@code bigserial}.
-     * @param sequenceName sequence name; should be non-blank.
+     * @param ctx          the schema context to enrich table name and sequence name; must not be null
+     * @param tableName    table name; must not be blank
+     * @param columnName   column name; must not be blank
+     * @param notNull      whether the column is not null
+     * @param columnType   column type; must be one of {@code smallserial}, {@code serial} or {@code bigserial}
+     * @param sequenceName sequence name; must not be blank
      * @return {@code ColumnWithSerialType}
      * @since 0.60.0
      */
@@ -222,12 +222,12 @@ public final class ColumnWithSerialType implements DbObject, ColumnNameAware, Se
      * Constructs a {@code ColumnWithSerialType} object with given context.
      * The column is created from the given table name, column name, nullability and column type.
      *
-     * @param ctx          the schema context to enrich table name and sequence name; must be non-null.
-     * @param tableName    table name; should be non-blank.
-     * @param columnName   column name; should be non-blank.
-     * @param notNull      whether the column is not null.
-     * @param columnType   column type; must be one of {@link PgColumnType#SMALL_SERIAL}, {@link PgColumnType#SERIAL} or {@link PgColumnType#BIG_SERIAL}.
-     * @param sequenceName sequence name; should be non-blank.
+     * @param ctx          the schema context to enrich table name and sequence name; must not be null
+     * @param tableName    table name; must not be blank
+     * @param columnName   column name; must not be blank
+     * @param notNull      whether the column is not null
+     * @param columnType   column type; must be one of {@link PgColumnType#SMALL_SERIAL}, {@link PgColumnType#SERIAL} or {@link PgColumnType#BIG_SERIAL}
+     * @param sequenceName sequence name; must not be blank
      * @return {@code ColumnWithSerialType}
      * @since 0.60.0
      */
@@ -243,10 +243,10 @@ public final class ColumnWithSerialType implements DbObject, ColumnNameAware, Se
     /**
      * Constructs a {@code ColumnWithSerialType} object of {@code bigserial} type with a not null column and given context.
      *
-     * @param ctx          the schema context to enrich table name and sequence name; must be non-null.
-     * @param tableName    table name; should be non-blank.
-     * @param columnName   column name; should be non-blank.
-     * @param sequenceName sequence name; should be non-blank.
+     * @param ctx          the schema context to enrich table name and sequence name; must not be null
+     * @param tableName    table name; must not be blank
+     * @param columnName   column name; must not be blank
+     * @param sequenceName sequence name; must not be blank
      * @return {@code ColumnWithSerialType}
      * @since 0.60.0
      */
@@ -260,10 +260,10 @@ public final class ColumnWithSerialType implements DbObject, ColumnNameAware, Se
     /**
      * Constructs a {@code ColumnWithSerialType} object of {@code serial} type with a not null column and given context.
      *
-     * @param ctx          the schema context to enrich table name and sequence name; must be non-null.
-     * @param tableName    table name; should be non-blank.
-     * @param columnName   column name; should be non-blank.
-     * @param sequenceName sequence name; should be non-blank.
+     * @param ctx          the schema context to enrich table name and sequence name; must not be null
+     * @param tableName    table name; must not be blank
+     * @param columnName   column name; must not be blank
+     * @param sequenceName sequence name; must not be blank
      * @return {@code ColumnWithSerialType}
      * @since 0.60.0
      */
@@ -277,10 +277,10 @@ public final class ColumnWithSerialType implements DbObject, ColumnNameAware, Se
     /**
      * Constructs a {@code ColumnWithSerialType} object of {@code smallserial} type with a not null column and given context.
      *
-     * @param ctx          the schema context to enrich table name and sequence name; must be non-null.
-     * @param tableName    table name; should be non-blank.
-     * @param columnName   column name; should be non-blank.
-     * @param sequenceName sequence name; should be non-blank.
+     * @param ctx          the schema context to enrich table name and sequence name; must not be null
+     * @param tableName    table name; must not be blank
+     * @param columnName   column name; must not be blank
+     * @param sequenceName sequence name; must not be blank
      * @return {@code ColumnWithSerialType}
      * @since 0.60.0
      */

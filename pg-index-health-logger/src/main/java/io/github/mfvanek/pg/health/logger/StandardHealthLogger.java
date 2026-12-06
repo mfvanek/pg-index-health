@@ -27,8 +27,7 @@ import java.util.function.Function;
 public class StandardHealthLogger extends AbstractHealthLogger {
 
     /**
-     * Constructs an instance of {@code StandardHealthLogger}, which outputs a summary
-     * of database health to an array of strings. This class extends {@code AbstractHealthLogger}.
+     * Constructs a new instance of {@code StandardHealthLogger}.
      *
      * @param credentials           the database connection credentials, including connection URLs, username, and password
      * @param connectionFactory     the factory for creating high-availability PostgreSQL connections

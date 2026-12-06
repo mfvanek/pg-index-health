@@ -37,7 +37,7 @@ public interface StatisticsMaintenanceOnHost extends StatisticsAware, HostAware 
     /**
      * Retrieves the time at which database statistics were last reset on the current host.
      *
-     * @return {@code Optional} of null or time at which database statistics were last reset.
+     * @return {@code Optional} of null or time at which database statistics were last reset
      */
     @Override
     Optional<OffsetDateTime> getLastStatsResetTimestamp();

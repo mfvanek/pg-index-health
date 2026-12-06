@@ -118,8 +118,8 @@ public final class Table implements DbObject, TableSizeAware, Comparable<Table> 
     /**
      * Constructs a {@code Table} object.
      *
-     * @param tableName        table name; should be non-blank.
-     * @param tableSizeInBytes table size in bytes; should be positive or zero.
+     * @param tableName        table name; must not be blank
+     * @param tableSizeInBytes table size in bytes; must be positive or zero
      * @return {@code Table}
      */
     public static Table of(final String tableName,
@@ -130,9 +130,9 @@ public final class Table implements DbObject, TableSizeAware, Comparable<Table> 
     /**
      * Constructs a {@code Table} object with given context.
      *
-     * @param ctx              the schema context to enrich table name; must be non-null.
-     * @param tableName        table name; should be non-blank.
-     * @param tableSizeInBytes table size in bytes; should be positive or zero.
+     * @param ctx              the schema context to enrich table name; must not be null
+     * @param tableName        table name; must not be blank
+     * @param tableSizeInBytes table size in bytes; must be positive or zero
      * @return {@code Table}
      * @since 0.14.3
      */
@@ -145,7 +145,7 @@ public final class Table implements DbObject, TableSizeAware, Comparable<Table> 
     /**
      * Constructs a {@code Table} object with zero size.
      *
-     * @param tableName table name; should be non-blank.
+     * @param tableName table name; must not be blank
      * @return {@code Table}
      * @since 0.14.3
      */
@@ -156,8 +156,8 @@ public final class Table implements DbObject, TableSizeAware, Comparable<Table> 
     /**
      * Constructs a {@code Table} object with zero size and given context.
      *
-     * @param ctx       the schema context to enrich table name; must be non-null.
-     * @param tableName table name; should be non-blank.
+     * @param ctx       the schema context to enrich table name; must not be null
+     * @param tableName table name; must not be blank
      * @return {@code Table}
      * @since 0.14.3
      */

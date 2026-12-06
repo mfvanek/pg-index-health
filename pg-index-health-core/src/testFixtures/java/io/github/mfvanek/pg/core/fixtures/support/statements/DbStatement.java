@@ -27,13 +27,10 @@ public interface DbStatement {
     /**
      * Executes the provided SQL {@link Statement}.
      * <p>
-     * This method is intended to execute database operations using the
-     * given {@link Statement} object. Implementations should define
-     * the specific database logic to be executed.
+     * Implementations define the specific database logic to be executed.
      *
-     * @param statement the {@link Statement} object used to execute the SQL operations.
-     *                  Must not be null.
-     * @throws SQLException if a database access error occurs or the SQL statement execution fails.
+     * @param statement the {@link Statement} object used to execute the SQL operations; must not be null
+     * @throws SQLException if a database access error occurs or the SQL statement execution fails
      */
     void execute(Statement statement) throws SQLException;
 }

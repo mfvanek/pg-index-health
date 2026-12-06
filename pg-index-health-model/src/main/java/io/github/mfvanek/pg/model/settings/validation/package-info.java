@@ -9,7 +9,7 @@
  */
 
 /**
- * An additional validation methods related to database parameters.
+ * Additional validation methods related to database parameters.
  */
 @NullMarked
 package io.github.mfvanek.pg.model.settings.validation;

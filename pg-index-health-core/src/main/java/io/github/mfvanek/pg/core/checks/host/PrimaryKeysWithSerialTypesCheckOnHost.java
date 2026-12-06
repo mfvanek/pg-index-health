@@ -16,7 +16,7 @@ import io.github.mfvanek.pg.core.checks.extractors.ColumnWithSerialTypeExtractor
 import io.github.mfvanek.pg.model.column.ColumnWithSerialType;
 
 /**
- * Check for primary keys columns with serial types (smallserial/serial/bigserial) on a specific host.
+ * Check for primary key columns with serial types (smallserial/serial/bigserial) on a specific host.
  * <p>
  * New "generated as identity" syntax should be used instead.
  *

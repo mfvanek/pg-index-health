@@ -25,6 +25,13 @@ import org.springframework.core.type.AnnotatedTypeMetadata;
 public class DatabaseStructureHealthCondition extends SpringBootCondition {
 
     /**
+     * Constructs a new instance of {@code DatabaseStructureHealthCondition}.
+     */
+    public DatabaseStructureHealthCondition() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

@@ -37,7 +37,7 @@ public abstract class DatabaseAwareTestBase {
     }
 
     /**
-     * Gets a connection to the PostgreSQL database.
+     * Retrieves a connection to the PostgreSQL database.
      *
      * @return a {@link PgConnection} instance
      */
@@ -46,7 +46,7 @@ public abstract class DatabaseAwareTestBase {
     }
 
     /**
-     * Gets host information for the PostgreSQL database.
+     * Retrieves host information for the PostgreSQL database.
      *
      * @return a {@link PgHost} representing the database host
      */
@@ -55,7 +55,7 @@ public abstract class DatabaseAwareTestBase {
     }
 
     /**
-     * Gets a high-availability connection wrapper for the PostgreSQL database.
+     * Retrieves a high-availability connection wrapper for the PostgreSQL database.
      *
      * @return a {@link HighAvailabilityPgConnection} instance
      */
@@ -64,7 +64,7 @@ public abstract class DatabaseAwareTestBase {
     }
 
     /**
-     * Gets the connection credentials for the PostgreSQL database.
+     * Retrieves the connection credentials for the PostgreSQL database.
      *
      * @return a {@link ConnectionCredentials} instance
      */
@@ -73,7 +73,7 @@ public abstract class DatabaseAwareTestBase {
     }
 
     /**
-     * Gets the configured data source for the PostgreSQL database.
+     * Retrieves the configured data source for the PostgreSQL database.
      *
      * @return the {@link DataSource}
      */

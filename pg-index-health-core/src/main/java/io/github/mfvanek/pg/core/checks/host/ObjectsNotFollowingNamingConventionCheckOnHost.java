@@ -18,7 +18,7 @@ import io.github.mfvanek.pg.model.dbobject.AnyObject;
 /**
  * Check for objects whose names do not follow the naming convention (that have to be enclosed in double-quotes) on a specific host.
  * <p>
- * You should avoid using quoted identifiers.
+ * Quoted identifiers should be avoided.
  *
  * @author Ivan Vakhrushev
  * @see <a href="https://www.postgresql.org/docs/17/sql-syntax-lexical.html#SQL-SYNTAX-IDENTIFIERS">PostgreSQL Naming Convention</a>

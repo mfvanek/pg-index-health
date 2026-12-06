@@ -52,7 +52,7 @@ public final class IndexExtractor implements ResultSetExtractor<Index> {
     /**
      * Creates {@code IndexExtractor} instance.
      *
-     * @return {@code IndexExtractor} instance.
+     * @return {@code IndexExtractor} instance
      */
     public static ResultSetExtractor<Index> of() {
         return new IndexExtractor();

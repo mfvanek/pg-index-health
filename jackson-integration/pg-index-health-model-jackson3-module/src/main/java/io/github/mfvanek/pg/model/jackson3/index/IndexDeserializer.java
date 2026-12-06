@@ -27,6 +27,13 @@ import tools.jackson.databind.JsonNode;
 public class IndexDeserializer extends ModelDeserializer<Index> {
 
     /**
+     * Constructs a new instance of {@code IndexDeserializer}.
+     */
+    public IndexDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

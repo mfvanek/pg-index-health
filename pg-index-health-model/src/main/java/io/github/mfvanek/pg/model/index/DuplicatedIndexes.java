@@ -31,11 +31,11 @@ import java.util.Objects;
 public final class DuplicatedIndexes implements DbObject, TableNameAware, IndexesAware, Comparable<DuplicatedIndexes> {
 
     /**
-     * Represents the field name used to store information about indexes.
+     * The field name for the list of duplicated indexes.
      */
     public static final String INDEXES_FIELD = "indexes";
     /**
-     * Represents the field name used to store the total size of duplicated indexes.
+     * The field name for the total size of duplicated indexes in bytes.
      */
     public static final String TOTAL_SIZE_FIELD = "totalSize";
 
@@ -165,7 +165,7 @@ public final class DuplicatedIndexes implements DbObject, TableNameAware, Indexe
     /**
      * Constructs an {@code DuplicatedIndexes} object from a given list of indexes.
      *
-     * @param duplicatedIndexes list of duplicated indexes; should be non-null.
+     * @param duplicatedIndexes list of duplicated indexes; must not be null
      * @return {@code DuplicatedIndexes}
      */
     public static DuplicatedIndexes of(final Collection<Index> duplicatedIndexes) {
@@ -175,8 +175,8 @@ public final class DuplicatedIndexes implements DbObject, TableNameAware, Indexe
     /**
      * Constructs an {@code DuplicatedIndexes} object from given table name and raw string queried from a database.
      *
-     * @param tableName          table name; should be non-blank.
-     * @param duplicatedAsString duplicated indexes as a raw string; should be non-blank.
+     * @param tableName          table name; must not be blank
+     * @param duplicatedAsString duplicated indexes as a raw string; must not be blank
      * @return {@code DuplicatedIndexes}
      */
     public static DuplicatedIndexes of(final String tableName, final String duplicatedAsString) {
@@ -192,9 +192,9 @@ public final class DuplicatedIndexes implements DbObject, TableNameAware, Indexe
     /**
      * Constructs an {@code DuplicatedIndexes} object from given indexes.
      *
-     * @param firstIndex   the first index; should be non-null.
-     * @param secondIndex  the second index; should be non-null.
-     * @param otherIndexes other indexes.
+     * @param firstIndex   the first index; must not be null
+     * @param secondIndex  the second index; must not be null
+     * @param otherIndexes other indexes
      * @return {@code DuplicatedIndexes}
      */
     public static DuplicatedIndexes of(final Index firstIndex,

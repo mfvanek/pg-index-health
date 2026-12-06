@@ -29,7 +29,7 @@ import java.util.Objects;
 public final class Constraint implements DbObject, ConstraintNameAware, Comparable<Constraint> {
 
     /**
-     * A constant representing the field name for the type of constraint.
+     * The field name for the constraint type.
      */
     public static final String CONSTRAINT_TYPE_FIELD = "constraintType";
 
@@ -38,11 +38,11 @@ public final class Constraint implements DbObject, ConstraintNameAware, Comparab
     private final ConstraintType constraintType;
 
     /**
-     * Constructs a {@code Constraint} object with given {@code ConstraintType}.
+     * Constructs a new instance of {@code Constraint} with the given {@code ConstraintType}.
      *
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param constraintType constraint type; should be non-null.
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param constraintType constraint type; must not be null
      */
     private Constraint(
         final String tableName,
@@ -164,9 +164,9 @@ public final class Constraint implements DbObject, ConstraintNameAware, Comparab
     /**
      * Constructs a {@code Constraint} object with given {@code ConstraintType}.
      *
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param constraintType constraint type; should be non-null.
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param constraintType constraint type; must not be null
      * @return {@code Constraint}
      */
     public static Constraint ofType(final String tableName,
@@ -178,10 +178,10 @@ public final class Constraint implements DbObject, ConstraintNameAware, Comparab
     /**
      * Constructs a {@code Constraint} object with given {@code ConstraintType} and context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param constraintType constraint type; should be non-null.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param constraintType constraint type; must not be null
      * @return {@code Constraint}
      * @since 0.14.3
      */

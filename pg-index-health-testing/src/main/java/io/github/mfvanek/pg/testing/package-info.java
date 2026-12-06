@@ -9,7 +9,7 @@
  */
 
 /**
- * Custom PostgreSQL container for testing in cluster environment.
+ * PostgreSQL containers for running tests on a single host or in a cluster.
  */
 @NullMarked
 package io.github.mfvanek.pg.testing;

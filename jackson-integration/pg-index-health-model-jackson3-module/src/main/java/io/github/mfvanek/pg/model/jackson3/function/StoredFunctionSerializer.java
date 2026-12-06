@@ -24,6 +24,13 @@ import tools.jackson.databind.ValueSerializer;
 public class StoredFunctionSerializer extends ValueSerializer<StoredFunction> {
 
     /**
+     * Constructs a new instance of {@code StoredFunctionSerializer}.
+     */
+    public StoredFunctionSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

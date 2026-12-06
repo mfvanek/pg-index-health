@@ -28,11 +28,11 @@ import java.util.Objects;
 public final class SequenceState implements DbObject, SequenceNameAware, Comparable<SequenceState> {
 
     /**
-     * Represents the field name for storing the data type of the sequence.
+     * The field name for the data type of the sequence.
      */
     public static final String DATA_TYPE_FIELD = "dataType";
     /**
-     * Represents the field name for storing the remaining percentage of the sequence value.
+     * The field name for the remaining percentage of the sequence values.
      */
     public static final String REMAINING_PERCENTAGE_FIELD = "remainingPercentage";
 
@@ -41,11 +41,11 @@ public final class SequenceState implements DbObject, SequenceNameAware, Compara
     private final double remainingPercentage;
 
     /**
-     * Constructs a {@code SequenceState} object.
+     * Constructs a new instance of {@code SequenceState}.
      *
-     * @param sequenceName        sequence name; should be non-blank.
-     * @param dataType            data type; should be non-blank.
-     * @param remainingPercentage the remaining percentage; in the range from 0 to 100 inclusive.
+     * @param sequenceName        sequence name; must not be blank
+     * @param dataType            data type; must not be blank
+     * @param remainingPercentage the remaining percentage; in the range from 0 to 100 inclusive
      */
     private SequenceState(final String sequenceName,
                           final String dataType,
@@ -65,18 +65,18 @@ public final class SequenceState implements DbObject, SequenceNameAware, Compara
     }
 
     /**
-     * Returns the data type of the sequence.
+     * Retrieves the data type of the sequence.
      *
-     * @return the data type of the sequence.
+     * @return the data type of the sequence
      */
     public String getDataType() {
         return dataType;
     }
 
     /**
-     * Returns the remaining percentage of the sequence.
+     * Retrieves the remaining percentage of the sequence.
      *
-     * @return the remaining percentage of the sequence.
+     * @return the remaining percentage of the sequence
      */
     public double getRemainingPercentage() {
         return remainingPercentage;
@@ -146,9 +146,9 @@ public final class SequenceState implements DbObject, SequenceNameAware, Compara
     /**
      * Constructs a {@code SequenceState} object.
      *
-     * @param sequenceName        sequence name; should be non-blank.
-     * @param dataType            data type; should be non-blank.
-     * @param remainingPercentage the remaining percentage; in the range from 0 to 100 inclusive.
+     * @param sequenceName        sequence name; must not be blank
+     * @param dataType            data type; must not be blank
+     * @param remainingPercentage the remaining percentage; in the range from 0 to 100 inclusive
      * @return {@code SequenceState}
      */
     public static SequenceState of(final String sequenceName,
@@ -160,10 +160,10 @@ public final class SequenceState implements DbObject, SequenceNameAware, Compara
     /**
      * Constructs a {@code SequenceState} object with given context.
      *
-     * @param ctx                 the schema context to enrich sequence name; must be non-null.
-     * @param sequenceName        sequence name; should be non-blank.
-     * @param dataType            data type; should be non-blank.
-     * @param remainingPercentage the remaining percentage; in the range from 0 to 100 inclusive.
+     * @param ctx                 the schema context to enrich sequence name; must not be null
+     * @param sequenceName        sequence name; must not be blank
+     * @param dataType            data type; must not be blank
+     * @param remainingPercentage the remaining percentage; in the range from 0 to 100 inclusive
      * @return {@code SequenceState}
      * @since 0.14.3
      */

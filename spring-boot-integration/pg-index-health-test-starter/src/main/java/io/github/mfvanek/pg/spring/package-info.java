@@ -9,7 +9,7 @@
  */
 
 /**
- * Spring Boot Starter for pg-index-health-core library.
+ * Spring Boot starter for the pg-index-health library.
  */
 @NullMarked
 package io.github.mfvanek.pg.spring;

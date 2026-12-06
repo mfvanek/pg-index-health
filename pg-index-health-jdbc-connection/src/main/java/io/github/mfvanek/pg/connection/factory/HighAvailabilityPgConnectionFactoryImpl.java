@@ -33,7 +33,7 @@ public class HighAvailabilityPgConnectionFactoryImpl implements HighAvailability
     private final PrimaryHostDeterminer primaryHostDeterminer;
 
     /**
-     * Constructs an instance of {@code HighAvailabilityPgConnectionFactoryImpl}.
+     * Constructs a new instance of {@code HighAvailabilityPgConnectionFactoryImpl}.
      *
      * @param pgConnectionFactory the {@code PgConnectionFactory} used for establishing connections to PostgreSQL
      *                            databases; must not be null

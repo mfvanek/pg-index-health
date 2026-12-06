@@ -29,6 +29,13 @@ import java.io.IOException;
 public class UnusedIndexDeserializer extends ModelDeserializer<UnusedIndex> {
 
     /**
+     * Constructs a new instance of {@code UnusedIndexDeserializer}.
+     */
+    public UnusedIndexDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

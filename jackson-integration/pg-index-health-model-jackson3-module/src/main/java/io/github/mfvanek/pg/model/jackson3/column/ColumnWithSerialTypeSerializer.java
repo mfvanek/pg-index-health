@@ -26,6 +26,13 @@ import tools.jackson.databind.ValueSerializer;
 public class ColumnWithSerialTypeSerializer extends ValueSerializer<ColumnWithSerialType> {
 
     /**
+     * Constructs a new instance of {@code ColumnWithSerialTypeSerializer}.
+     */
+    public ColumnWithSerialTypeSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

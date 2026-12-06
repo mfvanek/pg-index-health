@@ -15,7 +15,8 @@ import io.github.mfvanek.pg.core.checks.host.PrimaryKeysWithSerialTypesCheckOnHo
 import io.github.mfvanek.pg.model.column.ColumnWithSerialType;
 
 /**
- * Check for primary keys columns with serial types (smallserial/serial/bigserial) on all hosts in the cluster.
+ * Check for primary key columns with serial types (smallserial/serial/bigserial) on all hosts in the cluster.
+ * <p>
  * New "generated as identity" syntax should be used instead.
  *
  * @author Vadim Khizhin

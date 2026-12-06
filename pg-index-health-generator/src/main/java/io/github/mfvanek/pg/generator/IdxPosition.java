@@ -19,15 +19,15 @@ package io.github.mfvanek.pg.generator;
 public enum IdxPosition {
 
     /**
-     * Do not add "idx" to the index name.
+     * Does not add {@code idx} to the index name.
      */
     NONE,
     /**
-     * Add "idx" to the beginning of the index name.
+     * Adds {@code idx} to the beginning of the index name.
      */
     PREFIX,
     /**
-     * Add "idx" to the end of the index name.
+     * Adds {@code idx} to the end of the index name.
      */
     SUFFIX
 }

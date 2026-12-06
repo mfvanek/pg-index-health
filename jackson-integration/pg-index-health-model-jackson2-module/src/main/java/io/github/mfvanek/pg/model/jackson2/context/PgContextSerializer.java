@@ -26,6 +26,13 @@ import java.io.IOException;
 public class PgContextSerializer extends JsonSerializer<PgContext> {
 
     /**
+     * Constructs a new instance of {@code PgContextSerializer}.
+     */
+    public PgContextSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

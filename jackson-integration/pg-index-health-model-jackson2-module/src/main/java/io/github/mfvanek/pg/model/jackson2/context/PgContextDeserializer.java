@@ -27,6 +27,13 @@ import java.io.IOException;
 public class PgContextDeserializer extends AbstractDeserializer<PgContext> {
 
     /**
+     * Constructs a new instance of {@code PgContextDeserializer}.
+     */
+    public PgContextDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

@@ -21,11 +21,11 @@ import io.github.mfvanek.pg.model.index.IndexSizeAware;
 public interface TableSizeAware extends TableNameAware {
 
     /**
-     * Represents the field name used for retrieving the size of a table in bytes.
+     * The field name for the table size in bytes.
      */
     String TABLE_SIZE_IN_BYTES_FIELD = "tableSizeInBytes";
     /**
-     * The name of the field that defines a table.
+     * The field name for the table.
      */
     String TABLE_FIELD = "table";
 

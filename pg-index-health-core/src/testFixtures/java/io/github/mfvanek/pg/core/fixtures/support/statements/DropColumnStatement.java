@@ -24,7 +24,7 @@ public class DropColumnStatement extends AbstractDbStatement {
     private final String columnName;
 
     /**
-     * Constructs an instance of {@code DropColumnStatement}.
+     * Constructs a new instance of {@code DropColumnStatement}.
      *
      * @param tableName  the name of the table from which to drop the column
      * @param columnName the name of the column to drop

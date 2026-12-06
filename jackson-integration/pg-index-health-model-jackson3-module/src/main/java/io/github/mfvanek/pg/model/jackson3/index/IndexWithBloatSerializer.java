@@ -26,6 +26,13 @@ import tools.jackson.databind.ValueSerializer;
 public class IndexWithBloatSerializer extends ValueSerializer<IndexWithBloat> {
 
     /**
+     * Constructs a new instance of {@code IndexWithBloatSerializer}.
+     */
+    public IndexWithBloatSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

@@ -50,10 +50,10 @@ public abstract class AbstractCheckOnCluster<T extends DbObject> implements Data
     private final @Nullable Function<List<List<T>>, List<T>> acrossClusterResultsMapper;
 
     /**
-     * Constructs an instance of AbstractCheckOnCluster.
+     * Constructs a new instance of {@code AbstractCheckOnCluster}.
      *
-     * @param haPgConnection     the high-availability connection to the PostgreSQL cluster. Cannot be null.
-     * @param checkOnHostFactory a factory function to create a host-specific check instance. Cannot be null.
+     * @param haPgConnection     the high-availability connection to the PostgreSQL cluster; must not be null
+     * @param checkOnHostFactory a factory function to create a host-specific check instance; must not be null
      */
     protected AbstractCheckOnCluster(final HighAvailabilityPgConnection haPgConnection,
                                      final Function<PgConnection, DatabaseCheckOnHost<T>> checkOnHostFactory) {
@@ -61,13 +61,13 @@ public abstract class AbstractCheckOnCluster<T extends DbObject> implements Data
     }
 
     /**
-     * Constructs an instance of {@code AbstractCheckOnCluster}.
+     * Constructs a new instance of {@code AbstractCheckOnCluster}.
      *
-     * @param haPgConnection             the high-availability connection to the PostgreSQL cluster. Cannot be null.
-     * @param checkOnHostFactory         a factory function to create a host-specific check instance. Cannot be null.
-     * @param acrossClusterResultsMapper a function to map results collected from all cluster nodes to a unified representation. Can be null for non-across-cluster diagnostics.
-     * @throws NullPointerException     if {@code haPgConnection} or {@code checkOnHostFactory} is null.
-     * @throws IllegalArgumentException if {@code acrossClusterResultsMapper} is null for across-cluster diagnostics.
+     * @param haPgConnection             the high-availability connection to the PostgreSQL cluster; must not be null
+     * @param checkOnHostFactory         a factory function to create a host-specific check instance; must not be null
+     * @param acrossClusterResultsMapper a function to map results collected from all cluster nodes to a unified representation; can be null for non-across-cluster diagnostics
+     * @throws NullPointerException     if {@code haPgConnection} or {@code checkOnHostFactory} is null
+     * @throws IllegalArgumentException if {@code acrossClusterResultsMapper} is null for across-cluster diagnostics
      */
     protected AbstractCheckOnCluster(final HighAvailabilityPgConnection haPgConnection,
                                      final Function<PgConnection, DatabaseCheckOnHost<T>> checkOnHostFactory,
@@ -129,7 +129,7 @@ public abstract class AbstractCheckOnCluster<T extends DbObject> implements Data
      * Executes specific actions or preparations before performing an operation on a given host.
      *
      * @param connectionToHost the PostgreSQL connection object representing the host
-     *                         on which the operation will be executed. Cannot be null.
+     *                         on which the operation will be executed; must not be null
      */
     protected void doBeforeExecuteOnHost(final PgConnection connectionToHost) {
         LOGGER.fine(() -> "Going to execute on host " + connectionToHost.getHost().getName());

@@ -28,6 +28,13 @@ import java.io.IOException;
 public class ColumnDeserializer extends ModelDeserializer<Column> {
 
     /**
+     * Constructs a new instance of {@code ColumnDeserializer}.
+     */
+    public ColumnDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

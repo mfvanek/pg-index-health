@@ -49,9 +49,9 @@ public final class PostgresVersionReader {
      * Reads the PostgreSQL server version from the provided data source.
      *
      * @param dataSource the {@link DataSource} instance used to establish a connection
-     *                   to the PostgreSQL database; must not be null.
-     * @return the server version as a {@code String}, typically in the format "X.Y.Z".
-     * @throws PgSqlException if any {@link SQLException} occurs during the operation.
+     *                   to the PostgreSQL database; must not be null
+     * @return the server version as a {@code String}, typically in the format "X.Y.Z"
+     * @throws PgSqlException if any {@link SQLException} occurs during the operation
      */
     @SuppressWarnings("PMD.CheckResultSet")
     public static String readVersion(final DataSource dataSource) {

@@ -28,6 +28,13 @@ import java.io.IOException;
 public class TableWithBloatSerializer extends JsonSerializer<TableWithBloat> {
 
     /**
+     * Constructs a new instance of {@code TableWithBloatSerializer}.
+     */
+    public TableWithBloatSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

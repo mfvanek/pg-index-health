@@ -28,6 +28,13 @@ import java.io.IOException;
 public class SequenceStateDeserializer extends ModelDeserializer<SequenceState> {
 
     /**
+     * Constructs a new instance of {@code SequenceStateDeserializer}.
+     */
+    public SequenceStateDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

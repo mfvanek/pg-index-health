@@ -26,6 +26,13 @@ import tools.jackson.databind.JsonNode;
 public class TableDeserializer extends ModelDeserializer<Table> {
 
     /**
+     * Constructs a new instance of {@code TableDeserializer}.
+     */
+    public TableDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

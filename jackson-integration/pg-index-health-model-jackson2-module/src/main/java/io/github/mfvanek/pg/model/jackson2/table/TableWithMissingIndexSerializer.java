@@ -27,6 +27,13 @@ import java.io.IOException;
 public class TableWithMissingIndexSerializer extends JsonSerializer<TableWithMissingIndex> {
 
     /**
+     * Constructs a new instance of {@code TableWithMissingIndexSerializer}.
+     */
+    public TableWithMissingIndexSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

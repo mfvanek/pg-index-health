@@ -27,6 +27,13 @@ import java.io.IOException;
 public class StoredFunctionDeserializer extends ModelDeserializer<StoredFunction> {
 
     /**
+     * Constructs a new instance of {@code StoredFunctionDeserializer}.
+     */
+    public StoredFunctionDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

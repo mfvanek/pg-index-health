@@ -25,7 +25,7 @@ import java.util.Objects;
 import javax.sql.DataSource;
 
 /**
- * The {@code InsertDataIntoTablesAction} class is responsible for inserting data into database tables.
+ * An action that inserts test data into database tables.
  */
 public class InsertDataIntoTablesAction implements Runnable {
 
@@ -34,13 +34,9 @@ public class InsertDataIntoTablesAction implements Runnable {
 
     /**
      * Constructs a new instance of {@code InsertDataIntoTablesAction}.
-     * <p>
-     * This constructor initializes an action for inserting data into database tables
-     * using the specified {@link DataSource} and schema name.
      *
-     * @param dataSource the {@link DataSource} object used for getting database connections.
-     *                   Must not be null.
-     * @param schemaName the name of the schema where the tables reside. Must not be null.
+     * @param dataSource the {@link DataSource} object used for getting database connections; must not be null
+     * @param schemaName the name of the schema where the tables reside; must not be null
      */
     public InsertDataIntoTablesAction(final DataSource dataSource, final String schemaName) {
         this.dataSource = Objects.requireNonNull(dataSource);

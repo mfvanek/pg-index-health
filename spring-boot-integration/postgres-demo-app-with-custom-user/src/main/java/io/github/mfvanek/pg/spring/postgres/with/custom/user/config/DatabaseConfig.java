@@ -26,9 +26,24 @@ import org.testcontainers.utility.DockerImageName;
 
 import javax.sql.DataSource;
 
+/**
+ * Configures a PostgreSQL container and datasources connected to it on behalf of different users.
+ */
 @Configuration(proxyBeanMethods = false)
 public class DatabaseConfig {
 
+    /**
+     * Constructs a new instance of {@code DatabaseConfig}.
+     */
+    public DatabaseConfig() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
+     * Creates a PostgreSQL container that is started and stopped together with the application context.
+     *
+     * @return a new {@link PostgreSQLContainer} instance
+     */
     @SuppressWarnings({"java:S2095", "java:S1452", "resource"})
     @Bean(initMethod = "start", destroyMethod = "stop")
     public PostgreSQLContainer postgreSQLContainer() {
@@ -41,6 +56,17 @@ public class DatabaseConfig {
             .waitingFor(Wait.forListeningPort());
     }
 
+    /**
+     * Creates the primary datasource that connects to the PostgreSQL container on behalf of the application user.
+     * <p>
+     * Also registers the {@code spring.datasource.url} property if it is not set yet.
+     *
+     * @param postgreSQLContainer the PostgreSQL container to connect to
+     * @param environment         the application environment
+     * @param appUserName         the name of the application user
+     * @param appUserPassword     the password of the application user
+     * @return a new {@link DataSource} instance
+     */
     @Primary
     @Bean
     public DataSource dataSource(@NonNull final PostgreSQLContainer postgreSQLContainer,
@@ -56,6 +82,12 @@ public class DatabaseConfig {
         return new HikariDataSource(hikariConfig);
     }
 
+    /**
+     * Creates the datasource that Liquibase uses to apply migrations on behalf of the container owner.
+     *
+     * @param postgreSQLContainer the PostgreSQL container to connect to
+     * @return a new {@link DataSource} instance
+     */
     @LiquibaseDataSource
     @Bean
     public DataSource liquibaseDataSource(@NonNull final PostgreSQLContainer postgreSQLContainer) {

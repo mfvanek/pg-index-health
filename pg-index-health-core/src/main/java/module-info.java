@@ -1,25 +1,8 @@
 /**
- * Defines the module for PostgreSQL database core utilities and checks.
+ * Defines the {@code io.github.mfvanek.pg.core} module, which contains database checks executed on a single PostgreSQL host.
  * <p>
- * This module includes functionalities for performing various database
- * checks, managing statistics, and providing utility methods related
- * to PostgreSQL. It also facilitates connections to the database
- * and leverages logging for operational purposes. The following
- * packages are exported for use:
- * <p>
- * - io.github.mfvanek.pg.core.checks.common: Contains common database checks.
- * - io.github.mfvanek.pg.core.checks.host: Contains checks specific to database hosts.
- * - io.github.mfvanek.pg.core.checks.extractors: Provides mechanisms for extracting necessary data.
- * - io.github.mfvanek.pg.core.statistics: Manages and provides database statistical details.
- * - io.github.mfvanek.pg.core.utils: Contains utility methods for PostgreSQL operations.
- * - io.github.mfvanek.pg.core.utils.exception: Contains exception handling utilities.
- * <p>
- * The module requires the following modules:
- * - org.jspecify: For managing type annotations and nullness constraints.
- * - io.github.mfvanek.pg.model: For handling PostgreSQL-specific data models.
- * - io.github.mfvanek.pg.connection: Provides functionalities for managing database connections.
- * - java.logging: For logging purposes.
- * - java.sql: For handling database access and operations.
+ * The module provides host-level checks, result-set extractors that map query results to domain objects,
+ * statistics management and utilities for reading and executing SQL queries.
  */
 module io.github.mfvanek.pg.core {
     requires org.jspecify;
