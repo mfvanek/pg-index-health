@@ -27,6 +27,13 @@ import java.io.IOException;
 public class UnusedIndexSerializer extends JsonSerializer<UnusedIndex> {
 
     /**
+     * Constructs a new instance of {@code UnusedIndexSerializer}.
+     */
+    public UnusedIndexSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

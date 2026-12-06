@@ -20,7 +20,7 @@ public interface PrimaryHostDeterminer {
      * Determines whether given connection is a connection to a primary host.
      *
      * @param pgConnection {@code PgConnection} object
-     * @return {@code true} if this is a connection to a primary host.
+     * @return {@code true} if this is a connection to a primary host
      */
     boolean isPrimary(PgConnection pgConnection);
 }

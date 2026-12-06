@@ -15,7 +15,7 @@ import io.github.mfvanek.pg.core.checks.host.IndexesWithBloatCheckOnHost;
 import io.github.mfvanek.pg.model.index.IndexWithBloat;
 
 /**
- * Check for indexes bloat on all hosts in the cluster.
+ * Check for index bloat on all hosts in the cluster.
  *
  * @author Ivan Vakhrushev
  * @since 0.6.0

@@ -9,7 +9,7 @@
  */
 
 /**
- * Database creating statements.
+ * Statements that create database objects for tests.
  */
 @NullMarked
 package io.github.mfvanek.pg.core.fixtures.support.statements;

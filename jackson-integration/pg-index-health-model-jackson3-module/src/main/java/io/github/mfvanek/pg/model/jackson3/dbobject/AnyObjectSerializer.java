@@ -26,6 +26,13 @@ import java.util.Locale;
 public class AnyObjectSerializer extends ValueSerializer<AnyObject> {
 
     /**
+     * Constructs a new instance of {@code AnyObjectSerializer}.
+     */
+    public AnyObjectSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

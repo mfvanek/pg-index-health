@@ -51,12 +51,28 @@ abstract class GenerateJackson3ModuleVersionTask : DefaultTask() {
             import tools.jackson.core.Version;
             import tools.jackson.core.Versioned;
 
+            /**
+             * Version of the ${moduleName.get()} artifact, generated at build time.
+             */
             @SuppressWarnings("PMD.AvoidFieldNameMatchingMethodName")
             @io.github.mfvanek.pg.model.annotations.ExcludeFromJacocoGeneratedReport
             public final class ModuleVersion implements Versioned {
 
+                /**
+                 * The version of the ${moduleName.get()} artifact.
+                 */
                 public static final Version VERSION = new Version(${moduleVersion.get().replace(".", ", ")}, null, "${moduleGroup.get()}", "${moduleName.get()}");
-                
+
+                /**
+                 * Constructs a new instance of {@code ModuleVersion}.
+                 */
+                public ModuleVersion() {
+                    // explicitly declared constructor for javadoc
+                }
+
+                /**
+                 * {@inheritDoc}
+                 */
                 @Override
                 public Version version() {
                     return VERSION;

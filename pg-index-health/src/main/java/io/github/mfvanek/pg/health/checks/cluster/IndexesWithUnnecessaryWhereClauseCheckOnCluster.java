@@ -15,7 +15,7 @@ import io.github.mfvanek.pg.core.checks.host.IndexesWithUnnecessaryWhereClauseCh
 import io.github.mfvanek.pg.model.index.IndexWithColumns;
 
 /**
- * Check for indexes with unnecessary where-clause on not null column on all hosts in the cluster.
+ * Check for indexes with unnecessary where-clause on a not null column on all hosts in the cluster.
  *
  * @author Ivan Vakhrushev
  * @since 0.14.6

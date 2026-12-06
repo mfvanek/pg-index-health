@@ -39,7 +39,7 @@ public final class DuplicatedIndexesParser {
      * with individual attributes of each entry (e.g., "idx=" and "size=") separated by commas.
      * </p>
      *
-     * @param duplicatedAsString a non-blank string containing duplicated index details; must be non-null
+     * @param duplicatedAsString a non-blank string containing duplicated index details; must not be null
      * @return an unmodifiable list of index name and size pairs
      * @throws NullPointerException     if {@code duplicatedAsString} is null
      * @throws IllegalArgumentException if {@code duplicatedAsString} is blank
@@ -61,9 +61,9 @@ public final class DuplicatedIndexesParser {
     /**
      * Combines given database objects into list.
      *
-     * @param firstObject  first database object; should be non-null.
-     * @param secondObject second database object; should be non-null.
-     * @param otherObjects other database objects.
+     * @param firstObject  first database object; must not be null
+     * @param secondObject second database object; must not be null
+     * @param otherObjects other database objects
      * @param <T>          the type of the list elements
      * @return combined list of database objects
      */

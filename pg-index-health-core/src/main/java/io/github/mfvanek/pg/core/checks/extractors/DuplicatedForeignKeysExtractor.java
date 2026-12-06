@@ -47,7 +47,7 @@ public final class DuplicatedForeignKeysExtractor implements ResultSetExtractor<
     /**
      * Creates {@code DuplicatedForeignKeysExtractor} instance.
      *
-     * @param prefix given prefix; must be non-null
+     * @param prefix given prefix; must not be null
      * @return {@code DuplicatedForeignKeysExtractor} instance
      */
     public static ResultSetExtractor<DuplicatedForeignKeys> of(final String prefix) {

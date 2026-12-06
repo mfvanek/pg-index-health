@@ -90,8 +90,8 @@ public final class PgConnectionImpl implements PgConnection {
     /**
      * Constructs a {@code PgConnection} object with given dataSource and host.
      *
-     * @param dataSource a factory for connections to the physical database; should be non-null.
-     * @param host       information about database host; should be non-null.
+     * @param dataSource a factory for connections to the physical database; must not be null
+     * @param host       information about database host; must not be null
      * @return {@code PgConnection}
      * @see DataSource
      * @see PgHost
@@ -103,8 +103,8 @@ public final class PgConnectionImpl implements PgConnection {
     /**
      * Constructs a {@code PgConnection} object with given dataSource and connection string.
      *
-     * @param dataSource  a factory for connections to the physical database; should be non-null.
-     * @param databaseUrl a connection string to the physical database; can be obtained from connection metadata.
+     * @param dataSource  a factory for connections to the physical database; must not be null
+     * @param databaseUrl a connection string to the physical database; can be obtained from connection metadata
      * @return {@code PgConnection} object
      * @see Connection#getMetaData()
      * @see java.sql.DatabaseMetaData

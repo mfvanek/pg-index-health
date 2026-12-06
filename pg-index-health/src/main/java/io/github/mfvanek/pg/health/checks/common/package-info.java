@@ -9,7 +9,7 @@
  */
 
 /**
- * Common checks on cluster related classes and interfaces.
+ * Common classes and interfaces for checks executed on the cluster.
  */
 @NullMarked
 package io.github.mfvanek.pg.health.checks.common;

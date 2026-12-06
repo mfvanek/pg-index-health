@@ -9,7 +9,7 @@
  */
 
 /**
- * An index related classes and interfaces.
+ * Index-related classes and interfaces.
  */
 @NullMarked
 package io.github.mfvanek.pg.model.index;

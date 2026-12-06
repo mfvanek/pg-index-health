@@ -36,11 +36,11 @@ abstract class AbstractFilterBySize implements Predicate<DbObject> {
     protected final long thresholdInBytes;
 
     /**
-     * Constructs an {@code AbstractFilterBySize} with the specified size threshold.
+     * Constructs a new instance of {@code AbstractFilterBySize} with the specified size threshold.
      *
      * @param thresholdInBytes the minimum size in bytes for an object to pass the filter;
-     *                         must be non-negative.
-     * @throws IllegalArgumentException if {@code thresholdInBytes} is negative.
+     *                         must be non-negative
+     * @throws IllegalArgumentException if {@code thresholdInBytes} is negative
      */
     protected AbstractFilterBySize(final long thresholdInBytes) {
         this.thresholdInBytes = Validators.sizeNotNegative(thresholdInBytes, "thresholdInBytes");

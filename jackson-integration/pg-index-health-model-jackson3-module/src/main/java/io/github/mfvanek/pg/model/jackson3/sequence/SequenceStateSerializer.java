@@ -25,6 +25,13 @@ import tools.jackson.databind.ValueSerializer;
 public class SequenceStateSerializer extends ValueSerializer<SequenceState> {
 
     /**
+     * Constructs a new instance of {@code SequenceStateSerializer}.
+     */
+    public SequenceStateSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

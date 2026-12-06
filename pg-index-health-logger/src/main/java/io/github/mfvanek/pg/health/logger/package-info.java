@@ -9,7 +9,7 @@
  */
 
 /**
- * Database structure health data logging related classes and interfaces.
+ * Classes and interfaces for logging the health of the database structure.
  */
 @NullMarked
 package io.github.mfvanek.pg.health.logger;

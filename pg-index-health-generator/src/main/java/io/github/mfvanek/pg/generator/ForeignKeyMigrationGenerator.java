@@ -23,7 +23,7 @@ public final class ForeignKeyMigrationGenerator extends AbstractDbMigrationGener
     private final PgIndexOnForeignKeyGenerator generator;
 
     /**
-     * {@code ForeignKeyMigrationGenerator} Constructor.
+     * Constructs a new instance of {@code ForeignKeyMigrationGenerator}.
      *
      * @param options generating options
      */

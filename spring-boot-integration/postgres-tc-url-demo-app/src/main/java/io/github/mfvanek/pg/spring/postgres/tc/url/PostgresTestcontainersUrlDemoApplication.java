@@ -13,11 +13,23 @@ package io.github.mfvanek.pg.spring.postgres.tc.url;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+/**
+ * Demo application with PostgreSQL datasource configured via a Testcontainers JDBC URL.
+ */
 @SpringBootApplication
 public class PostgresTestcontainersUrlDemoApplication {
 
     /**
-     * Demo application with PostgreSQL datasource.
+     * Constructs a new instance of {@code PostgresTestcontainersUrlDemoApplication}.
+     */
+    public PostgresTestcontainersUrlDemoApplication() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
+     * Starts the demo application.
+     *
+     * @param args the command line arguments
      */
     public static void main(final String[] args) {
         SpringApplication.run(PostgresTestcontainersUrlDemoApplication.class, args);

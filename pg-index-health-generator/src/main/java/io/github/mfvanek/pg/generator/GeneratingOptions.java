@@ -37,31 +37,31 @@ import java.util.Objects;
 public final class GeneratingOptions {
 
     /**
-     * Neediness to build indexes concurrently.
+     * Whether indexes should be built concurrently.
      */
     private boolean concurrently;
     /**
-     * Neediness to exclude null values from indexes to be built.
+     * Whether {@code NULL} values should be excluded from indexes.
      */
     private boolean excludeNulls;
     /**
-     * Neediness to break long generated SQL queries into lines.
+     * Whether generated SQL statements should be split across multiple lines.
      */
     private boolean breakLines;
     /**
-     * Indentation size for new lines.
+     * The number of spaces used to indent continuation lines.
      */
     private int indentation;
     /**
-     * Neediness to use capital letters for SQL operators and keywords.
+     * Whether SQL operators and keywords should be generated using uppercase letters.
      */
     private boolean uppercaseForKeywords;
     /**
-     * Neediness to add the "without_nulls" part to the generated index name.
+     * Whether the {@code without_nulls} part should be included in generated index names.
      */
     private boolean nameWithoutNulls;
     /**
-     * Position of "idx" in the generated index name.
+     * The position of the {@code idx} part in generated index names.
      */
     private IdxPosition idxPosition;
 
@@ -82,7 +82,7 @@ public final class GeneratingOptions {
     }
 
     /**
-     * Returns whether indexes should be built concurrently.
+     * Determines whether indexes should be built concurrently.
      *
      * @return {@code true} if concurrent index creation is enabled;
      *         {@code false} if regular index creation should be used
@@ -92,7 +92,7 @@ public final class GeneratingOptions {
     }
 
     /**
-     * Returns whether {@code NULL} values should be excluded from indexes.
+     * Determines whether {@code NULL} values should be excluded from indexes.
      *
      * @return {@code true} if {@code NULL} values should be excluded;
      *         {@code false} if they should be included
@@ -102,7 +102,7 @@ public final class GeneratingOptions {
     }
 
     /**
-     * Returns whether generated SQL statements should be split across multiple lines.
+     * Determines whether generated SQL statements should be split across multiple lines.
      *
      * @return {@code true} if long SQL statements should be formatted across multiple lines;
      *         {@code false} otherwise
@@ -112,7 +112,7 @@ public final class GeneratingOptions {
     }
 
     /**
-     * Returns the number of spaces used to indent continuation lines in generated SQL.
+     * Retrieves the number of spaces used to indent continuation lines in generated SQL.
      *
      * @return indentation size in spaces
      */
@@ -121,7 +121,7 @@ public final class GeneratingOptions {
     }
 
     /**
-     * Returns whether SQL operators and keywords should be generated using uppercase letters.
+     * Determines whether SQL operators and keywords should be generated using uppercase letters.
      *
      * @return {@code true} for uppercase SQL keywords; {@code false} for lowercase keywords
      */
@@ -130,7 +130,7 @@ public final class GeneratingOptions {
     }
 
     /**
-     * Returns whether the {@code without_nulls} part should be included in generated index names.
+     * Determines whether the {@code without_nulls} part should be included in generated index names.
      *
      * @return {@code true} if the {@code without_nulls} suffix should be included;
      *         {@code false} otherwise
@@ -140,7 +140,7 @@ public final class GeneratingOptions {
     }
 
     /**
-     * Returns the position of the {@code idx} part in generated index names.
+     * Retrieves the position of the {@code idx} part in generated index names.
      *
      * @return configured {@link IdxPosition}
      */
@@ -220,7 +220,7 @@ public final class GeneratingOptions {
         }
 
         /**
-         * Use concurrent index building without table locking.
+         * Enables concurrent index building without table locking.
          *
          * @return builder object
          */
@@ -230,7 +230,7 @@ public final class GeneratingOptions {
         }
 
         /**
-         * Use regular index building with table locking.
+         * Enables regular index building with table locking.
          *
          * @return builder object
          */

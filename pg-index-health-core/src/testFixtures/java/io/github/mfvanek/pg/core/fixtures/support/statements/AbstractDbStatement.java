@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * AbstractDbStatement is an abstract base class that provides a framework for executing database-related operations.
+ * An abstract base class that provides a framework for executing database-related operations.
  * <p>
  * It implements the {@link DbStatement} interface and contains functionality to execute SQL statements with schema name parameterization.
  * <p>
@@ -42,11 +42,11 @@ public abstract class AbstractDbStatement implements DbStatement {
      * Validates the existence of a table within a specific schema in the database.
      * If the table does not exist, throws an {@link IllegalStateException}.
      *
-     * @param statement  the {@link Statement} object used to execute the SQL query. Must not be null.
-     * @param tableName  the name of the table to check for existence. Must not be null or empty.
-     * @param schemaName the name of the schema where the table is expected to reside. Must not be null or empty.
-     * @throws SQLException          if a database access error occurs while executing the query.
-     * @throws IllegalStateException if the table does not exist in the specified schema.
+     * @param statement  the {@link Statement} object used to execute the SQL query; must not be null
+     * @param tableName  the name of the table to check for existence; must not be null or empty
+     * @param schemaName the name of the schema where the table is expected to reside; must not be null or empty
+     * @throws SQLException          if a database access error occurs while executing the query
+     * @throws IllegalStateException if the table does not exist in the specified schema
      */
     protected void throwExceptionIfTableDoesNotExist(
         final Statement statement,
@@ -82,7 +82,7 @@ public abstract class AbstractDbStatement implements DbStatement {
      * Subclasses must implement this method to supply specific SQL statements tailored
      * to their intended database operation.
      *
-     * @return a list of SQL statements to execute, where each statement may include placeholders for runtime substitution. Must not return {@code null}.
+     * @return a list of SQL statements to execute, where each statement may include placeholders for runtime substitution; never {@code null}
      */
     protected abstract List<String> getSqlToExecute();
 
@@ -90,8 +90,8 @@ public abstract class AbstractDbStatement implements DbStatement {
      * Executes a series of SQL statements on the given {@link Statement} object, replacing placeholders
      * with the actual schema name, and performs post-execution logic.
      *
-     * @param statement the {@link Statement} object used to execute the SQL statements. Must not be null.
-     * @throws SQLException if a database access error occurs or the SQL statement is invalid.
+     * @param statement the {@link Statement} object used to execute the SQL statements; must not be null
+     * @throws SQLException if a database access error occurs or the SQL statement is invalid
      */
     @Override
     public void execute(final Statement statement) throws SQLException {
@@ -103,11 +103,13 @@ public abstract class AbstractDbStatement implements DbStatement {
     }
 
     /**
-     * This method is intended to be overridden by subclasses to perform any post-execution logic.
+     * Performs post-execution logic after all SQL statements have been executed.
+     * <p>
+     * Does nothing by default; subclasses can override this method.
      *
-     * @param statement  the {@link Statement} object used to execute the SQL statements. Must not be null.
-     * @param schemaName the name of the schema used in the SQL statements. Must not be null.
-     * @throws SQLException if a database access error occurs.
+     * @param statement  the {@link Statement} object used to execute the SQL statements; must not be null
+     * @param schemaName the name of the schema used in the SQL statements; must not be null
+     * @throws SQLException if a database access error occurs
      */
     protected void postExecute(final Statement statement, final String schemaName) throws SQLException {
         // This method is intended to be overridden by subclasses to perform any post-execution logic.

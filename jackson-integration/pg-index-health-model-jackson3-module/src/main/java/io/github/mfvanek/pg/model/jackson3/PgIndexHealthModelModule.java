@@ -82,8 +82,8 @@ public class PgIndexHealthModelModule extends SimpleModule {
     private static final long serialVersionUID = 1L;
 
     /**
-     * Constructs a new instance of the PgIndexHealthModelModule and initializes custom serializers and deserializers
-     * for various PostgreSQL health-related model types.
+     * Constructs a new instance of {@code PgIndexHealthModelModule}
+     * and registers custom serializers and deserializers for the pg-index-health model types.
      */
     public PgIndexHealthModelModule() {
         super(PgIndexHealthModelModule.class.getSimpleName(), ModuleVersion.VERSION);

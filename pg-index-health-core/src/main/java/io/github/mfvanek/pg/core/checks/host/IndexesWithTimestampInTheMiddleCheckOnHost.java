@@ -16,7 +16,7 @@ import io.github.mfvanek.pg.core.checks.extractors.IndexWithColumnsExtractor;
 import io.github.mfvanek.pg.model.index.IndexWithColumns;
 
 /**
- * Check for indexes in which columns with the timestamp\timestamptz type are not the last on a specific host.
+ * Check for indexes in which columns with the {@code timestamp} or {@code timestamptz} type are not the last on a specific host.
  *
  * @author Ivan Vakhrushev
  * @since 0.20.2

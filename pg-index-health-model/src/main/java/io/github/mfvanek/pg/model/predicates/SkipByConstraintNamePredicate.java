@@ -43,7 +43,7 @@ public final class SkipByConstraintNamePredicate implements Predicate<DbObject> 
     /**
      * Tests whether the given database object should be skipped based on its constraint name.
      *
-     * @param dbObject the database object to test; must be non-null
+     * @param dbObject the database object to test; must not be null
      * @return {@code false} if the object's constraint name matches one in the skip list; {@code true} otherwise
      */
     @Override
@@ -67,8 +67,8 @@ public final class SkipByConstraintNamePredicate implements Predicate<DbObject> 
     /**
      * Creates a predicate to skip one or more constraint names.
      *
-     * @param constraintNameToSkip  the constraint name to skip; must be non-null and non-blank
-     * @param constraintNamesToSkip other constraint names to skip; must be non-null and must not contain null or blank elements
+     * @param constraintNameToSkip  the constraint name to skip; must not be null and non-blank
+     * @param constraintNamesToSkip other constraint names to skip; must not be null and must not contain null or blank elements
      * @return a {@code SkipByConstraintNamePredicate} instance for the specified constraint names
      * @since 0.60.0
      */
@@ -79,7 +79,7 @@ public final class SkipByConstraintNamePredicate implements Predicate<DbObject> 
     /**
      * Creates a predicate to skip a collection of constraint names.
      *
-     * @param constraintNamesToSkip the collection of constraint names to skip; must be non-null
+     * @param constraintNamesToSkip the collection of constraint names to skip; must not be null
      * @return a {@code SkipByConstraintNamePredicate} instance for the specified constraint names
      */
     public static Predicate<DbObject> of(final Collection<String> constraintNamesToSkip) {

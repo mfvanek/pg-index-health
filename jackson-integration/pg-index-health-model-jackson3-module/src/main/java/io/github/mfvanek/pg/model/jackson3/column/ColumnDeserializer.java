@@ -26,6 +26,13 @@ import tools.jackson.databind.JsonNode;
 public class ColumnDeserializer extends ModelDeserializer<Column> {
 
     /**
+     * Constructs a new instance of {@code ColumnDeserializer}.
+     */
+    public ColumnDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

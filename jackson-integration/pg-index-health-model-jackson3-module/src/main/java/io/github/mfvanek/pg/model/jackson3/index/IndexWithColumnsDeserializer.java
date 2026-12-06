@@ -29,6 +29,13 @@ import java.util.List;
 public class IndexWithColumnsDeserializer extends ModelDeserializer<IndexWithColumns> {
 
     /**
+     * Constructs a new instance of {@code IndexWithColumnsDeserializer}.
+     */
+    public IndexWithColumnsDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

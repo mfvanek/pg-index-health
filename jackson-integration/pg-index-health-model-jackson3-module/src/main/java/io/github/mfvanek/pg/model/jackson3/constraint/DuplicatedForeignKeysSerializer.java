@@ -25,6 +25,13 @@ import tools.jackson.databind.ValueSerializer;
 public class DuplicatedForeignKeysSerializer extends ValueSerializer<DuplicatedForeignKeys> {
 
     /**
+     * Constructs a new instance of {@code DuplicatedForeignKeysSerializer}.
+     */
+    public DuplicatedForeignKeysSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

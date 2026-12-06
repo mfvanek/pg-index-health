@@ -26,11 +26,11 @@ import java.util.Objects;
 public final class StoredFunction implements DbObject, Comparable<StoredFunction> {
 
     /**
-     * Constant representing the field name for a stored procedure or function name within the {@link StoredFunction} class.
+     * The field name for the procedure/function name.
      */
     public static final String FUNCTION_NAME_FIELD = "functionName";
     /**
-     * Constant representing the field name for a function's signature.
+     * The field name for the procedure/function signature.
      */
     public static final String FUNCTION_SIGNATURE_FIELD = "functionSignature";
 
@@ -128,7 +128,7 @@ public final class StoredFunction implements DbObject, Comparable<StoredFunction
     /**
      * Constructs a {@code StoredFunction} object without arguments/signature.
      *
-     * @param functionName procedure/function name.
+     * @param functionName procedure/function name
      * @return {@code StoredFunction}
      */
     public static StoredFunction ofNoArgs(final String functionName) {
@@ -138,8 +138,8 @@ public final class StoredFunction implements DbObject, Comparable<StoredFunction
     /**
      * Constructs a {@code StoredFunction} object without arguments/signature with given context.
      *
-     * @param ctx          the schema context to enrich procedure/function name; must be non-null.
-     * @param functionName procedure/function name.
+     * @param ctx          the schema context to enrich procedure/function name; must not be null
+     * @param functionName procedure/function name
      * @return {@code StoredFunction}
      * @since 0.14.3
      */
@@ -151,8 +151,8 @@ public final class StoredFunction implements DbObject, Comparable<StoredFunction
     /**
      * Constructs a {@code StoredFunction} object.
      *
-     * @param functionName      procedure/function name.
-     * @param functionSignature procedure/function signature (arguments).
+     * @param functionName      procedure/function name
+     * @param functionSignature procedure/function signature (arguments)
      * @return {@code StoredFunction}
      */
     public static StoredFunction of(final String functionName,
@@ -163,9 +163,9 @@ public final class StoredFunction implements DbObject, Comparable<StoredFunction
     /**
      * Constructs a {@code StoredFunction} object with given context.
      *
-     * @param ctx               the schema context to enrich procedure/function name; must be non-null.
-     * @param functionName      procedure/function name.
-     * @param functionSignature procedure/function signature (arguments).
+     * @param ctx               the schema context to enrich procedure/function name; must not be null
+     * @param functionName      procedure/function name
+     * @param functionSignature procedure/function signature (arguments)
      * @return {@code StoredFunction}
      * @since 0.14.3
      */

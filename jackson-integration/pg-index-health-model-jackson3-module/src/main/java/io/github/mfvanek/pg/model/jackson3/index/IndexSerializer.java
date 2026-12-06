@@ -27,6 +27,13 @@ import tools.jackson.databind.ValueSerializer;
 public class IndexSerializer extends ValueSerializer<Index> {
 
     /**
+     * Constructs a new instance of {@code IndexSerializer}.
+     */
+    public IndexSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

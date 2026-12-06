@@ -29,6 +29,13 @@ import java.util.List;
 public class ForeignKeyDeserializer extends ModelDeserializer<ForeignKey> {
 
     /**
+     * Constructs a new instance of {@code ForeignKeyDeserializer}.
+     */
+    public ForeignKeyDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

@@ -44,8 +44,8 @@ public final class DuplicatedIndexesExtractor implements ResultSetExtractor<Dupl
     /**
      * Creates a new {@code DuplicatedIndexesExtractor} with the specified prefix for the target column name.
      *
-     * @param prefix the prefix to be used for the target column name; must be non-blank.
-     * @return a {@code DuplicatedIndexesExtractor} configured with the given prefix.
+     * @param prefix the prefix to be used for the target column name; must not be blank
+     * @return a {@code DuplicatedIndexesExtractor} configured with the given prefix
      */
     public static ResultSetExtractor<DuplicatedIndexes> of(final String prefix) {
         return new DuplicatedIndexesExtractor(prefix);

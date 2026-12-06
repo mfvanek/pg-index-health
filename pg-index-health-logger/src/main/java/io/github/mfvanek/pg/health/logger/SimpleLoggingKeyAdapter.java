@@ -59,8 +59,8 @@ public final class SimpleLoggingKeyAdapter implements LoggingKey {
     /**
      * Creates a new {@link LoggingKey} instance for the specified {@link CheckNameAware}.
      *
-     * @param check the check instance; must not be null.
-     * @return a new {@link SimpleLoggingKeyAdapter} instance.
+     * @param check the check instance; must not be null
+     * @return a new {@link SimpleLoggingKeyAdapter} instance
      */
     public static LoggingKey of(final CheckNameAware check) {
         return new SimpleLoggingKeyAdapter(check);

@@ -27,7 +27,7 @@ public interface TopologyAware {
     ExecutionTopology getExecutionTopology();
 
     /**
-     * Shows whether diagnostic results should be collected from all nodes in the cluster.
+     * Determines whether diagnostic results should be collected from all nodes in the cluster.
      *
      * @return true if diagnostic results should be collected from all nodes in the cluster
      */

@@ -43,7 +43,7 @@ public final class ConstraintExtractor implements ResultSetExtractor<Constraint>
     /**
      * Creates {@code ConstraintExtractor} instance.
      *
-     * @return {@code ConstraintExtractor} instance.
+     * @return {@code ConstraintExtractor} instance
      */
     public static ResultSetExtractor<Constraint> of() {
         return new ConstraintExtractor();

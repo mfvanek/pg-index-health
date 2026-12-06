@@ -9,7 +9,7 @@
  */
 
 /**
- * Checks on cluster related classes and interfaces.
+ * Checks executed on all hosts in the cluster.
  */
 @NullMarked
 package io.github.mfvanek.pg.health.checks.cluster;

@@ -13,11 +13,23 @@ package io.github.mfvanek.pg.spring.v4.jackson3;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+/**
+ * Demo application with PostgreSQL datasource and Jackson 3.
+ */
 @SpringBootApplication
 public class Sb4Jackson3DemoApplication {
 
     /**
-     * Demo application with PostgreSQL datasource.
+     * Constructs a new instance of {@code Sb4Jackson3DemoApplication}.
+     */
+    public Sb4Jackson3DemoApplication() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
+     * Starts the demo application.
+     *
+     * @param args the command line arguments
      */
     public static void main(final String[] args) {
         SpringApplication.run(Sb4Jackson3DemoApplication.class, args);

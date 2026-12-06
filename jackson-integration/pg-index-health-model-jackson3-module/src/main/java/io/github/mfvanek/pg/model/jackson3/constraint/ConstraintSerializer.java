@@ -26,6 +26,13 @@ import tools.jackson.databind.ValueSerializer;
 public class ConstraintSerializer extends ValueSerializer<Constraint> {
 
     /**
+     * Constructs a new instance of {@code ConstraintSerializer}.
+     */
+    public ConstraintSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

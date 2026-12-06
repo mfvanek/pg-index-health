@@ -74,7 +74,7 @@ public final class Exclusions {
     }
 
     /**
-     * Gets the bloat percentage threshold.
+     * Retrieves the bloat percentage threshold.
      *
      * @return the bloat percentage threshold
      */
@@ -83,7 +83,7 @@ public final class Exclusions {
     }
 
     /**
-     * Gets the bloat size threshold in bytes.
+     * Retrieves the bloat size threshold in bytes.
      *
      * @return the bloat size threshold in bytes
      */
@@ -92,7 +92,7 @@ public final class Exclusions {
     }
 
     /**
-     * Gets the table size threshold in bytes.
+     * Retrieves the table size threshold in bytes.
      *
      * @return the table size threshold in bytes
      */
@@ -101,7 +101,7 @@ public final class Exclusions {
     }
 
     /**
-     * Gets the index size threshold in bytes.
+     * Retrieves the index size threshold in bytes.
      *
      * @return the index size threshold in bytes
      */
@@ -110,7 +110,7 @@ public final class Exclusions {
     }
 
     /**
-     * Gets the set of table names to exclude.
+     * Retrieves the set of table names to exclude.
      *
      * @return a collection of table names to exclude
      */
@@ -119,7 +119,7 @@ public final class Exclusions {
     }
 
     /**
-     * Gets the set of index names to exclude.
+     * Retrieves the set of index names to exclude.
      *
      * @return a collection of index names to exclude
      */
@@ -128,7 +128,7 @@ public final class Exclusions {
     }
 
     /**
-     * Gets the set of sequence names to exclude.
+     * Retrieves the set of sequence names to exclude.
      *
      * @return a collection of sequence names to exclude
      */

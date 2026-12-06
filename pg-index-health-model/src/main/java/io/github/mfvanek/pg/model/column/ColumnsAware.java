@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 /**
- * Representing an object that is aware of a collection of {@link Column} instances (zero or more).
+ * Represents an object that is aware of a collection of {@link Column} instances (zero or more).
  *
  * @author Ivan Vakhrushev
  * @since 0.14.6
@@ -23,7 +23,7 @@ import java.util.List;
 public interface ColumnsAware {
 
     /**
-     * Represents the field name used for storing a list of columns in the context of a database object.
+     * The field name for the list of columns.
      */
     String COLUMNS_FIELD = "columns";
 

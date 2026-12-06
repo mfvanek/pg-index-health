@@ -28,6 +28,13 @@ import java.io.IOException;
 public class ConstraintSerializer extends JsonSerializer<Constraint> {
 
     /**
+     * Constructs a new instance of {@code ConstraintSerializer}.
+     */
+    public ConstraintSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

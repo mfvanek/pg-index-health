@@ -24,12 +24,10 @@ public final class ColumnWithSerialTypeMigrationGenerator extends AbstractDbMigr
     private final DropSequenceGenerator dropSequenceGenerator;
 
     /**
-     * Constructs a migration generator for handling columns with serial types. It initializes
-     * components for generating SQL queries to drop default values and associated sequences
-     * on such columns.
+     * Constructs a new instance of {@code ColumnWithSerialTypeMigrationGenerator}.
      *
      * @param options the options to configure the generation of SQL queries, such as formatting
-     *                and optional behaviors.
+     *                and optional behaviors
      */
     public ColumnWithSerialTypeMigrationGenerator(final GeneratingOptions options) {
         this.dropDefaultValueGenerator = new DropDefaultValueGenerator(options);

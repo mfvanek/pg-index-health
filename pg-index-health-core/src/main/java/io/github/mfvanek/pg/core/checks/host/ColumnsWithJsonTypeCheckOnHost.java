@@ -16,7 +16,7 @@ import io.github.mfvanek.pg.core.checks.extractors.ColumnExtractor;
 import io.github.mfvanek.pg.model.column.Column;
 
 /**
- * Check for columns with {@code JSON} type on a specific host.
+ * Check for columns with {@code json} type on a specific host.
  * These are candidates for conversion to the {@code jsonb} type.
  *
  * @author Ivan Vakhrushev

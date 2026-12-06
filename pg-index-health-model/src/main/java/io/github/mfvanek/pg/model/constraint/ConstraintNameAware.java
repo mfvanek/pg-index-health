@@ -22,14 +22,14 @@ import io.github.mfvanek.pg.model.table.TableNameAware;
 public interface ConstraintNameAware extends TableNameAware {
 
     /**
-     * A constant representing the field name for the database constraint.
+     * The field name for the constraint name.
      */
     String CONSTRAINT_NAME_FIELD = "constraintName";
 
     /**
      * Retrieves the name of the database constraint associated with this entity.
      *
-     * @return the name of the constraint as a non-null {@code String}.
+     * @return the name of the constraint as a non-null {@code String}
      */
     String getConstraintName();
 

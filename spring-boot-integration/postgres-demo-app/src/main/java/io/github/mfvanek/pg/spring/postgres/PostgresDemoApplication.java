@@ -13,11 +13,23 @@ package io.github.mfvanek.pg.spring.postgres;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+/**
+ * Demo application with PostgreSQL datasource.
+ */
 @SpringBootApplication
 public class PostgresDemoApplication {
 
     /**
-     * Demo application with PostgreSQL datasource.
+     * Constructs a new instance of {@code PostgresDemoApplication}.
+     */
+    public PostgresDemoApplication() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
+     * Starts the demo application.
+     *
+     * @param args the command line arguments
      */
     public static void main(final String[] args) {
         SpringApplication.run(PostgresDemoApplication.class, args);

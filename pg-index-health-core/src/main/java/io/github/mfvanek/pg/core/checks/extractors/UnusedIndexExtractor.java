@@ -42,7 +42,7 @@ public final class UnusedIndexExtractor implements ResultSetExtractor<UnusedInde
     /**
      * Creates {@code UnusedIndexExtractor} instance.
      *
-     * @return {@code UnusedIndexExtractor} instance.
+     * @return {@code UnusedIndexExtractor} instance
      */
     public static ResultSetExtractor<UnusedIndex> of() {
         return new UnusedIndexExtractor();

@@ -29,6 +29,13 @@ import java.util.List;
 public class TableWithColumnsDeserializer extends ModelDeserializer<TableWithColumns> {
 
     /**
+     * Constructs a new instance of {@code TableWithColumnsDeserializer}.
+     */
+    public TableWithColumnsDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

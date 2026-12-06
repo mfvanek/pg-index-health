@@ -29,9 +29,7 @@ public class PgConnectionFactoryImpl implements PgConnectionFactory {
     private static final Logger LOGGER = Logger.getLogger(PgConnectionFactoryImpl.class.getName());
 
     /**
-     * Default constructor for the {@code PgConnectionFactoryImpl} class.
-     * Initializes an instance of the connection factory for creating PostgreSQL
-     * database connections and data sources.
+     * Constructs a new instance of {@code PgConnectionFactoryImpl}.
      */
     public PgConnectionFactoryImpl() {
         // explicitly declared constructor for javadoc

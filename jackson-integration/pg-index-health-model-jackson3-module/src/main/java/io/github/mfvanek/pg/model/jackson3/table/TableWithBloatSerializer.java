@@ -26,6 +26,13 @@ import tools.jackson.databind.ValueSerializer;
 public class TableWithBloatSerializer extends ValueSerializer<TableWithBloat> {
 
     /**
+     * Constructs a new instance of {@code TableWithBloatSerializer}.
+     */
+    public TableWithBloatSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

@@ -28,7 +28,7 @@ import java.util.function.Function;
 public final class StandardChecksOnHost implements Function<PgConnection, List<DatabaseCheckOnHost<? extends DbObject>>> {
 
     /**
-     * Constructs an instance of {@code StandardChecksOnHost}.
+     * Constructs a new instance of {@code StandardChecksOnHost}.
      */
     public StandardChecksOnHost() {
         // explicitly declared constructor for javadoc

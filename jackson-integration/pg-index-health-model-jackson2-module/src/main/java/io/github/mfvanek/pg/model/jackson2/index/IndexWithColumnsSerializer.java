@@ -28,6 +28,13 @@ import java.io.IOException;
 public class IndexWithColumnsSerializer extends JsonSerializer<IndexWithColumns> {
 
     /**
+     * Constructs a new instance of {@code IndexWithColumnsSerializer}.
+     */
+    public IndexWithColumnsSerializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

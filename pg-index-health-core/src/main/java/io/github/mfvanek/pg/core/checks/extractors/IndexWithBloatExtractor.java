@@ -52,7 +52,7 @@ public final class IndexWithBloatExtractor implements ResultSetExtractor<IndexWi
     /**
      * Creates {@code IndexWithBloatExtractor} instance.
      *
-     * @return {@code IndexWithBloatExtractor} instance.
+     * @return {@code IndexWithBloatExtractor} instance
      */
     public static ResultSetExtractor<IndexWithBloat> of() {
         return new IndexWithBloatExtractor();

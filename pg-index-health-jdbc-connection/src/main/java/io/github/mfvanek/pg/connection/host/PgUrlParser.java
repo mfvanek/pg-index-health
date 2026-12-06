@@ -57,8 +57,8 @@ public final class PgUrlParser {
     /**
      * Checks if the given PostgreSQL URL points to a replica.
      *
-     * @param pgUrl the PostgreSQL connection URL; must be valid and non-blank.
-     * @return {@code true} if the URL specifies a replica as the target server type.
+     * @param pgUrl the PostgreSQL connection URL; must be valid and non-blank
+     * @return {@code true} if the URL specifies a replica as the target server type
      */
     static boolean isReplicaUrl(final String pgUrl) {
         pgUrlNotBlankAndValid(pgUrl);
@@ -69,8 +69,8 @@ public final class PgUrlParser {
     /**
      * Extracts host-port pairs and builds replica-compatible connection URLs for each host.
      *
-     * @param pgUrl the PostgreSQL connection URL; must be valid and non-blank.
-     * @return a list of host-port pairs and corresponding replica-compatible URLs.
+     * @param pgUrl the PostgreSQL connection URL; must be valid and non-blank
+     * @return a list of host-port pairs and corresponding replica-compatible URLs
      */
     public static List<Map.Entry<String, String>> extractNameWithPortAndUrlForEachHost(final String pgUrl) {
         // For example, jdbc:postgresql://host-1:6432/db_name?param=value
@@ -89,8 +89,8 @@ public final class PgUrlParser {
     /**
      * Converts a given part of connection string to a replica-compatible connection string.
      *
-     * @param dbNameWithParams the database name and parameters from the URL.
-     * @return the replica-compatible connection string.
+     * @param dbNameWithParams the database name and parameters from the URL
+     * @return the replica-compatible connection string
      */
     private static String convertToReplicaConnectionString(final String dbNameWithParams) {
         final List<String> primaryServerTypes = List.of("targetServerType=primary", "targetServerType=master");
@@ -105,8 +105,8 @@ public final class PgUrlParser {
     /**
      * Extracts host names and ports from a PostgreSQL connection URL.
      *
-     * @param pgUrl the PostgreSQL connection URL; must be valid and non-blank.
-     * @return a list of host-port pairs.
+     * @param pgUrl the PostgreSQL connection URL; must be valid and non-blank
+     * @return a list of host-port pairs
      */
     static List<Map.Entry<String, Integer>> extractHostNames(final String pgUrl) {
         final String allHostsWithPort = extractAllHostsWithPort(pgUrlNotBlankAndValid(pgUrl));
@@ -124,9 +124,9 @@ public final class PgUrlParser {
     /**
      * Extracts the database name from a set of PostgreSQL connection URLs.
      *
-     * @param pgUrls a set of PostgreSQL connection URLs; must contain at least one valid URL.
-     * @return the database name extracted from the URLs.
-     * @throws IllegalArgumentException if the connection string is invalid.
+     * @param pgUrls a set of PostgreSQL connection URLs; must contain at least one valid URL
+     * @return the database name extracted from the URLs
+     * @throws IllegalArgumentException if the connection string is invalid
      */
     static String extractDatabaseName(final Set<String> pgUrls) {
         final String pgUrl = pgUrls.iterator().next();
@@ -144,8 +144,8 @@ public final class PgUrlParser {
     /**
      * Extracts all host and port pairs from a PostgreSQL connection URL.
      *
-     * @param pgUrl the PostgreSQL connection URL; must be valid and non-blank.
-     * @return a string containing all host and port pairs.
+     * @param pgUrl the PostgreSQL connection URL; must be valid and non-blank
+     * @return a string containing all host and port pairs
      */
     private static String extractAllHostsWithPort(final String pgUrl) {
         final int lastIndex = pgUrl.lastIndexOf('/');
@@ -158,9 +158,9 @@ public final class PgUrlParser {
     /**
      * Constructs a common (joint) PostgreSQL URL for a primary server.
      *
-     * @param firstPgUrl  a first PostgreSQL connection URL.
-     * @param secondPgUrl a second PostgreSQL connection URL.
-     * @return the constructed primary connection URL.
+     * @param firstPgUrl  a first PostgreSQL connection URL
+     * @param secondPgUrl a second PostgreSQL connection URL
+     * @return the constructed primary connection URL
      */
     public static String buildCommonUrlToPrimary(final String firstPgUrl,
                                                  final String secondPgUrl) {
@@ -170,10 +170,10 @@ public final class PgUrlParser {
     /**
      * Constructs a common (joint) PostgreSQL URL for a primary server.
      *
-     * @param firstPgUrl    a first PostgreSQL connection URL.
-     * @param secondPgUrl   a second PostgreSQL connection URL.
-     * @param urlParameters optional additional parameters to include in the URL.
-     * @return the constructed primary connection URL.
+     * @param firstPgUrl    a first PostgreSQL connection URL
+     * @param secondPgUrl   a second PostgreSQL connection URL
+     * @param urlParameters optional additional parameters to include in the URL
+     * @return the constructed primary connection URL
      */
     public static String buildCommonUrlToPrimary(final String firstPgUrl,
                                                  final String secondPgUrl,
@@ -184,8 +184,8 @@ public final class PgUrlParser {
     /**
      * Constructs a common (joint) PostgreSQL URL for a primary server.
      *
-     * @param pgUrls a set of PostgreSQL connection URLs.
-     * @return the constructed primary connection URL.
+     * @param pgUrls a set of PostgreSQL connection URLs
+     * @return the constructed primary connection URL
      */
     public static String buildCommonUrlToPrimary(final Set<String> pgUrls) {
         return buildCommonUrlToPrimary(pgUrls, Map.of());
@@ -194,9 +194,9 @@ public final class PgUrlParser {
     /**
      * Constructs a common (joint) PostgreSQL URL for a primary server.
      *
-     * @param pgUrls        a set of PostgreSQL connection URLs.
-     * @param urlParameters optional additional parameters to include in the URL.
-     * @return the constructed primary connection URL.
+     * @param pgUrls        a set of PostgreSQL connection URLs
+     * @param urlParameters optional additional parameters to include in the URL
+     * @return the constructed primary connection URL
      */
     public static String buildCommonUrlToPrimary(final Set<String> pgUrls,
                                                  final Map<String, String> urlParameters) {
@@ -211,8 +211,8 @@ public final class PgUrlParser {
     /**
      * Constructs a query string from default and provided URL parameters.
      *
-     * @param urlParameters a map of additional URL parameters.
-     * @return the constructed query string, prefixed by {@code ?}.
+     * @param urlParameters a map of additional URL parameters
+     * @return the constructed query string, prefixed by {@code ?}
      */
     static String constructUrlParameters(final Map<String, String> urlParameters) {
         final Map<String, String> jointUrlParameters = new TreeMap<>(urlParameters);

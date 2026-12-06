@@ -42,7 +42,7 @@ public final class TableWithBloatExtractor implements ResultSetExtractor<TableWi
     /**
      * Creates {@code TableWithBloatExtractor} instance.
      *
-     * @return {@code TableWithBloatExtractor} instance.
+     * @return {@code TableWithBloatExtractor} instance
      */
     public static ResultSetExtractor<TableWithBloat> of() {
         return new TableWithBloatExtractor();

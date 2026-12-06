@@ -110,10 +110,10 @@ public final class ConnectionCredentials {
     /**
      * Creates a {@link ConnectionCredentials} object with multiple connection URLs.
      *
-     * @param connectionUrls the collection of connection URLs; must not be null or empty, and all URLs must be valid.
-     * @param userName       the username for authentication; must not be null or blank.
-     * @param password       the password for authentication; must not be null or blank.
-     * @return a new {@link ConnectionCredentials} instance.
+     * @param connectionUrls the collection of connection URLs; must not be null or empty, and all URLs must be valid
+     * @param userName       the username for authentication; must not be null or blank
+     * @param password       the password for authentication; must not be null or blank
+     * @return a new {@link ConnectionCredentials} instance
      */
     public static ConnectionCredentials of(final Collection<String> connectionUrls,
                                            final String userName,
@@ -124,10 +124,10 @@ public final class ConnectionCredentials {
     /**
      * Creates a {@link ConnectionCredentials} object for a single connection URL.
      *
-     * @param writeUrl the write connection URL; must not be null, blank, or have an invalid format.
-     * @param userName the username for authentication; must not be null or blank.
-     * @param password the password for authentication; must not be null or blank.
-     * @return a new {@link ConnectionCredentials} instance containing the validated URL.
+     * @param writeUrl the write connection URL; must not be null, blank, or have an invalid format
+     * @param userName the username for authentication; must not be null or blank
+     * @param password the password for authentication; must not be null or blank
+     * @return a new {@link ConnectionCredentials} instance containing the validated URL
      */
     public static ConnectionCredentials ofUrl(final String writeUrl,
                                               final String userName,

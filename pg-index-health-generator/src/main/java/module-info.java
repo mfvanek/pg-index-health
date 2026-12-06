@@ -1,14 +1,8 @@
 /**
- * Module definition for io.github.mfvanek.pg.generator.
- * This module provides tools for generating PostgreSQL-related functionalities.
- * It requires several external modules to operate, including:
- * - org.jspecify: for type annotations and null-safety.
- * - io.github.mfvanek.pg.model: for PostgreSQL model dependencies.
- * - java.logging: for logging capabilities.
+ * Defines the {@code io.github.mfvanek.pg.generator} module, which generates SQL migrations from check results.
  * <p>
- * The module exports the following packages:
- * - io.github.mfvanek.pg.generator: contains the core functionalities for the generator.
- * - io.github.mfvanek.pg.generator.utils: provides utility classes and methods to support the generator's operations.
+ * The module provides generators of corrective migrations (for example, indexes covering foreign keys)
+ * and options to customize the generated SQL.
  */
 module io.github.mfvanek.pg.generator {
     requires org.jspecify;

@@ -29,6 +29,13 @@ import java.io.IOException;
 public class TableWithMissingIndexDeserializer extends ModelDeserializer<TableWithMissingIndex> {
 
     /**
+     * Constructs a new instance of {@code TableWithMissingIndexDeserializer}.
+     */
+    public TableWithMissingIndexDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

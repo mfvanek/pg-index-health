@@ -19,9 +19,9 @@ import io.github.mfvanek.pg.model.dbobject.AnyObject;
  * Check for objects whose names have a length of {@code max_identifier_length} (usually it is 63) on a specific host.
  * <p>
  * The problem is that Postgres silently truncates such long names.
- * For example, if you have a migration where you are trying to create two objects with very long names
- * that start the same way (such as an index or constraint) and you use the "if not exists" statement,
- * you might end up with only one object in the database instead of two.
+ * For example, if a migration creates two objects with very long names
+ * that start the same way (such as an index or constraint) using the "if not exists" statement,
+ * only one object might end up in the database instead of two.
  * <p>
  * If there is an object with a name of maximum length in the database, then an overflow may have occurred.
  * It is advisable to avoid such situations and use shorter names.

@@ -59,22 +59,21 @@ public final class LogsCaptor implements AutoCloseable {
     private final CapturingHandler handler;
 
     /**
-     * Constructs a {@code LogsCaptor} instance to capture log messages
-     * emitted by a logger associated with the specified class.
+     * Constructs a new instance of {@code LogsCaptor} that captures log messages
+     * emitted by the logger associated with the specified class.
      *
-     * @param type the {@link Class} whose logger should be intercepted; must not be null.
+     * @param type the {@link Class} whose logger should be intercepted; must not be null
      */
     public LogsCaptor(final Class<?> type) {
         this(type, Level.INFO);
     }
 
     /**
-     * Constructs a {@code LogsCaptor} instance to capture log messages
-     * emitted by a logger associated with the specified class, with the
-     * specified log level.
+     * Constructs a new instance of {@code LogsCaptor} that captures log messages
+     * of the specified level emitted by the logger associated with the specified class.
      *
-     * @param type  the {@link Class} whose logger should be intercepted; must not be null.
-     * @param level the {@link Level} that specifies the minimum log level to capture; must not be null.
+     * @param type  the {@link Class} whose logger should be intercepted; must not be null
+     * @param level the {@link Level} that specifies the minimum log level to capture; must not be null
      */
     public LogsCaptor(final Class<?> type, final Level level) {
         this.logger = Logger.getLogger(type.getName());
@@ -99,7 +98,7 @@ public final class LogsCaptor implements AutoCloseable {
     /**
      * Retrieves the list of log records captured by the logger associated with this instance.
      *
-     * @return an immutable {@link List} of {@link LogRecord} objects representing the log messages that have been intercepted; never null.
+     * @return an immutable {@link List} of {@link LogRecord} objects representing the log messages that have been intercepted; never null
      */
     public List<LogRecord> getLogs() {
         return handler.getLogRecords();

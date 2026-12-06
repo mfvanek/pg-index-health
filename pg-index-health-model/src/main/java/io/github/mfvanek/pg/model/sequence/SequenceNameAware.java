@@ -20,7 +20,7 @@ package io.github.mfvanek.pg.model.sequence;
 public interface SequenceNameAware {
 
     /**
-     * Represents the field name for storing the name of the sequence.
+     * The field name for the sequence name.
      */
     String SEQUENCE_NAME_FIELD = "sequenceName";
 

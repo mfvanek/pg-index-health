@@ -9,7 +9,7 @@
  */
 
 /**
- * An additional util classes and interfaces.
+ * Additional utility classes.
  */
 @NullMarked
 package io.github.mfvanek.pg.health.utils;

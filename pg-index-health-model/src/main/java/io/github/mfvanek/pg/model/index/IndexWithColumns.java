@@ -99,12 +99,12 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object with given columns and context.
      *
-     * @param ctx              the schema context to enrich table and index name; must be non-null.
-     * @param tableName        table name; should be non-blank.
-     * @param indexName        index name; should be non-blank.
-     * @param indexSizeInBytes index size in bytes; should be positive or zero.
-     * @param column           the first column in index; must be non-null.
-     * @param otherColumns     other columns in index; must not contain null elements.
+     * @param ctx              the schema context to enrich table and index name; must not be null
+     * @param tableName        table name; must not be blank
+     * @param indexName        index name; must not be blank
+     * @param indexSizeInBytes index size in bytes; must be positive or zero
+     * @param column           the first column in index; must not be null
+     * @param otherColumns     other columns in index; must not contain null elements
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -120,11 +120,11 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object with zero size, given columns and context.
      *
-     * @param ctx          the schema context to enrich table and index name; must be non-null.
-     * @param tableName    table name; should be non-blank.
-     * @param indexName    index name; should be non-blank.
-     * @param column       the first column in index; must be non-null.
-     * @param otherColumns other columns in index; must not contain null elements.
+     * @param ctx          the schema context to enrich table and index name; must not be null
+     * @param tableName    table name; must not be blank
+     * @param indexName    index name; must not be blank
+     * @param column       the first column in index; must not be null
+     * @param otherColumns other columns in index; must not contain null elements
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -139,9 +139,9 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object with given index and columns.
      *
-     * @param index        index; must be non-null.
-     * @param column       the first column in index; must be non-null.
-     * @param otherColumns other columns in index; must not contain null elements.
+     * @param index        index; must not be null
+     * @param column       the first column in index; must not be null
+     * @param otherColumns other columns in index; must not contain null elements
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -154,11 +154,11 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one nullable column and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
-     * @param columnType column type; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
+     * @param columnType column type; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -173,11 +173,11 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one nullable column and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
-     * @param columnType column type; must be non-null.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
+     * @param columnType column type; must not be null
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -192,11 +192,11 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
-     * @param columnType column type; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
+     * @param columnType column type; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -211,11 +211,11 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
-     * @param columnType column type; must be non-null.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
+     * @param columnType column type; must not be null
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -230,10 +230,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column of {@code bigint} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -247,10 +247,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one nullable column of {@code bigint} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -264,10 +264,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column of {@code integer} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -281,10 +281,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one nullable column of {@code integer} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -298,10 +298,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column of {@code smallint} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -315,10 +315,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one nullable column of {@code smallint} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -332,10 +332,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column of {@code character varying} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -349,10 +349,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one nullable column of {@code character varying} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -366,10 +366,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column of {@code text} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -383,10 +383,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one nullable column of {@code text} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -400,10 +400,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column of {@code character} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -417,10 +417,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one nullable column of {@code character} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -434,10 +434,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column of {@code boolean} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -451,10 +451,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one nullable column of {@code boolean} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -468,10 +468,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column of {@code timestamp without time zone} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -485,10 +485,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one nullable column of {@code timestamp without time zone} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -502,10 +502,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column of {@code timestamp with time zone} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -519,10 +519,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one nullable column of {@code timestamp with time zone} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -536,10 +536,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column of {@code uuid} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -553,10 +553,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one nullable column of {@code uuid} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -570,10 +570,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one not-null column of {@code date} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -587,10 +587,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object of zero size with one nullable column of {@code date} type and given context.
      *
-     * @param ctx        the schema context to enrich table and index name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param indexName  index name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table and index name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param indexName  index name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code IndexWithColumns}
      * @since 0.60.0
      */
@@ -604,10 +604,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object with given columns.
      *
-     * @param tableName        table name; should be non-blank.
-     * @param indexName        index name; should be non-blank.
-     * @param indexSizeInBytes index size in bytes; should be positive or zero.
-     * @param columns          ordered list of columns in index; must be non-null.
+     * @param tableName        table name; must not be blank
+     * @param indexName        index name; must not be blank
+     * @param indexSizeInBytes index size in bytes; must be positive or zero
+     * @param columns          ordered list of columns in index; must not be null
      * @return {@code IndexWithColumns}
      */
     public static IndexWithColumns of(final String tableName,
@@ -620,11 +620,11 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object with given columns and context.
      *
-     * @param ctx              the schema context to enrich table and index name; must be non-null.
-     * @param tableName        table name; should be non-blank.
-     * @param indexName        index name; should be non-blank.
-     * @param indexSizeInBytes index size in bytes; should be positive or zero.
-     * @param columns          ordered list of columns in index; must be non-null.
+     * @param ctx              the schema context to enrich table and index name; must not be null
+     * @param tableName        table name; must not be blank
+     * @param indexName        index name; must not be blank
+     * @param indexSizeInBytes index size in bytes; must be positive or zero
+     * @param columns          ordered list of columns in index; must not be null
      * @return {@code IndexWithColumns}
      * @since 0.14.3
      */
@@ -639,10 +639,10 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object with zero size, given columns and context.
      *
-     * @param ctx       the schema context to enrich table and index name; must be non-null.
-     * @param tableName table name; should be non-blank.
-     * @param indexName index name; should be non-blank.
-     * @param columns   ordered list of columns in index; must be non-null.
+     * @param ctx       the schema context to enrich table and index name; must not be null
+     * @param tableName table name; must not be blank
+     * @param indexName index name; must not be blank
+     * @param columns   ordered list of columns in index; must not be null
      * @return {@code IndexWithColumns}
      * @since 0.20.2
      */
@@ -656,8 +656,8 @@ public final class IndexWithColumns extends AbstractIndexAware implements Column
     /**
      * Constructs an {@code IndexWithColumns} object with given index and columns.
      *
-     * @param index   index; must be non-null.
-     * @param columns ordered list of columns in index; must be non-null.
+     * @param index   index; must not be null
+     * @param columns ordered list of columns in index; must not be null
      * @return {@code IndexWithColumns}
      * @since 0.15.0
      */

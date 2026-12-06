@@ -109,8 +109,8 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} instance with no columns from the given context and table name.
      *
-     * @param ctx       the schema context to enrich table name; must be non-null.
-     * @param tableName table name; should be non-blank.
+     * @param ctx       the schema context to enrich table name; must not be null
+     * @param tableName table name; must not be blank
      * @return a {@code TableWithColumns} with no columns
      */
     public static TableWithColumns withoutColumns(final PgContext ctx,
@@ -134,8 +134,8 @@ public final class TableWithColumns extends AbstractTableAware implements Column
      * Creates a {@code TableWithColumns} from the given table and columns.
      *
      * @param table        the table
-     * @param column       the first column; must be non-null.
-     * @param otherColumns other columns; must not contain null elements.
+     * @param column       the first column; must not be null
+     * @param otherColumns other columns; must not contain null elements
      * @return a {@code TableWithColumns} instance
      * @since 0.60.0
      */
@@ -148,10 +148,10 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single non-nullable column.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
-     * @param columnType column type; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
+     * @param columnType column type; must not be blank
      * @return a {@code TableWithColumns} with one non-nullable column
      * @since 0.60.0
      */
@@ -165,10 +165,10 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single non-nullable column.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
-     * @param columnType column type; must be non-null.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
+     * @param columnType column type; must not be null
      * @return a {@code TableWithColumns} with one non-nullable column
      * @since 0.60.0
      */
@@ -182,10 +182,10 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single nullable column.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
-     * @param columnType column type; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
+     * @param columnType column type; must not be blank
      * @return a {@code TableWithColumns} with one nullable column
      * @since 0.60.0
      */
@@ -199,10 +199,10 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single nullable column.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
-     * @param columnType column type; must be non-null.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
+     * @param columnType column type; must not be null
      * @return a {@code TableWithColumns} with one nullable column
      * @since 0.60.0
      */
@@ -216,9 +216,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single non-nullable column of {@code bigint} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one non-nullable column
      * @since 0.60.0
      */
@@ -231,9 +231,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single nullable column of {@code bigint} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one nullable column
      * @since 0.60.0
      */
@@ -246,9 +246,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single non-nullable column of {@code integer} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one non-nullable column
      * @since 0.60.0
      */
@@ -261,9 +261,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single nullable column of {@code integer} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one nullable column
      * @since 0.60.0
      */
@@ -276,9 +276,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single non-nullable column of {@code smallint} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one non-nullable column
      * @since 0.60.0
      */
@@ -291,9 +291,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single nullable column of {@code smallint} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one nullable column
      * @since 0.60.0
      */
@@ -306,9 +306,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single non-nullable column of {@code character varying} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one non-nullable column
      * @since 0.60.0
      */
@@ -321,9 +321,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single nullable column of {@code character varying} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one nullable column
      * @since 0.60.0
      */
@@ -336,9 +336,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single non-nullable column of {@code text} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one non-nullable column
      * @since 0.60.0
      */
@@ -351,9 +351,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single nullable column of {@code text} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one nullable column
      * @since 0.60.0
      */
@@ -366,9 +366,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single non-nullable column of {@code character} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one non-nullable column
      * @since 0.60.0
      */
@@ -381,9 +381,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single nullable column of {@code character} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one nullable column
      * @since 0.60.0
      */
@@ -396,9 +396,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single non-nullable column of {@code boolean} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one non-nullable column
      * @since 0.60.0
      */
@@ -411,9 +411,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single nullable column of {@code boolean} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one nullable column
      * @since 0.60.0
      */
@@ -426,9 +426,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single non-nullable column of {@code timestamp without time zone} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one non-nullable column
      * @since 0.60.0
      */
@@ -441,9 +441,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single nullable column of {@code timestamp without time zone} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one nullable column
      * @since 0.60.0
      */
@@ -456,9 +456,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single non-nullable column of {@code timestamp with time zone} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one non-nullable column
      * @since 0.60.0
      */
@@ -471,9 +471,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single nullable column of {@code timestamp with time zone} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one nullable column
      * @since 0.60.0
      */
@@ -486,9 +486,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single non-nullable column of {@code uuid} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one non-nullable column
      * @since 0.60.0
      */
@@ -501,9 +501,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single nullable column of {@code uuid} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one nullable column
      * @since 0.60.0
      */
@@ -516,9 +516,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single non-nullable column of {@code date} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one non-nullable column
      * @since 0.60.0
      */
@@ -531,9 +531,9 @@ public final class TableWithColumns extends AbstractTableAware implements Column
     /**
      * Creates a {@code TableWithColumns} for the given table and a single nullable column of {@code date} type.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return a {@code TableWithColumns} with one nullable column
      * @since 0.60.0
      */

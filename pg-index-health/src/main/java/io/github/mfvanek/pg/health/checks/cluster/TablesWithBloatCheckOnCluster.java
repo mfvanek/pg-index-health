@@ -15,7 +15,7 @@ import io.github.mfvanek.pg.core.checks.host.TablesWithBloatCheckOnHost;
 import io.github.mfvanek.pg.model.table.TableWithBloat;
 
 /**
- * Check for tables bloat on all hosts in the cluster.
+ * Check for table bloat on all hosts in the cluster.
  *
  * @author Ivan Vakhrushev
  * @since 0.6.0

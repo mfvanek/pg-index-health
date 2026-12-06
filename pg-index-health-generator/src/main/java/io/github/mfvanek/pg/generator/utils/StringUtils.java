@@ -31,7 +31,7 @@ public final class StringUtils {
      * Truncates a String.
      * Similar to the {@code truncate} method from Apache commons-lang3.
      *
-     * @param str      the String to truncate, cannot be null
+     * @param str      the String to truncate; must not be null
      * @param maxWidth the maximum length of result String must be positive
      * @return truncated String
      */

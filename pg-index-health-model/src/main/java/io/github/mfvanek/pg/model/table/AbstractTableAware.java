@@ -65,7 +65,7 @@ public abstract class AbstractTableAware implements DbObject, TableSizeAware {
     }
 
     /**
-     * Returns the {@code Table} instance associated with this object.
+     * Retrieves the {@code Table} instance associated with this object.
      *
      * @return the {@code Table} instance
      * @author Ivan Vakhrushev

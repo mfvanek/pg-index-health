@@ -26,7 +26,7 @@ import java.util.Objects;
 public final class UnusedIndex extends AbstractIndexAware implements Comparable<UnusedIndex> {
 
     /**
-     * Represents the field name for the number of scans performed on an index.
+     * The field name for the number of index scans.
      */
     public static final String INDEX_SCANS_FIELD = "indexScans";
 
@@ -42,7 +42,7 @@ public final class UnusedIndex extends AbstractIndexAware implements Comparable<
     }
 
     /**
-     * Returns the number of scans performed on this index.
+     * Retrieves the number of scans performed on this index.
      *
      * @return the scan count, never negative
      */
@@ -97,8 +97,8 @@ public final class UnusedIndex extends AbstractIndexAware implements Comparable<
     /**
      * Creates a new {@code UnusedIndex} instance with the specified parameters.
      *
-     * @param tableName        the name of the table associated with the index; must be non-null
-     * @param indexName        the name of the index; must be non-null
+     * @param tableName        the name of the table associated with the index; must not be null
+     * @param indexName        the name of the index; must not be null
      * @param indexSizeInBytes the size of the index in bytes
      * @param indexScans       the number of times the index has been scanned; must be non-negative
      * @return a new {@code UnusedIndex} instance
@@ -115,9 +115,9 @@ public final class UnusedIndex extends AbstractIndexAware implements Comparable<
     /**
      * Creates a new {@code UnusedIndex} instance with the specified parameters and given context.
      *
-     * @param ctx              the schema context to enrich table and index name; must be non-null.
-     * @param tableName        the name of the table associated with the index; must be non-null
-     * @param indexName        the name of the index; must be non-null
+     * @param ctx              the schema context to enrich table and index name; must not be null
+     * @param tableName        the name of the table associated with the index; must not be null
+     * @param indexName        the name of the index; must not be null
      * @param indexSizeInBytes the size of the index in bytes
      * @param indexScans       the number of times the index has been scanned; must be non-negative
      * @return a new {@code UnusedIndex} instance
@@ -134,8 +134,8 @@ public final class UnusedIndex extends AbstractIndexAware implements Comparable<
     /**
      * Creates a new {@code UnusedIndex} instance with zero size.
      *
-     * @param tableName the name of the table associated with the index; must be non-null
-     * @param indexName the name of the index; must be non-null
+     * @param tableName the name of the table associated with the index; must not be null
+     * @param indexName the name of the index; must not be null
      * @return a new {@code UnusedIndex} instance
      * @since 0.14.3
      */
@@ -147,9 +147,9 @@ public final class UnusedIndex extends AbstractIndexAware implements Comparable<
     /**
      * Creates a new {@code UnusedIndex} instance with zero size and given context.
      *
-     * @param ctx       the schema context to enrich table and index name; must be non-null.
-     * @param tableName the name of the table associated with the index; must be non-null
-     * @param indexName the name of the index; must be non-null
+     * @param ctx       the schema context to enrich table and index name; must not be null
+     * @param tableName the name of the table associated with the index; must not be null
+     * @param indexName the name of the index; must not be null
      * @return a new {@code UnusedIndex} instance
      * @since 0.14.3
      */
@@ -162,7 +162,7 @@ public final class UnusedIndex extends AbstractIndexAware implements Comparable<
     /**
      * Constructs a {@code UnusedIndex} object.
      *
-     * @param index      index; should be non-null.
+     * @param index      index; must not be null
      * @param indexScans the number of times the index has been scanned; must be non-negative
      * @return a new {@code UnusedIndex} instance
      * @since 0.15.0

@@ -38,7 +38,7 @@ import java.util.Objects;
 public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsAware, Comparable<ForeignKey> {
 
     /**
-     * Represents the name of the field that defines a database constraint.
+     * The field name for the constraint.
      */
     public static final String CONSTRAINT_FIELD = "constraint";
 
@@ -178,9 +178,9 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Creates a new {@code ForeignKey} object with the specified {@code Constraint} and associated columns.
      *
-     * @param constraint the underlying constraint to be associated with the foreign key; must be non-null.
-     * @param columns    an ordered list of columns that are part of the constraint; must be non-null and non-empty.
-     * @return a new instance of {@code ForeignKey}.
+     * @param constraint the underlying constraint to be associated with the foreign key; must not be null
+     * @param columns    an ordered list of columns that are part of the constraint; must not be null and non-empty
+     * @return a new instance of {@code ForeignKey}
      * @author Ivan Vakhrushev
      * @since 0.20.3
      */
@@ -192,9 +192,9 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with given columns.
      *
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columns        an ordered list of columns that are included in constraint; should be non-empty.
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columns        an ordered list of columns that are included in constraint; must not be empty
      * @return {@code ForeignKey}
      */
     public static ForeignKey of(final String tableName,
@@ -206,10 +206,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with given columns and context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columns        an ordered list of columns that are included in constraint; should be non-empty.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columns        an ordered list of columns that are included in constraint; must not be empty
      * @return {@code ForeignKey}
      * @since 0.14.5
      */
@@ -223,9 +223,9 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with given {@code Constraint} and columns.
      *
-     * @param constraint   underlying constraint that is included in a foreign key; must be non-null.
-     * @param column       the first column that is included in constraint; must be non-null.
-     * @param otherColumns other columns that are included in constraint; must not contain null elements.
+     * @param constraint   underlying constraint that is included in a foreign key; must not be null
+     * @param column       the first column that is included in constraint; must not be null
+     * @param otherColumns other columns that are included in constraint; must not contain null elements
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -238,11 +238,11 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with given columns and context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param column         the first column that is included in constraint; must be non-null.
-     * @param otherColumns   other columns that are included in constraint; must not contain null elements.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param column         the first column that is included in constraint; must not be null
+     * @param otherColumns   other columns that are included in constraint; must not contain null elements
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -257,11 +257,11 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with not null column and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
-     * @param columnType     type of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
+     * @param columnType     type of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -276,11 +276,11 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with not null column and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
-     * @param columnType     type of column that is included in constraint; must be non-null.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
+     * @param columnType     type of column that is included in constraint; must not be null
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -295,11 +295,11 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with nullable column and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
-     * @param columnType     type of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
+     * @param columnType     type of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -314,11 +314,11 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with nullable column and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
-     * @param columnType     type of column that is included in constraint; must be non-null.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
+     * @param columnType     type of column that is included in constraint; must not be null
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -333,10 +333,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with not null column of {@code bigint} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -350,10 +350,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with nullable column of {@code bigint} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -367,10 +367,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with not null column of {@code integer} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -384,10 +384,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with nullable column of {@code integer} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -401,10 +401,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with not null column of {@code smallint} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -418,10 +418,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with nullable column of {@code smallint} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -435,10 +435,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with not null column of {@code character varying} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -452,10 +452,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with nullable column of {@code character varying} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -469,10 +469,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with not null column of {@code text} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -486,10 +486,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with nullable column of {@code text} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -503,10 +503,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with not null column of {@code character} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -520,10 +520,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with nullable column of {@code character} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -537,10 +537,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with not null column of {@code boolean} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -554,10 +554,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with nullable column of {@code boolean} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -571,10 +571,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with not null column of {@code timestamp without time zone} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -588,10 +588,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with nullable column of {@code timestamp without time zone} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -605,10 +605,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with not null column of {@code timestamp with time zone} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -622,10 +622,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with nullable column of {@code timestamp with time zone} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -639,10 +639,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with not null column of {@code uuid} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -656,10 +656,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with nullable column of {@code uuid} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -673,10 +673,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with not null column of {@code date} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */
@@ -690,10 +690,10 @@ public final class ForeignKey implements DbObject, ConstraintNameAware, ColumnsA
     /**
      * Constructs a {@code ForeignKey} object with nullable column of {@code date} type and given context.
      *
-     * @param ctx            the schema context to enrich table name; must be non-null.
-     * @param tableName      table name; should be non-blank.
-     * @param constraintName constraint name; should be non-blank.
-     * @param columnName     name of column that is included in constraint; should be non-blank.
+     * @param ctx            the schema context to enrich table name; must not be null
+     * @param tableName      table name; must not be blank
+     * @param constraintName constraint name; must not be blank
+     * @param columnName     name of column that is included in constraint; must not be blank
      * @return {@code ForeignKey}
      * @since 0.60.0
      */

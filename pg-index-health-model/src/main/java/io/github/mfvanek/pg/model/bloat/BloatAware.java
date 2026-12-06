@@ -18,11 +18,11 @@ package io.github.mfvanek.pg.model.bloat;
 public interface BloatAware {
 
     /**
-     * Constant representing the field name for bloat size in bytes.
+     * The field name for the bloat size in bytes.
      */
     String BLOAT_SIZE_IN_BYTES_FIELD = "bloatSizeInBytes";
     /**
-     * Constant representing the field name for bloat percentage.
+     * The field name for the bloat percentage.
      */
     String BLOAT_PERCENTAGE_FIELD = "bloatPercentage";
 

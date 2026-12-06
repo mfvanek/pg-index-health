@@ -15,7 +15,7 @@ import io.github.mfvanek.pg.core.checks.host.PrimaryKeysWithVarcharCheckOnHost;
 import io.github.mfvanek.pg.model.index.IndexWithColumns;
 
 /**
- * Check for primary keys with columns of fixed length varchar(32/36/38) type on all hosts in the cluster.
+ * Check for primary keys with columns of a fixed length varchar(32/36/38) type on all hosts in the cluster.
  * <p>
  * Usually these columns should use a built-in uuid type.
  * <p>

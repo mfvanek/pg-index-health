@@ -15,7 +15,7 @@ import io.github.mfvanek.pg.core.checks.host.NotValidConstraintsCheckOnHost;
 import io.github.mfvanek.pg.model.constraint.Constraint;
 
 /**
- * Check for not valid constraint on all hosts in the cluster.
+ * Check for not valid constraints on all hosts in the cluster.
  *
  * @author Blohny
  * @since 0.11.0

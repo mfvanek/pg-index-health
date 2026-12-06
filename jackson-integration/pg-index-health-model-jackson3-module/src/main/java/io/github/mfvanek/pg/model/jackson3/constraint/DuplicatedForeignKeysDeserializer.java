@@ -29,6 +29,13 @@ import java.util.List;
 public class DuplicatedForeignKeysDeserializer extends ModelDeserializer<DuplicatedForeignKeys> {
 
     /**
+     * Constructs a new instance of {@code DuplicatedForeignKeysDeserializer}.
+     */
+    public DuplicatedForeignKeysDeserializer() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

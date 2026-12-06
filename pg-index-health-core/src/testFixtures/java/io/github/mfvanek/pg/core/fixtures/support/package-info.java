@@ -9,7 +9,7 @@
  */
 
 /**
- * Checks testing related classes and interfaces.
+ * Support classes for testing checks.
  */
 @NullMarked
 package io.github.mfvanek.pg.core.fixtures.support;

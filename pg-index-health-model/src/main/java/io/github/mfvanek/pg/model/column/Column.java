@@ -33,12 +33,12 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     private final String columnType;
 
     /**
-     * Constructs a {@code Column} object.
+     * Constructs a new instance of {@code Column}.
      *
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @param notNull    whether a column is not null or nullable
-     * @param columnType column type; should be non-blank.
+     * @param columnType column type; must not be blank
      */
     private Column(final String tableName,
                    final String columnName,
@@ -152,10 +152,10 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a {@code Column} object.
      *
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @param notNull    whether a column is not null or nullable
-     * @param columnType column type; should be non-blank.
+     * @param columnType column type; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -169,11 +169,11 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a {@code Column} object with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @param notNull    whether a column is not null or nullable
-     * @param columnType column type; should be non-blank.
+     * @param columnType column type; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -188,10 +188,10 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a not null {@code Column} object with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
-     * @param columnType column type; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
+     * @param columnType column type; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -205,10 +205,10 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a not null {@code Column} object with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
-     * @param columnType column type; must be non-null.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
+     * @param columnType column type; must not be null
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -222,10 +222,10 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a nullable {@code Column} object with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
-     * @param columnType column type; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
+     * @param columnType column type; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -239,10 +239,10 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a nullable {@code Column} object with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
-     * @param columnType column type; must be non-null.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
+     * @param columnType column type; must not be null
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -256,9 +256,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a not null {@code Column} object of {@code bigint} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -271,9 +271,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a nullable {@code Column} object of {@code bigint} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -286,9 +286,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a not null {@code Column} object of {@code integer} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -301,9 +301,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a nullable {@code Column} object of {@code integer} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -316,9 +316,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a not null {@code Column} object of {@code smallint} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -331,9 +331,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a nullable {@code Column} object of {@code smallint} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -346,9 +346,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a not null {@code Column} object of {@code character varying} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -361,9 +361,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a nullable {@code Column} object of {@code character varying} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -376,9 +376,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a not null {@code Column} object of {@code text} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -391,9 +391,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a nullable {@code Column} object of {@code text} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -406,9 +406,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a not null {@code Column} object of {@code character} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -421,9 +421,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a nullable {@code Column} object of {@code character} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -436,9 +436,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a not null {@code Column} object of {@code boolean} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -451,9 +451,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a nullable {@code Column} object of {@code boolean} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -466,9 +466,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a not null {@code Column} object of {@code timestamp without time zone} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -481,9 +481,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a nullable {@code Column} object of {@code timestamp without time zone} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -496,9 +496,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a not null {@code Column} object of {@code timestamp with time zone} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -511,9 +511,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a nullable {@code Column} object of {@code timestamp with time zone} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -526,9 +526,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a not null {@code Column} object of {@code uuid} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -541,9 +541,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a nullable {@code Column} object of {@code uuid} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -556,9 +556,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a not null {@code Column} object of {@code date} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */
@@ -571,9 +571,9 @@ public final class Column implements DbObject, ColumnNameAware, Comparable<Colum
     /**
      * Constructs a nullable {@code Column} object of {@code date} type with given context.
      *
-     * @param ctx        the schema context to enrich table name; must be non-null.
-     * @param tableName  table name; should be non-blank.
-     * @param columnName column name; should be non-blank.
+     * @param ctx        the schema context to enrich table name; must not be null
+     * @param tableName  table name; must not be blank
+     * @param columnName column name; must not be blank
      * @return {@code Column}
      * @since 0.60.0
      */

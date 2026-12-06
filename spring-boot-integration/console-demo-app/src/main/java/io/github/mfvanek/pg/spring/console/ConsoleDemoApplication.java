@@ -16,11 +16,26 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+/**
+ * Demo console application without a datasource.
+ */
 @SpringBootApplication
 public class ConsoleDemoApplication implements CommandLineRunner {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ConsoleDemoApplication.class);
 
+    /**
+     * Constructs a new instance of {@code ConsoleDemoApplication}.
+     */
+    public ConsoleDemoApplication() {
+        // explicitly declared constructor for javadoc
+    }
+
+    /**
+     * Starts the demo application.
+     *
+     * @param args the command line arguments
+     */
     public static void main(final String[] args) {
         SpringApplication.run(ConsoleDemoApplication.class, args);
     }

@@ -19,7 +19,7 @@ package io.github.mfvanek.pg.core.checks.common;
 public interface CheckTypeAware extends CheckNameAware {
 
     /**
-     * Defines whether this check/diagnostic is runtime (make sense to perform only on a production database with real data and statistics).
+     * Determines whether this check (diagnostic) is runtime (makes sense to perform only on a production database with real data and statistics).
      *
      * @return true if this is a runtime check
      * @see ExecutionTopology#ACROSS_CLUSTER
@@ -27,7 +27,7 @@ public interface CheckTypeAware extends CheckNameAware {
     boolean isRuntime();
 
     /**
-     * Defines whether this check/diagnostic is static (can be run in unit/integration tests on an empty database).
+     * Determines whether this check (diagnostic) is static (can be run in unit/integration tests on an empty database).
      *
      * @return true if this is a static check
      */

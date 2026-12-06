@@ -38,7 +38,7 @@ public final class SqlQueryReader {
      * Reads a SQL query from a file located in the "sql" resource directory, validates the file name,
      * and processes the content to replace named parameters with placeholders.
      *
-     * @param sqlFileName the name of the SQL file to read, must not be null, empty, or blank and should have a ".sql" extension
+     * @param sqlFileName the name of the SQL file to read; must not be null, empty, or blank and should have a ".sql" extension
      * @return the SQL query as a string with named parameters replaced by placeholders
      */
     @SuppressWarnings("PMD.ExceptionAsFlowControl")
@@ -61,7 +61,7 @@ public final class SqlQueryReader {
      * Constructs a SQL query by determining the corresponding SQL file name from the given check name
      * and reading the query from that file.
      *
-     * @param checkName the name of the check to generate the SQL file name, must not be null, empty, or blank
+     * @param checkName the name of the check to generate the SQL file name; must not be null, empty, or blank
      * @return the SQL query as a string after reading from the file and processing
      */
     public static String getQueryForCheck(final String checkName) {

@@ -9,7 +9,7 @@
  */
 
 /**
- * Connection testing utils.
+ * Support classes for testing connections.
  */
 @NullMarked
 package io.github.mfvanek.pg.connection.fixtures.support;

@@ -25,11 +25,11 @@ import java.util.Objects;
 public final class AnyObject implements DbObject, Comparable<AnyObject> {
 
     /**
-     * A constant representing the field name for an object's name in a database.
+     * The field name for the object name.
      */
     public static final String OBJECT_NAME_FIELD = "objectName";
     /**
-     * A constant representing the field name for an object's type in a database.
+     * The field name for the object type.
      */
     public static final String OBJECT_TYPE_FIELD = "objectType";
 
@@ -108,8 +108,8 @@ public final class AnyObject implements DbObject, Comparable<AnyObject> {
     /**
      * Constructs an {@code AnyObject} instance.
      *
-     * @param objectName name of an object in a database; should be non-blank.
-     * @param objectType type of object in a database; should be non-null.
+     * @param objectName name of an object in a database; must not be blank
+     * @param objectType type of object in a database; must not be null
      * @return {@code AnyObject} instance
      */
     public static AnyObject ofType(final String objectName,
@@ -120,9 +120,9 @@ public final class AnyObject implements DbObject, Comparable<AnyObject> {
     /**
      * Constructs an {@code AnyObject} instance with given context.
      *
-     * @param ctx        the schema context to enrich object name; must be non-null.
-     * @param objectName name of an object in a database; should be non-blank.
-     * @param objectType type of object in a database; should be non-null.
+     * @param ctx        the schema context to enrich object name; must not be null
+     * @param objectName name of an object in a database; must not be blank
+     * @param objectType type of object in a database; must not be null
      * @return {@code AnyObject} instance
      * @since 0.14.4
      */
@@ -135,8 +135,8 @@ public final class AnyObject implements DbObject, Comparable<AnyObject> {
     /**
      * Constructs an {@code AnyObject} instance.
      *
-     * @param objectName name of an object in a database; should be non-blank.
-     * @param objectType literal type of object in a database; should be non-null.
+     * @param objectName name of an object in a database; must not be blank
+     * @param objectType literal type of object in a database; must not be null
      * @return {@code AnyObject} instance
      */
     public static AnyObject ofRaw(final String objectName,

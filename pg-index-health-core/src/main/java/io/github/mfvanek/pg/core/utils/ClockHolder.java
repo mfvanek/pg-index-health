@@ -32,7 +32,7 @@ public final class ClockHolder {
     }
 
     /**
-     * Allows getting currently set {@code Clock} instance.
+     * Retrieves the currently set {@code Clock} instance.
      *
      * @return {@code Clock} instance
      */
