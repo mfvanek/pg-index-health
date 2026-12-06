@@ -232,7 +232,11 @@ public enum Diagnostic implements CheckInfo {
     /**
      * Check for partitioned tables that have no partitions.
      */
-    PARTITIONED_TABLES_WITHOUT_PARTITIONS;
+    PARTITIONED_TABLES_WITHOUT_PARTITIONS,
+    /**
+     * Check for unique indexes with nullable columns that do not prevent duplicates when a column contains {@code null}.
+     */
+    UNIQUE_INDEXES_WITH_NULLABLE_COLUMNS;
 
     private final CheckInfo inner;
 

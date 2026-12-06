@@ -14,6 +14,7 @@ import java.util.List;
 
 /**
  * Represents a database statement that creates a partitioned table with nullable fields
+ * (including a unique index on a nullable column created after the default partition, so it is propagated to the partition)
  * and a partitioned table without a primary key whose default partition has a primary key.
  * Also creates a partitioned table with two partitions and an invalid partitioned index:
  * the index is created only on the partitioned table and the index of just one partition is attached to it.
@@ -51,6 +52,9 @@ public class CreatePartitionedTableWithNullableFieldsStatement extends AbstractD
             """
                 create index if not exists idx_custom_entity_reference_with_very_very_very_long_name_1_d_3
                     on {schemaName}.custom_entity_reference_with_very_very_very_long_name_1_default (ref_type, ref_value);""",
+            """
+                create unique index if not exists idx_custom_entity_reference_with_very_very_very_long_name_3
+                    on {schemaName}.custom_entity_reference_with_very_very_very_long_name (ref_value, creation_date);""",
             // Partitioned table without a primary key whose default partition has its own primary key
             """
                 create table if not exists {schemaName}.pk_only_in_partition(
