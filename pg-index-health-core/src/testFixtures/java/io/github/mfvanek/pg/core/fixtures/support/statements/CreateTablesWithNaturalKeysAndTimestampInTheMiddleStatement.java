@@ -14,6 +14,10 @@ import java.util.List;
 
 /**
  * Represents a database statement that creates tables with natural primary keys and a table with timestamp columns in the middle of indexes.
+ * The table with timestamp columns also has unique indexes on nullable columns:
+ * some of them allow duplicates with null values (a nullable key column, also next to an expression or in a partial index
+ * whose predicate references another column), others do not ({@code nulls not distinct}, a nullable column only in {@code include},
+ * a partial index whose predicate references the nullable column, an expression only).
  */
 public class CreateTablesWithNaturalKeysAndTimestampInTheMiddleStatement extends AbstractDbStatement {
 
@@ -55,14 +59,23 @@ public class CreateTablesWithNaturalKeysAndTimestampInTheMiddleStatement extends
                     id int primary key,
                     ts timestamp,
                     created_at timetz,
-                    name text
+                    name text,
+                    "Ref-Code" text
                 );""",
             "create index idx_multi_mid on {schemaName}.\"t-multi\" (id, ts, name);",
             "create index idx_multi_end on {schemaName}.\"t-multi\" (id, name, ts);",
             "create index idx_multi_none on {schemaName}.\"t-multi\" (id, name);",
             "create index idx_multi_expr_mid on {schemaName}.\"t-multi\" (id, date_trunc('day', ts), name);",
             "create index idx_multi_expr_first on {schemaName}.\"t-multi\" (date_trunc('day', ts), id, name);",
-            "create unique index idx_unique_ts on {schemaName}.\"t-multi\" (id, ts, id);"
+            "create unique index idx_unique_ts on {schemaName}.\"t-multi\" (id, ts, id);",
+            // Unique indexes with nullable columns that do not allow duplicates with null values
+            "create unique index idx_multi_unique_nulls_not_distinct on {schemaName}.\"t-multi\" (name, created_at) nulls not distinct;",
+            "create unique index idx_multi_unique_include on {schemaName}.\"t-multi\" (id) include (created_at);",
+            "create unique index idx_multi_unique_name_not_null on {schemaName}.\"t-multi\" (name) where name is not null;",
+            "create unique index idx_multi_unique_lower_name on {schemaName}.\"t-multi\" (lower(name));",
+            // Unique indexes with nullable columns that allow duplicates with null values
+            "create unique index idx_multi_unique_ref_code_id on {schemaName}.\"t-multi\" (\"Ref-Code\", id) where created_at is not null;",
+            "create unique index idx_multi_unique_upper_name_name on {schemaName}.\"t-multi\" (upper(name), name);"
         );
     }
 }

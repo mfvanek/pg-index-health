@@ -60,6 +60,7 @@ import io.github.mfvanek.pg.core.checks.host.TablesWithNoDataCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.TablesWithZeroOrOneColumnCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.TablesWithoutDescriptionCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.TablesWithoutPrimaryKeyCheckOnHost;
+import io.github.mfvanek.pg.core.checks.host.UniqueIndexesWithNullableColumnsCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.UnloggedSequencesCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.UnloggedTablesCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.UnusedIndexesCheckOnHost;
@@ -444,6 +445,13 @@ public class DatabaseStructureChecksAutoConfiguration {
     @ConditionalOnMissingBean
     public PartitionedTablesWithoutPartitionsCheckOnHost partitionedTablesWithoutPartitionsCheckOnHost(final PgConnection pgConnection) {
         return new PartitionedTablesWithoutPartitionsCheckOnHost(pgConnection);
+    }
+
+    @Bean
+    @ConditionalOnClass(UniqueIndexesWithNullableColumnsCheckOnHost.class)
+    @ConditionalOnMissingBean
+    public UniqueIndexesWithNullableColumnsCheckOnHost uniqueIndexesWithNullableColumnsCheckOnHost(final PgConnection pgConnection) {
+        return new UniqueIndexesWithNullableColumnsCheckOnHost(pgConnection);
     }
 
     @Bean

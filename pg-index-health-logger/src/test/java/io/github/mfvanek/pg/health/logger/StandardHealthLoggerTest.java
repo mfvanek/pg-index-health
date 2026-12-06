@@ -98,11 +98,11 @@ class StandardHealthLoggerTest extends StatisticsAwareTestBase {
                         "indexes_with_null_values:2",
                         "bloated_indexes:26",
                         "bloated_tables:4",
-                        "intersected_indexes:18",
+                        "intersected_indexes:19",
                         "unused_indexes:29",
                         "tables_with_missing_indexes:0",
                         "tables_without_description:32",
-                        "columns_without_description:80",
+                        "columns_without_description:81",
                         "columns_with_json_type:1",
                         "columns_with_serial_types:3",
                         "functions_without_description:6",
@@ -118,7 +118,7 @@ class StandardHealthLoggerTest extends StatisticsAwareTestBase {
                         "foreign_keys_with_unmatched_column_type:5",
                         "tables_with_zero_or_one_column:11",
                         isNotNullConstraintsSupported() ? "objects_not_following_naming_convention:43" : "objects_not_following_naming_convention:31",
-                        "columns_not_following_naming_convention:10",
+                        "columns_not_following_naming_convention:11",
                         "primary_keys_with_varchar:3",
                         "columns_with_fixed_length_varchar:17",
                         "indexes_with_unnecessary_where_clause:3",
@@ -142,7 +142,8 @@ class StandardHealthLoggerTest extends StatisticsAwareTestBase {
                         "cyclic_foreign_keys:0",
                         "primary_keys_with_integer_type:3",
                         "columns_with_nullable_boolean:0",
-                        "partitioned_tables_without_partitions:0"
+                        "partitioned_tables_without_partitions:0",
+                        "unique_indexes_with_nullable_columns:3"
                     );
             }
         );
