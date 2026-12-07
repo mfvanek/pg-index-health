@@ -1,7 +1,7 @@
 [versions]
 spring-boot-v4 = "4.0.10"
 slf4j = "2.0.20" # to be compatible with Spring Boot 4.0.X
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.7"
 commons-lang3 = "3.22.0"
 assertj = "3.27.7"
 testcontainers = "2.0.5" # we do not align the testcontainers version with Spring Boot BOM
