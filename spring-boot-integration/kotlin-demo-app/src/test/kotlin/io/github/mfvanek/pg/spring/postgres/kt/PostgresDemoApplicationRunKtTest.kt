@@ -22,7 +22,7 @@ internal class PostgresDemoApplicationRunKtTest {
 
     @Test
     fun applicationShouldRun(output: CapturedOutput) {
-        assertThatCode { main(arrayOf()) }
+        assertThatCode { main(emptyArray()) }
             .doesNotThrowAnyException()
         assertThat(output.all)
             .contains("Starting PostgresDemoApplicationKt using Java")
