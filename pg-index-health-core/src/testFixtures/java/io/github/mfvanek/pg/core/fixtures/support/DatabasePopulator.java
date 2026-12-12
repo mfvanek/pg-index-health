@@ -33,11 +33,11 @@ import io.github.mfvanek.pg.core.fixtures.support.statements.CreateEmptyTableSta
 import io.github.mfvanek.pg.core.fixtures.support.statements.CreateForeignKeyOnNullableColumnStatement;
 import io.github.mfvanek.pg.core.fixtures.support.statements.CreateFunctionsStatement;
 import io.github.mfvanek.pg.core.fixtures.support.statements.CreateIndexWithUnnecessaryWhereClauseStatement;
+import io.github.mfvanek.pg.core.fixtures.support.statements.CreateIndexesOfDifferentKindsStatement;
 import io.github.mfvanek.pg.core.fixtures.support.statements.CreateIndexesOnArrayColumnStatement;
 import io.github.mfvanek.pg.core.fixtures.support.statements.CreateIndexesWithBooleanAndNullValuesStatement;
 import io.github.mfvanek.pg.core.fixtures.support.statements.CreateMaterializedViewStatement;
 import io.github.mfvanek.pg.core.fixtures.support.statements.CreateNotCoveringIndexesForForeignKeyStatement;
-import io.github.mfvanek.pg.core.fixtures.support.statements.CreateNotDuplicatedIndexesStatement;
 import io.github.mfvanek.pg.core.fixtures.support.statements.CreatePartitionedTableForBloatStatement;
 import io.github.mfvanek.pg.core.fixtures.support.statements.CreatePartitionedTableWithInconsistentTypesStatement;
 import io.github.mfvanek.pg.core.fixtures.support.statements.CreatePartitionedTableWithNoDataStatement;
@@ -141,14 +141,15 @@ public final class DatabasePopulator implements AutoCloseable {
     }
 
     /**
-     * Configures indexes on the same columns that are not duplicates because they differ
-     * in access method (hash), operator class or collation, and intersected indexes that are not duplicates.
+     * Configures indexes of different kinds for the duplicated and intersected indexes checks:
+     * indexes that differ in access method, operator class, collation, sort order or include columns,
+     * indexes needed by constraints, foreign keys or replication, and unique indexes that differ in their guarantees.
      *
      * @return this {@code DatabasePopulator} instance
      */
-    public DatabasePopulator withNotDuplicatedIndexes() {
+    public DatabasePopulator withIndexesOfDifferentKinds() {
         return register(4, new CreateCustomCollationStatement())
-            .register(41, new CreateNotDuplicatedIndexesStatement());
+            .register(41, new CreateIndexesOfDifferentKindsStatement());
     }
 
     /**

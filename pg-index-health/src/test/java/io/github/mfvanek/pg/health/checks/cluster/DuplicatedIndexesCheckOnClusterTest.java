@@ -68,11 +68,26 @@ class DuplicatedIndexesCheckOnClusterTest extends DatabaseAwareTestBase {
 
     @ParameterizedTest
     @ValueSource(strings = {PgContext.DEFAULT_SCHEMA_NAME, "custom"})
-    void withDifferentAccessMethodOpclassCollationAndSortOrderShouldReturnNothing(final String schemaName) {
-        executeTestOnDatabase(schemaName, DatabasePopulator::withNotDuplicatedIndexes, ctx ->
+    void shouldKeepIndexThatIsNeededMore(final String schemaName) {
+        executeTestOnDatabase(schemaName, DatabasePopulator::withIndexesOfDifferentKinds, ctx ->
             assertThat(check)
                 .executing(ctx)
-                .isEmpty());
+                .hasSize(4)
+                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("totalSize", "indexes.index.indexSizeInBytes")
+                .containsExactly(
+                    DuplicatedIndexes.of(
+                        IndexWithColumns.ofInteger(ctx, "dup_fk", "i_dup_fk_id_b", "id"),
+                        IndexWithColumns.ofInteger(ctx, "dup_fk", "i_dup_fk_id_a", "id")),
+                    DuplicatedIndexes.of(
+                        IndexWithColumns.ofInteger(ctx, "dup_pk", "dup_pk_unique_id", "id"),
+                        IndexWithColumns.ofInteger(ctx, "dup_pk", "dup_pk_pkey", "id")),
+                    DuplicatedIndexes.of(
+                        IndexWithColumns.ofInteger(ctx, "dup_repl", "i_dup_repl_id_b", "id"),
+                        IndexWithColumns.ofInteger(ctx, "dup_repl", "i_dup_repl_id_a", "id")),
+                    DuplicatedIndexes.of(
+                        IndexWithColumns.ofNullableInteger(ctx, "dup_uq", "i_dup_uq_a_plain", "a"),
+                        IndexWithColumns.ofNullableInteger(ctx, "dup_uq", "i_dup_uq_a_key", "a")))
+                .allMatch(d -> d.getTotalSize() >= 16_384L));
     }
 
     @ParameterizedTest

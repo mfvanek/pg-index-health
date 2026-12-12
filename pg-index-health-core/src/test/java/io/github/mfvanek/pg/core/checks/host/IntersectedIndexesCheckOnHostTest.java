@@ -77,7 +77,7 @@ class IntersectedIndexesCheckOnHostTest extends DatabaseAwareTestBase {
     @ParameterizedTest
     @ValueSource(strings = {PgContext.DEFAULT_SCHEMA_NAME, "custom"})
     void shouldTakeIntoAccountAccessMethodOpclassIncludeColumnsAndUniqueness(final String schemaName) {
-        executeTestOnDatabase(schemaName, dbp -> dbp.withNotDuplicatedIndexes().withData(), ctx -> {
+        executeTestOnDatabase(schemaName, dbp -> dbp.withIndexesOfDifferentKinds().withData(), ctx -> {
             assertThat(check)
                 .executing(ctx)
                 .hasSize(2)
