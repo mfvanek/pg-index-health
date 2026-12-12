@@ -49,8 +49,8 @@ class DuplicatedIndexesCheckOnHostTest extends DatabaseAwareTestBase {
                 .usingRecursiveFieldByFieldElementComparatorIgnoringFields("totalSize", "indexes.index.indexSizeInBytes")
                 .containsExactly(
                     DuplicatedIndexes.of(
-                        IndexWithColumns.ofVarchar(ctx, "accounts", "accounts_account_number_key", "account_number"),
-                        IndexWithColumns.ofVarchar(ctx, "accounts", "i_accounts_account_number", "account_number")))
+                        IndexWithColumns.ofVarchar(ctx, "accounts", "i_accounts_account_number", "account_number"),
+                        IndexWithColumns.ofVarchar(ctx, "accounts", "accounts_account_number_key", "account_number")))
                 .allMatch(d -> d.getTotalSize() >= 16_384L);
 
             assertThat(check)
