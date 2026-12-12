@@ -10,11 +10,13 @@
 
 package io.github.mfvanek.pg.model.predicates;
 
+import io.github.mfvanek.pg.model.column.Column;
 import io.github.mfvanek.pg.model.column.ColumnWithSerialType;
 import io.github.mfvanek.pg.model.column.PgColumnType;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.index.DuplicatedIndexes;
 import io.github.mfvanek.pg.model.index.Index;
+import io.github.mfvanek.pg.model.index.IndexWithColumns;
 import io.github.mfvanek.pg.model.sequence.SequenceState;
 import io.github.mfvanek.pg.model.table.Table;
 import org.junit.jupiter.api.Test;
@@ -87,26 +89,26 @@ class SkipIndexesByNamePredicateTest {
             .accepts(Table.of("t"))
             .accepts(Index.of("t1", "i1"))
             .accepts(DuplicatedIndexes.of(
-                Index.of("t1", "i1", 1L),
-                Index.of("t1", "i3", 1L)))
+                indexOf("t1", "i1"),
+                indexOf("t1", "i3")))
             .rejects(Index.of("t2", "i2"))
             .rejects(Index.of("t2", "I2"))
             .rejects(DuplicatedIndexes.of(
-                Index.of("t1", "i1", 1L),
-                Index.of("t1", "i2", 1L)));
+                indexOf("t1", "i1"),
+                indexOf("t1", "i2")));
 
         final PgContext ctx = PgContext.of("CUSTOM");
         assertThat(SkipIndexesByNamePredicate.ofNames(ctx, "I2"))
             .accepts(Table.of("custom.t"))
             .accepts(Index.of("custom.t1", "custom.i1"))
             .accepts(DuplicatedIndexes.of(
-                Index.of("custom.t1", "custom.i1", 1L),
-                Index.of("custom.t1", "custom.i3", 1L)))
+                indexOf("custom.t1", "custom.i1"),
+                indexOf("custom.t1", "custom.i3")))
             .rejects(Index.of("custom.t2", "custom.i2"))
             .rejects(Index.of("custom.T2", "custom.I2"))
             .rejects(DuplicatedIndexes.of(
-                Index.of("custom.t1", "custom.i1", 1L),
-                Index.of("custom.t1", "custom.i2", 1L)));
+                indexOf("custom.t1", "custom.i1"),
+                indexOf("custom.t1", "custom.i2")));
     }
 
     @Test
@@ -117,14 +119,14 @@ class SkipIndexesByNamePredicateTest {
             .accepts(SequenceState.of("s11", "int", 80.0))
             .accepts(ColumnWithSerialType.of(ctx, "t", "c", false, PgColumnType.SERIAL, "s1"))
             .accepts(DuplicatedIndexes.of(
-                Index.of("t1", "i", 1L),
-                Index.of("t1", "i3", 1L)))
+                indexOf("t1", "i"),
+                indexOf("t1", "i3")))
             .rejects(Index.of("t1", "i1"))
             .rejects(Index.of("t2", "i1"))
             .rejects(Index.of("T2", "I2"))
             .rejects(DuplicatedIndexes.of(
-                Index.of("t1", "i1", 1L),
-                Index.of("t1", "i2", 1L)));
+                indexOf("t1", "i1"),
+                indexOf("t1", "i2")));
 
         assertThat(SkipIndexesByNamePredicate.ofNames("i1", "I2", "i1"))
             .accepts(Index.of("t1", "i3"))
@@ -147,5 +149,9 @@ class SkipIndexesByNamePredicateTest {
             .accepts(Table.of(ctx, "t"))
             .accepts(Index.of(ctx, "t1", "i11"))
             .rejects(Index.of(ctx, "t2", "i2"));
+    }
+
+    private static IndexWithColumns indexOf(final String tableName, final String indexName) {
+        return IndexWithColumns.of(Index.of(tableName, indexName, 1L), Column.of(tableName, "c", false, "integer"));
     }
 }

@@ -22,6 +22,13 @@ Indexes on the same table are duplicates if they match in all of the following:
 * predicate of a partial index.
 
 For example, indexes on `(account_number)` and `(account_number desc)` are not duplicates.
+Invalid indexes are ignored: they are reported by the [invalid_indexes](invalid_indexes.md) check.
+
+## Check result
+
+The check returns one row per pair of duplicated indexes, along with their sizes and key columns.
+A group of three identical indexes gives three pairs.
+The indexes in a pair are ordered by name; either of them can be dropped.
 
 ## SQL query
 
@@ -101,3 +108,4 @@ create table if not exists demo.order_item_default
 ## How to fix
 
 Choose the index you want to keep and drop the duplicate.
+If one of the indexes backs a primary key or a unique constraint, keep it and drop the other one.

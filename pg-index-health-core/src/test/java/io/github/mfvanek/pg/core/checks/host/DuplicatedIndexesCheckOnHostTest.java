@@ -16,7 +16,7 @@ import io.github.mfvanek.pg.core.fixtures.support.DatabaseAwareTestBase;
 import io.github.mfvanek.pg.core.fixtures.support.DatabasePopulator;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.index.DuplicatedIndexes;
-import io.github.mfvanek.pg.model.index.Index;
+import io.github.mfvanek.pg.model.index.IndexWithColumns;
 import io.github.mfvanek.pg.model.predicates.SkipIndexesByNamePredicate;
 import io.github.mfvanek.pg.model.predicates.SkipTablesByNamePredicate;
 import org.jspecify.annotations.NonNull;
@@ -46,11 +46,11 @@ class DuplicatedIndexesCheckOnHostTest extends DatabaseAwareTestBase {
             assertThat(check)
                 .executing(ctx)
                 .hasSize(1)
-                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("totalSize", "indexes.indexSizeInBytes")
+                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("totalSize", "indexes.index.indexSizeInBytes")
                 .containsExactly(
                     DuplicatedIndexes.of(
-                        Index.of(ctx, "accounts", "accounts_account_number_key"),
-                        Index.of(ctx, "accounts", "i_accounts_account_number")))
+                        IndexWithColumns.ofVarchar(ctx, "accounts", "accounts_account_number_key", "account_number"),
+                        IndexWithColumns.ofVarchar(ctx, "accounts", "i_accounts_account_number", "account_number")))
                 .allMatch(d -> d.getTotalSize() >= 16_384L);
 
             assertThat(check)
@@ -86,8 +86,8 @@ class DuplicatedIndexesCheckOnHostTest extends DatabaseAwareTestBase {
                 .usingRecursiveFieldByFieldElementComparator()
                 .containsExactly(
                     DuplicatedIndexes.of(
-                        Index.of(ctx, "t1", "idx_t1_deleted"),
-                        Index.of(ctx, "t1", "idx_t1_deleted_duplicate"))
+                        IndexWithColumns.ofBoolean(ctx, "t1", "idx_t1_deleted", "deleted"),
+                        IndexWithColumns.ofBoolean(ctx, "t1", "idx_t1_deleted_duplicate", "deleted"))
                 ));
     }
 }

@@ -13,11 +13,10 @@ package io.github.mfvanek.pg.model.index;
 import java.util.List;
 
 /**
- * Represents an entity that is aware of and can provide a list of indexes.
- * Classes implementing this interface should return a list of objects that extend {@link Index}.
+ * Represents an entity that is aware of and can provide a list of indexes with their columns.
  *
  * @author Ivan Vakhrushev
- * @see Index
+ * @see IndexWithColumns
  * @since 0.13.3
  */
 public interface IndexesAware {
@@ -25,7 +24,7 @@ public interface IndexesAware {
     /**
      * Retrieves a list of indexes associated with this entity.
      *
-     * @return a non-null list of {@link Index} or its subclasses. The list may be empty if no indexes are available.
+     * @return a non-null list of {@link IndexWithColumns}. The list may be empty if no indexes are available.
      */
-    List<Index> getIndexes();
+    List<IndexWithColumns> getIndexes();
 }

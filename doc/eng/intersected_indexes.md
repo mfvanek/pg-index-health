@@ -13,9 +13,30 @@ so redundant indexes degrade performance.
 
 ## Which indexes are considered intersected
 
-Indexes on the same table with the same predicate are intersected if the columns of one index are the leading columns of the other.
+Indexes on the same table with the same access method and the same predicate are intersected if:
+* the key columns of one index are the leading key columns of the other, and the other index contains all `include` columns of the first one
+  (as key or `include` columns);
+* or both indexes have the same key columns, and the other index includes all `include` columns of the first one and more.
+
+Key columns are compared together with their operator classes, collations and sort order:
+an index on `(email text_pattern_ops)` serves `like 'abc%'` queries, and an index on `(email, created_at)` does not.
 Expression columns are compared by the text of the expression: indexes on `(lower(last_name))` and `(upper(first_name), last_name)` do not intersect.
-Indexes with the same set of columns are not reported by this check: they are found by the [duplicated_indexes](duplicated_indexes.md) check.
+Completely identical indexes are not reported by this check: they are found by the [duplicated_indexes](duplicated_indexes.md) check.
+Invalid indexes are ignored: they are reported by the [invalid_indexes](invalid_indexes.md) check.
+
+## Check result
+
+The check returns one row per pair of intersected indexes, along with their sizes and key columns.
+The first index of a pair is the redundant one that can be dropped, and the second one is the index that makes it redundant:
+* usually the redundant index is the shorter one (with fewer key or `include` columns);
+* if the shorter index is unique (for example, a primary key), then the longer index is redundant:
+  a search by the key columns of a unique index returns at most one row anyway, and the unique index itself cannot be dropped.
+
+A pair is not reported if the index that would be dropped backs an exclusion constraint, is referenced by a foreign key,
+or is the replica identity of the table.
+A pair of two unique indexes is not reported if the longer one adds a guarantee that the shorter one does not give
+(`nulls not distinct`, or an immediate index next to a deferrable one),
+and also if both indexes have no expressions and predicates and the key columns of one index are a strict prefix of the key columns of the other.
 
 ## SQL query
 
@@ -97,8 +118,9 @@ create table if not exists demo.order_item_default
 
 ## How to fix
 
-From each pair of intersected indexes you should drop the "redundant" one — the index whose columns form a leading (leftmost) subset of the other index's columns.
-Such an index is redundant, since the queries that relied on it are served efficiently by the wider composite index.
+From each pair of intersected indexes drop the first (redundant) one.
+Usually it is the index whose key columns form a leading (leftmost) subset of the other index's key columns:
+the queries that relied on it are served efficiently by the wider composite index.
 
 In the script above, the index `idx_order_item_sku` on `(sku)` is fully covered by the index `idx_order_item_sku_warehouse_id` on `(sku, warehouse_id)`, so it can be dropped:
 
@@ -116,5 +138,5 @@ The `concurrently` option is not supported for partitioned indexes:
 drop index if exists demo.idx_order_item_partitioned_sku;
 ```
 
-Before dropping, make sure the index being removed is not used on its own (for example, as a unique index or as an index backing a constraint),
-and that the wider index really covers all the required search scenarios.
+Before dropping, make sure that the remaining index really covers all the required search scenarios.
+If the redundant index is unique, the remaining index is unique too, on a subset of the redundant index's key columns, so the uniqueness guarantee is kept.

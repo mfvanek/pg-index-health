@@ -10,8 +10,10 @@
 
 package io.github.mfvanek.pg.model.jackson3.index;
 
+import io.github.mfvanek.pg.model.column.Column;
 import io.github.mfvanek.pg.model.index.DuplicatedIndexes;
 import io.github.mfvanek.pg.model.index.Index;
+import io.github.mfvanek.pg.model.index.IndexWithColumns;
 import io.github.mfvanek.pg.model.jackson3.support.ObjectMapperTestBase;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.exc.MismatchedInputException;
@@ -26,15 +28,19 @@ class DuplicatedIndexesSerializerTest extends ObjectMapperTestBase {
     @Test
     void serializationShouldWork() {
         final DuplicatedIndexes original = DuplicatedIndexes.of(List.of(
-            Index.of("t", "i1", 101L),
-            Index.of("t", "i2", 202L)));
+            IndexWithColumns.of(Index.of("t", "i2", 202L), Column.of("t", "c1", true, "bigint"), Column.of("t", "c2", false, "text")),
+            IndexWithColumns.of(Index.of("t", "i1", 101L), Column.of("t", "c1", true, "bigint"))));
         assertThat(objectMapper.writeValueAsString(original))
             .isEqualTo("""
                 {"tableName":"t","totalSize":303,"indexes":[\
-                {"tableName":"t","indexName":"i1","indexSizeInBytes":101},\
-                {"tableName":"t","indexName":"i2","indexSizeInBytes":202}]}""");
+                {"index":{"tableName":"t","indexName":"i2","indexSizeInBytes":202},"columns":[\
+                {"tableName":"t","columnName":"c1","notNull":true,"columnType":"bigint"},\
+                {"tableName":"t","columnName":"c2","notNull":false,"columnType":"text"}]},\
+                {"index":{"tableName":"t","indexName":"i1","indexSizeInBytes":101},"columns":[\
+                {"tableName":"t","columnName":"c1","notNull":true,"columnType":"bigint"}]}]}""");
         final DuplicatedIndexes restored = objectMapper.readValue(objectMapper.writeValueAsBytes(original), DuplicatedIndexes.class);
         assertThat(restored)
+            .usingRecursiveComparison()
             .isEqualTo(original);
     }
 

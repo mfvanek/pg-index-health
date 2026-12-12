@@ -142,7 +142,7 @@ public final class DatabasePopulator implements AutoCloseable {
 
     /**
      * Configures indexes on the same columns that are not duplicates because they differ
-     * in access method (hash), operator class or collation.
+     * in access method (hash), operator class or collation, and intersected indexes that are not duplicates.
      *
      * @return this {@code DatabasePopulator} instance
      */

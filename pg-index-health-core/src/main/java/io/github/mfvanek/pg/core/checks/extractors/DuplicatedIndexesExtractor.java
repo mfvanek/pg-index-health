@@ -12,23 +12,29 @@ package io.github.mfvanek.pg.core.checks.extractors;
 
 import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
 import io.github.mfvanek.pg.model.index.DuplicatedIndexes;
-import io.github.mfvanek.pg.model.validation.Validators;
+import io.github.mfvanek.pg.model.index.IndexWithColumns;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
 /**
  * A mapper from raw data to {@link DuplicatedIndexes} model.
+ * <p>
+ * Each row contains a pair of indexes: the index that can be dropped (default fields)
+ * and the index that makes it redundant (fields with the given prefix).
+ * </p>
  *
  * @author Ivan Vakhrushev
  * @since 0.30.0
  */
 public final class DuplicatedIndexesExtractor implements ResultSetExtractor<DuplicatedIndexes> {
 
-    private final String targetColumnName;
+    private final ResultSetExtractor<IndexWithColumns> defaultExtractor;
+    private final ResultSetExtractor<IndexWithColumns> prefixedExtractor;
 
     private DuplicatedIndexesExtractor(final String prefix) {
-        this.targetColumnName = Validators.notBlank(prefix, "prefix") + "_indexes";
+        this.prefixedExtractor = IndexWithColumnsExtractor.withPrefix(prefix);
+        this.defaultExtractor = IndexWithColumnsExtractor.of();
     }
 
     /**
@@ -36,15 +42,15 @@ public final class DuplicatedIndexesExtractor implements ResultSetExtractor<Dupl
      */
     @Override
     public DuplicatedIndexes extractData(final ResultSet resultSet) throws SQLException {
-        final String tableName = resultSet.getString(TableExtractor.TABLE_NAME);
-        final String duplicatedAsString = resultSet.getString(targetColumnName);
-        return DuplicatedIndexes.of(tableName, duplicatedAsString);
+        final IndexWithColumns first = defaultExtractor.extractData(resultSet);
+        final IndexWithColumns second = prefixedExtractor.extractData(resultSet);
+        return DuplicatedIndexes.of(first, second);
     }
 
     /**
-     * Creates a new {@code DuplicatedIndexesExtractor} with the specified prefix for the target column name.
+     * Creates a new {@code DuplicatedIndexesExtractor} with the specified prefix for the fields of the second index.
      *
-     * @param prefix the prefix to be used for the target column name; must not be blank
+     * @param prefix the prefix of the fields of the second index; must not be blank
      * @return a {@code DuplicatedIndexesExtractor} configured with the given prefix
      */
     public static ResultSetExtractor<DuplicatedIndexes> of(final String prefix) {

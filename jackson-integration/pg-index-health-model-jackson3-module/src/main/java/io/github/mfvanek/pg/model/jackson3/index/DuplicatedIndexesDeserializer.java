@@ -11,7 +11,7 @@
 package io.github.mfvanek.pg.model.jackson3.index;
 
 import io.github.mfvanek.pg.model.index.DuplicatedIndexes;
-import io.github.mfvanek.pg.model.index.Index;
+import io.github.mfvanek.pg.model.index.IndexWithColumns;
 import io.github.mfvanek.pg.model.jackson3.common.ModelDeserializer;
 import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;
@@ -41,10 +41,10 @@ public class DuplicatedIndexesDeserializer extends ModelDeserializer<DuplicatedI
     @Override
     public DuplicatedIndexes deserialize(final JsonParser p, final DeserializationContext ctxt) {
         final JsonNode rootNode = ctxt.readTree(p);
-        final JavaType listType = ctxt.getTypeFactory().constructCollectionType(List.class, Index.class);
+        final JavaType listType = ctxt.getTypeFactory().constructCollectionType(List.class, IndexWithColumns.class);
         final JsonNode indexesNode = getNotNullNode(ctxt, rootNode, DuplicatedIndexes.INDEXES_FIELD);
         try (JsonParser duplicatedIndexesParser = indexesNode.traverse(ctxt)) {
-            final List<Index> duplicatedIndexes = ctxt.readValue(duplicatedIndexesParser, listType);
+            final List<IndexWithColumns> duplicatedIndexes = ctxt.readValue(duplicatedIndexesParser, listType);
             return DuplicatedIndexes.of(duplicatedIndexes);
         }
     }
