@@ -23,8 +23,7 @@ API changes:
 
 `DuplicatedIndexes.getIndexes()` now returns `List<IndexWithColumns>` instead of `List<Index>`.
 Use `IndexWithColumns.toIndex()` if you need an `Index`.
-`IndexesAware.getIndexes()` now returns `List<? extends IndexNameAware>`, so implementations may return any index type
-(both `Index` and `IndexWithColumns` are `IndexNameAware`).
+`IndexesAware.getIndexes()` now returns `List<IndexWithColumns>` instead of `List<Index>` as well.
 
 New method: `IndexWithColumnsExtractor.withPrefix(String)` reads `<prefix>_index_name`, `<prefix>_index_size` and `<prefix>_index_columns`.
 
