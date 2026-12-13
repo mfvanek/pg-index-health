@@ -13,7 +13,8 @@ package io.github.mfvanek.pg.core.fixtures.support.statements;
 import java.util.List;
 
 /**
- * Represents a database statement that creates indexes of different kinds for the duplicated and intersected indexes checks.
+ * Represents a database statement that creates indexes of different kinds for the duplicated and intersected indexes checks
+ * and for the unique indexes containing another unique key check.
  * <ul>
  *     <li>Indexes on the same columns that are not duplicates of each other because they differ in access method,
  *     operator class, collation or sort order, and an index starting with another expression
@@ -29,6 +30,10 @@ import java.util.List;
  *     <li>Duplicated indexes where the index to keep sorts first by name (tables {@code dup_pk}, {@code dup_fk},
  *     {@code dup_repl} and {@code dup_uq}): a primary key next to a unique constraint, an index referenced by a foreign key,
  *     the replica identity index and a unique index next to a plain one.</li>
+ *     <li>Unique indexes whose key columns contain another unique key in a different order (tables {@code inter_nnd},
+ *     {@code inter_deferred} and {@code uq_repl}): reported when both are "nulls not distinct" or both are immediate;
+ *     not reported when only the larger one is "nulls not distinct", when the larger one is immediate and the contained one
+ *     is deferrable, or when the larger one is the replica identity.</li>
  * </ul>
  * <p>
  * Requires the custom collation {@code C.UTF-8} (see {@link CreateCustomCollationStatement}).
@@ -79,9 +84,17 @@ public class CreateIndexesOfDifferentKindsStatement extends AbstractDbStatement 
             "create table if not exists {schemaName}.inter_nnd(c int, d int)",
             "create unique index if not exists i_inter_nnd_c on {schemaName}.inter_nnd (c)",
             "create unique index if not exists i_inter_nnd_c_include_d on {schemaName}.inter_nnd (c) include (d) nulls not distinct",
+            // unique containing another unique key: reported for i_inter_nnd_c_include_d (both "nulls not distinct"), not for i_inter_nnd_c
+            "create unique index if not exists i_inter_nnd_d_c on {schemaName}.inter_nnd (d, c) nulls not distinct",
             // intersected: both unique, the shorter one is deferrable and the longer one is immediate
             "create table if not exists {schemaName}.inter_deferred(x int, d int, constraint inter_deferred_x_key unique (x) deferrable initially deferred)",
             "create unique index if not exists i_inter_deferred_x_include_d on {schemaName}.inter_deferred (x) include (d)",
+            // unique containing another unique key: reported for i_inter_deferred_x_include_d (immediate), not for the deferrable constraint
+            "create unique index if not exists i_inter_deferred_d_x on {schemaName}.inter_deferred (d, x)",
+            // unique containing another unique key: not reported, the larger index is the replica identity
+            "create table if not exists {schemaName}.uq_repl(id int primary key, x int not null)",
+            "create unique index if not exists i_uq_repl_x_id on {schemaName}.uq_repl (x, id)",
+            "alter table {schemaName}.uq_repl replica identity using index i_uq_repl_x_id",
             // duplicated: two unique indexes, only one is "nulls not distinct"
             "create table if not exists {schemaName}.dup_nnd(c int)",
             "create unique index if not exists i_dup_nnd_c on {schemaName}.dup_nnd (c)",

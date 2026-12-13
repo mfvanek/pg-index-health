@@ -143,7 +143,8 @@ class StandardHealthLoggerTest extends StatisticsAwareTestBase {
                         "primary_keys_with_integer_type:3",
                         "columns_with_nullable_boolean:0",
                         "partitioned_tables_without_partitions:0",
-                        "unique_indexes_with_nullable_columns:3"
+                        "unique_indexes_with_nullable_columns:3",
+                        "unique_indexes_containing_another_unique_key:3"
                     );
             }
         );

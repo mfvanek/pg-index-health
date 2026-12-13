@@ -60,6 +60,7 @@ import io.github.mfvanek.pg.core.checks.host.TablesWithNoDataCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.TablesWithZeroOrOneColumnCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.TablesWithoutDescriptionCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.TablesWithoutPrimaryKeyCheckOnHost;
+import io.github.mfvanek.pg.core.checks.host.UniqueIndexesContainingAnotherUniqueKeyCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.UniqueIndexesWithNullableColumnsCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.UnloggedSequencesCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.UnloggedTablesCheckOnHost;
@@ -777,6 +778,19 @@ public class DatabaseStructureChecksAutoConfiguration {
     @ConditionalOnMissingBean
     public UniqueIndexesWithNullableColumnsCheckOnHost uniqueIndexesWithNullableColumnsCheckOnHost(final PgConnection pgConnection) {
         return new UniqueIndexesWithNullableColumnsCheckOnHost(pgConnection);
+    }
+
+    /**
+     * Creates the {@link UniqueIndexesContainingAnotherUniqueKeyCheckOnHost} bean.
+     *
+     * @param pgConnection the connection to the PostgreSQL database; must not be null
+     * @return a new {@link UniqueIndexesContainingAnotherUniqueKeyCheckOnHost} instance
+     */
+    @Bean
+    @ConditionalOnClass(UniqueIndexesContainingAnotherUniqueKeyCheckOnHost.class)
+    @ConditionalOnMissingBean
+    public UniqueIndexesContainingAnotherUniqueKeyCheckOnHost uniqueIndexesContainingAnotherUniqueKeyCheckOnHost(final PgConnection pgConnection) {
+        return new UniqueIndexesContainingAnotherUniqueKeyCheckOnHost(pgConnection);
     }
 
     /**

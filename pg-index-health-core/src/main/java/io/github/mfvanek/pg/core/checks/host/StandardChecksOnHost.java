@@ -95,7 +95,8 @@ public final class StandardChecksOnHost implements Function<PgConnection, List<D
             new PrimaryKeysWithIntegerTypeCheckOnHost(pgConnection),
             new ColumnsWithNullableBooleanCheckOnHost(pgConnection),
             new PartitionedTablesWithoutPartitionsCheckOnHost(pgConnection),
-            new UniqueIndexesWithNullableColumnsCheckOnHost(pgConnection)
+            new UniqueIndexesWithNullableColumnsCheckOnHost(pgConnection),
+            new UniqueIndexesContainingAnotherUniqueKeyCheckOnHost(pgConnection)
         );
     }
 }

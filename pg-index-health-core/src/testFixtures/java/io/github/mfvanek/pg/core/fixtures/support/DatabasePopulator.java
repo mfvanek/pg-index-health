@@ -141,7 +141,8 @@ public final class DatabasePopulator implements AutoCloseable {
     }
 
     /**
-     * Configures indexes of different kinds for the duplicated and intersected indexes checks:
+     * Configures indexes of different kinds for the duplicated and intersected indexes checks
+     * and the unique indexes containing another unique key check:
      * indexes that differ in access method, operator class, collation, sort order or include columns,
      * indexes needed by constraints, foreign keys or replication, and unique indexes that differ in their guarantees.
      *
