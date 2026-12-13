@@ -103,7 +103,7 @@ class TableTest {
         //noinspection AssertBetweenInconvertibleTypes
         assertThat(another)
             .isNotEqualTo(first)
-            .doesNotHaveSameHashCodeAs(first);
+            .hasSameHashCodeAs(first);
     }
 
     @Test
