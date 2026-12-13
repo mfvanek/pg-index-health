@@ -11,6 +11,7 @@
 package io.github.mfvanek.pg.model.jackson3.index;
 
 import io.github.mfvanek.pg.model.column.Column;
+import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.index.DuplicatedIndexes;
 import io.github.mfvanek.pg.model.index.Index;
 import io.github.mfvanek.pg.model.index.IndexWithColumns;
@@ -27,9 +28,10 @@ class DuplicatedIndexesSerializerTest extends ObjectMapperTestBase {
 
     @Test
     void serializationShouldWork() {
+        final PgContext ctx = PgContext.ofDefault();
         final DuplicatedIndexes original = DuplicatedIndexes.of(List.of(
-            IndexWithColumns.of(Index.of("t", "i2", 202L), Column.of("t", "c1", true, "bigint"), Column.of("t", "c2", false, "text")),
-            IndexWithColumns.of(Index.of("t", "i1", 101L), Column.of("t", "c1", true, "bigint"))));
+            IndexWithColumns.of(Index.of(ctx, "t", "i2", 202L), Column.ofBigint(ctx, "t", "c1"), Column.ofNullableText(ctx, "t", "c2")),
+            IndexWithColumns.of(Index.of(ctx, "t", "i1", 101L), Column.ofBigint(ctx, "t", "c1"))));
         assertThat(objectMapper.writeValueAsString(original))
             .isEqualTo("""
                 {"tableName":"t","totalSize":303,"indexes":[\
