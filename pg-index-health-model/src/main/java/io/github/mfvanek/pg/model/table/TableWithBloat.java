@@ -82,7 +82,7 @@ public final class TableWithBloat extends AbstractTableAware implements BloatAwa
      */
     @Override
     public int hashCode() {
-        return Objects.hash(table);
+        return Objects.hashCode(table);
     }
 
     /**

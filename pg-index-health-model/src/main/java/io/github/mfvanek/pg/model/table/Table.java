@@ -103,7 +103,7 @@ public final class Table implements DbObject, TableSizeAware, Comparable<Table> 
      */
     @Override
     public int hashCode() {
-        return Objects.hash(tableName);
+        return Objects.hashCode(tableName);
     }
 
     /**

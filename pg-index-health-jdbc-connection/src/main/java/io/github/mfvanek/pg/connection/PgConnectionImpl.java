@@ -74,7 +74,7 @@ public final class PgConnectionImpl implements PgConnection {
      */
     @Override
     public int hashCode() {
-        return Objects.hash(host);
+        return Objects.hashCode(host);
     }
 
     /**

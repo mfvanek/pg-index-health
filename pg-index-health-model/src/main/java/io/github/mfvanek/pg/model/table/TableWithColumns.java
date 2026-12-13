@@ -84,7 +84,7 @@ public final class TableWithColumns extends AbstractTableAware implements Column
      */
     @Override
     public int hashCode() {
-        return Objects.hash(table);
+        return Objects.hashCode(table);
     }
 
     /**
