@@ -86,7 +86,7 @@ class IntersectedIndexesCheckOnClusterTest extends DatabaseAwareTestBase {
                         IndexWithColumns.ofVarchar(ctx, "accounts", "i_accounts_account_number_include_balance", "account_number"),
                         IndexWithColumns.ofVarchar(ctx, "accounts", "accounts_account_number_key", "account_number")),
                     DuplicatedIndexes.of(
-                        IndexWithColumns.ofNullable(ctx, "clients", "i_clients_lower_last_name", "lower(last_name::text)", PgColumnType.TEXT),
+                        IndexWithColumns.ofNullableText(ctx, "clients", "i_clients_lower_last_name", "lower(last_name::text)"),
                         IndexWithColumns.of(ctx, "clients", "\"i_clients_lower_last_name,first_name\"",
                             Column.ofNullableText(ctx, "clients", "lower(last_name::text)"),
                             Column.ofVarchar(ctx, "clients", "first_name"))))
