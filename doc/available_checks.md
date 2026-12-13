@@ -65,6 +65,7 @@ All checks can be divided into two groups:
 | 51 | [Columns of the boolean type that allow null values](doc/eng/columns_with_nullable_boolean.md)                                     | static             | yes                   | [sql](https://github.com/mfvanek/pg-index-health-sql/blob/master/sql/columns_with_nullable_boolean.sql)               |
 | 52 | [Partitioned tables without partitions](doc/eng/partitioned_tables_without_partitions.md)                                          | **runtime**/static | yes                   | [sql](https://github.com/mfvanek/pg-index-health-sql/blob/master/sql/partitioned_tables_without_partitions.sql)       |
 | 53 | [Unique indexes with nullable columns](doc/eng/unique_indexes_with_nullable_columns.md) that do not prevent duplicates             | static             | yes                   | [sql](https://github.com/mfvanek/pg-index-health-sql/blob/master/sql/unique_indexes_with_nullable_columns.sql)        |
+| 54 | [Unique indexes whose key columns contain another unique key](doc/eng/unique_indexes_containing_another_unique_key.md)             | static             | yes                   | [sql](https://github.com/mfvanek/pg-index-health-sql/blob/master/sql/unique_indexes_containing_another_unique_key.sql)|
 
 ### Raw SQL queries to use with other languages
 
