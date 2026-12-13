@@ -236,7 +236,11 @@ public enum Diagnostic implements CheckInfo {
     /**
      * Check for unique indexes with nullable columns that do not prevent duplicates when a column contains {@code null}.
      */
-    UNIQUE_INDEXES_WITH_NULLABLE_COLUMNS;
+    UNIQUE_INDEXES_WITH_NULLABLE_COLUMNS,
+    /**
+     * Check for unique indexes whose key columns contain all key columns of another unique index.
+     */
+    UNIQUE_INDEXES_CONTAINING_ANOTHER_UNIQUE_KEY;
 
     private final CheckInfo inner;
 

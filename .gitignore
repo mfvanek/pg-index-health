@@ -38,3 +38,4 @@ out/
 /.claude/settings.local.json
 /.kotlin/
 /buildSrc/.kotlin/
+/.claude/plans/

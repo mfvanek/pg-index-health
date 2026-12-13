@@ -94,7 +94,8 @@ public final class StandardChecksOnCluster implements Function<HighAvailabilityP
             new PrimaryKeysWithIntegerTypeCheckOnCluster(haPgConnection),
             new ColumnsWithNullableBooleanCheckOnCluster(haPgConnection),
             new PartitionedTablesWithoutPartitionsCheckOnCluster(haPgConnection),
-            new UniqueIndexesWithNullableColumnsCheckOnCluster(haPgConnection)
+            new UniqueIndexesWithNullableColumnsCheckOnCluster(haPgConnection),
+            new UniqueIndexesContainingAnotherUniqueKeyCheckOnCluster(haPgConnection)
         );
     }
 }

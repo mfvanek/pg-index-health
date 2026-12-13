@@ -15,6 +15,7 @@ import java.util.List;
 /**
  * Represents a database statement that creates partitioned tables with cyclic foreign keys
  * and a partitioned table with a self-referencing foreign key.
+ * The latter also has a unique index whose key columns contain its primary key.
  */
 public class CreatePartitionedTablesWithCyclicAndSelfReferencedForeignKeysStatement extends AbstractDbStatement {
 
@@ -98,7 +99,9 @@ public class CreatePartitionedTablesWithCyclicAndSelfReferencedForeignKeysStatem
                     partition of {schemaName}.bad_self_ref_partitioned for values with (modulus 2, remainder 0);""",
             """
                 create table if not exists {schemaName}.bad_self_ref_partitioned_1
-                    partition of {schemaName}.bad_self_ref_partitioned for values with (modulus 2, remainder 1);"""
+                    partition of {schemaName}.bad_self_ref_partitioned for values with (modulus 2, remainder 1);""",
+            // Unique index whose key columns contain the primary key
+            "create unique index if not exists bad_self_ref_partitioned_name_id_uq on {schemaName}.bad_self_ref_partitioned (name, id);"
         );
     }
 }

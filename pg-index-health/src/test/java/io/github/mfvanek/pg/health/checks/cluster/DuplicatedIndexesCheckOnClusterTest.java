@@ -16,7 +16,7 @@ import io.github.mfvanek.pg.core.fixtures.support.DatabasePopulator;
 import io.github.mfvanek.pg.health.checks.common.DatabaseCheckOnCluster;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.index.DuplicatedIndexes;
-import io.github.mfvanek.pg.model.index.Index;
+import io.github.mfvanek.pg.model.index.IndexWithColumns;
 import io.github.mfvanek.pg.model.predicates.SkipIndexesByNamePredicate;
 import io.github.mfvanek.pg.model.predicates.SkipTablesByNamePredicate;
 import org.jspecify.annotations.NonNull;
@@ -45,11 +45,11 @@ class DuplicatedIndexesCheckOnClusterTest extends DatabaseAwareTestBase {
             assertThat(check)
                 .executing(ctx)
                 .hasSize(1)
-                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("totalSize", "indexes.indexSizeInBytes")
+                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("totalSize", "indexes.index.indexSizeInBytes")
                 .containsExactly(
                     DuplicatedIndexes.of(
-                        Index.of(ctx, "accounts", "accounts_account_number_key"),
-                        Index.of(ctx, "accounts", "i_accounts_account_number")))
+                        IndexWithColumns.ofVarchar(ctx, "accounts", "i_accounts_account_number", "account_number"),
+                        IndexWithColumns.ofVarchar(ctx, "accounts", "accounts_account_number_key", "account_number")))
                 .allMatch(d -> d.getTotalSize() >= 16_384L);
 
             assertThat(check)
@@ -68,11 +68,26 @@ class DuplicatedIndexesCheckOnClusterTest extends DatabaseAwareTestBase {
 
     @ParameterizedTest
     @ValueSource(strings = {PgContext.DEFAULT_SCHEMA_NAME, "custom"})
-    void withDifferentAccessMethodOpclassCollationAndSortOrderShouldReturnNothing(final String schemaName) {
-        executeTestOnDatabase(schemaName, DatabasePopulator::withNotDuplicatedIndexes, ctx ->
+    void shouldKeepIndexThatIsNeededMore(final String schemaName) {
+        executeTestOnDatabase(schemaName, DatabasePopulator::withIndexesOfDifferentKinds, ctx ->
             assertThat(check)
                 .executing(ctx)
-                .isEmpty());
+                .hasSize(4)
+                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("totalSize", "indexes.index.indexSizeInBytes")
+                .containsExactly(
+                    DuplicatedIndexes.of(
+                        IndexWithColumns.ofInteger(ctx, "dup_fk", "i_dup_fk_id_b", "id"),
+                        IndexWithColumns.ofInteger(ctx, "dup_fk", "i_dup_fk_id_a", "id")),
+                    DuplicatedIndexes.of(
+                        IndexWithColumns.ofInteger(ctx, "dup_pk", "dup_pk_unique_id", "id"),
+                        IndexWithColumns.ofInteger(ctx, "dup_pk", "dup_pk_pkey", "id")),
+                    DuplicatedIndexes.of(
+                        IndexWithColumns.ofInteger(ctx, "dup_repl", "i_dup_repl_id_b", "id"),
+                        IndexWithColumns.ofInteger(ctx, "dup_repl", "i_dup_repl_id_a", "id")),
+                    DuplicatedIndexes.of(
+                        IndexWithColumns.ofNullableInteger(ctx, "dup_uq", "i_dup_uq_a_plain", "a"),
+                        IndexWithColumns.ofNullableInteger(ctx, "dup_uq", "i_dup_uq_a_key", "a")))
+                .allMatch(d -> d.getTotalSize() >= 16_384L));
     }
 
     @ParameterizedTest
@@ -85,8 +100,8 @@ class DuplicatedIndexesCheckOnClusterTest extends DatabaseAwareTestBase {
                 .usingRecursiveFieldByFieldElementComparator()
                 .containsExactly(
                     DuplicatedIndexes.of(
-                        Index.of(ctx, "t1", "idx_t1_deleted"),
-                        Index.of(ctx, "t1", "idx_t1_deleted_duplicate"))
+                        IndexWithColumns.ofBoolean(ctx, "t1", "idx_t1_deleted", "deleted"),
+                        IndexWithColumns.ofBoolean(ctx, "t1", "idx_t1_deleted_duplicate", "deleted"))
                 ));
     }
 }

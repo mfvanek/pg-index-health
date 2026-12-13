@@ -16,17 +16,20 @@ import io.github.mfvanek.pg.model.index.utils.DuplicatedIndexesParser;
 import io.github.mfvanek.pg.model.table.TableNameAware;
 import io.github.mfvanek.pg.model.validation.Validators;
 
-import java.util.Collection;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
- * An immutable representation of duplicated indexes in a database.
+ * An immutable representation of duplicated (or intersected) indexes in a database.
+ * <p>
+ * The order of indexes is significant and is kept as given: the first index is the one that can be dropped,
+ * and the following indexes make it redundant. That is why indexes are passed as a {@code List}.
+ * </p>
  *
  * @author Ivan Vakhrushev
  * @see TableNameAware
+ * @see IndexWithColumns
  */
 public final class DuplicatedIndexes implements DbObject, TableNameAware, IndexesAware, Comparable<DuplicatedIndexes> {
 
@@ -39,35 +42,31 @@ public final class DuplicatedIndexes implements DbObject, TableNameAware, Indexe
      */
     public static final String TOTAL_SIZE_FIELD = "totalSize";
 
-    private static final Comparator<Index> INDEX_WITH_SIZE_COMPARATOR =
-        Comparator.comparing(Index::getTableName)
-            .thenComparing(Index::getIndexName)
-            .thenComparingLong(Index::getIndexSizeInBytes);
-
-    private final List<Index> indexes;
+    private final List<IndexWithColumns> indexes;
     private final long totalSize;
-    private final List<String> indexesNames;
+    private final String name;
 
-    private DuplicatedIndexes(final Collection<Index> indexes) {
-        final List<Index> defensiveCopy = List.copyOf(Objects.requireNonNull(indexes, INDEXES_FIELD + " cannot be null"));
+    private DuplicatedIndexes(final List<IndexWithColumns> indexes) {
+        final List<IndexWithColumns> defensiveCopy = List.copyOf(Objects.requireNonNull(indexes, INDEXES_FIELD + " cannot be null"));
         Validators.validateThatTableIsTheSame(defensiveCopy);
-        this.indexes = defensiveCopy.stream()
-            .sorted(INDEX_WITH_SIZE_COMPARATOR)
-            .toList();
-        this.totalSize = this.indexes.stream()
-            .mapToLong(Index::getIndexSizeInBytes)
+        this.indexes = defensiveCopy;
+        this.totalSize = defensiveCopy.stream()
+            .mapToLong(IndexWithColumns::getIndexSizeInBytes)
             .sum();
-        this.indexesNames = this.indexes.stream()
-            .map(Index::getIndexName)
-            .toList();
+        this.name = defensiveCopy.stream()
+            .map(IndexWithColumns::getIndexName)
+            .collect(Collectors.joining(","));
     }
 
     /**
      * {@inheritDoc}
+     * <p>
+     * Names of all duplicated indexes in the given order, separated by commas.
+     * </p>
      */
     @Override
     public String getName() {
-        return String.join(",", indexesNames);
+        return name;
     }
 
     /**
@@ -88,9 +87,12 @@ public final class DuplicatedIndexes implements DbObject, TableNameAware, Indexe
 
     /**
      * {@inheritDoc}
+     * <p>
+     * The first index is the one that can be dropped.
+     * </p>
      */
     @Override
-    public List<Index> getIndexes() {
+    public List<IndexWithColumns> getIndexes() {
         return indexes;
     }
 
@@ -101,15 +103,6 @@ public final class DuplicatedIndexes implements DbObject, TableNameAware, Indexe
      */
     public long getTotalSize() {
         return totalSize;
-    }
-
-    /**
-     * Retrieves names of all duplicated indexes.
-     *
-     * @return sorted list
-     */
-    public List<String> getIndexNames() {
-        return indexesNames;
     }
 
     /**
@@ -133,7 +126,7 @@ public final class DuplicatedIndexes implements DbObject, TableNameAware, Indexe
      */
     @Override
     public int hashCode() {
-        return Objects.hash(indexes);
+        return Objects.hashCode(indexes);
     }
 
     /**
@@ -163,43 +156,28 @@ public final class DuplicatedIndexes implements DbObject, TableNameAware, Indexe
     }
 
     /**
-     * Constructs an {@code DuplicatedIndexes} object from a given list of indexes.
+     * Constructs a {@code DuplicatedIndexes} object from a given list of indexes.
+     * The first index is the one that can be dropped.
      *
-     * @param duplicatedIndexes list of duplicated indexes; must not be null
+     * @param duplicatedIndexes list of duplicated indexes; must not be null and must contain at least two items
      * @return {@code DuplicatedIndexes}
      */
-    public static DuplicatedIndexes of(final Collection<Index> duplicatedIndexes) {
+    public static DuplicatedIndexes of(final List<IndexWithColumns> duplicatedIndexes) {
         return new DuplicatedIndexes(duplicatedIndexes);
     }
 
     /**
-     * Constructs an {@code DuplicatedIndexes} object from given table name and raw string queried from a database.
-     *
-     * @param tableName          table name; must not be blank
-     * @param duplicatedAsString duplicated indexes as a raw string; must not be blank
-     * @return {@code DuplicatedIndexes}
-     */
-    public static DuplicatedIndexes of(final String tableName, final String duplicatedAsString) {
-        Validators.tableNameNotBlank(tableName);
-        final List<Map.Entry<String, Long>> indexesWithNameAndSize = DuplicatedIndexesParser.parseAsIndexNameAndSize(
-            Validators.notBlank(duplicatedAsString, "duplicatedAsString"));
-        final List<Index> duplicatedIndexes = indexesWithNameAndSize.stream()
-            .map(e -> Index.of(tableName, e.getKey(), e.getValue()))
-            .toList();
-        return new DuplicatedIndexes(duplicatedIndexes);
-    }
-
-    /**
-     * Constructs an {@code DuplicatedIndexes} object from given indexes.
+     * Constructs a {@code DuplicatedIndexes} object from given indexes.
+     * The first index is the one that can be dropped.
      *
      * @param firstIndex   the first index; must not be null
      * @param secondIndex  the second index; must not be null
      * @param otherIndexes other indexes
      * @return {@code DuplicatedIndexes}
      */
-    public static DuplicatedIndexes of(final Index firstIndex,
-                                       final Index secondIndex,
-                                       final Index... otherIndexes) {
+    public static DuplicatedIndexes of(final IndexWithColumns firstIndex,
+                                       final IndexWithColumns secondIndex,
+                                       final IndexWithColumns... otherIndexes) {
         return new DuplicatedIndexes(DuplicatedIndexesParser.combine(firstIndex, secondIndex, otherIndexes));
     }
 }

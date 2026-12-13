@@ -14,9 +14,11 @@ import io.github.mfvanek.pg.core.checks.common.Diagnostic;
 import io.github.mfvanek.pg.core.fixtures.support.DatabaseAwareTestBase;
 import io.github.mfvanek.pg.core.fixtures.support.DatabasePopulator;
 import io.github.mfvanek.pg.health.checks.common.DatabaseCheckOnCluster;
+import io.github.mfvanek.pg.model.column.Column;
+import io.github.mfvanek.pg.model.column.PgColumnType;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.index.DuplicatedIndexes;
-import io.github.mfvanek.pg.model.index.Index;
+import io.github.mfvanek.pg.model.index.IndexWithColumns;
 import io.github.mfvanek.pg.model.predicates.SkipIndexesByNamePredicate;
 import io.github.mfvanek.pg.model.predicates.SkipTablesByNamePredicate;
 import org.jspecify.annotations.NonNull;
@@ -45,15 +47,19 @@ class IntersectedIndexesCheckOnClusterTest extends DatabaseAwareTestBase {
             assertThat(check)
                 .executing(ctx)
                 .hasSize(2)
-                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("totalSize", "indexes.indexSizeInBytes")
+                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("totalSize", "indexes.index.indexSizeInBytes")
                 .containsExactly(
                     DuplicatedIndexes.of(
-                        Index.of(ctx, "accounts", "i_accounts_account_number_not_deleted"),
-                        Index.of(ctx, "accounts", "i_accounts_number_balance_not_deleted")
+                        IndexWithColumns.ofVarchar(ctx, "accounts", "i_accounts_account_number_not_deleted", "account_number"),
+                        IndexWithColumns.of(ctx, "accounts", "i_accounts_number_balance_not_deleted",
+                            Column.ofVarchar(ctx, "accounts", "account_number"),
+                            Column.ofNotNull(ctx, "accounts", "account_balance", PgColumnType.NUMERIC))
                     ),
                     DuplicatedIndexes.of(
-                        Index.of(ctx, "clients", "i_clients_last_first"),
-                        Index.of(ctx, "clients", "i_clients_last_name")
+                        IndexWithColumns.ofVarchar(ctx, "clients", "i_clients_last_name", "last_name"),
+                        IndexWithColumns.of(ctx, "clients", "i_clients_last_first",
+                            Column.ofVarchar(ctx, "clients", "last_name"),
+                            Column.ofVarchar(ctx, "clients", "first_name"))
                     ))
                 .allMatch(d -> d.getTotalSize() >= 106_496L);
 
@@ -69,24 +75,25 @@ class IntersectedIndexesCheckOnClusterTest extends DatabaseAwareTestBase {
 
     @ParameterizedTest
     @ValueSource(strings = {PgContext.DEFAULT_SCHEMA_NAME, "custom"})
-    void shouldFindHashIndex(final String schemaName) {
-        executeTestOnDatabase(schemaName, dbp -> dbp.withNotDuplicatedIndexes().withData(), ctx -> {
+    void shouldTakeIntoAccountAccessMethodOpclassIncludeColumnsAndUniqueness(final String schemaName) {
+        executeTestOnDatabase(schemaName, dbp -> dbp.withIndexesOfDifferentKinds().withData(), ctx -> {
             assertThat(check)
                 .executing(ctx)
-                .hasSize(1)
-                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("totalSize", "indexes.indexSizeInBytes")
+                .hasSize(2)
+                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("totalSize", "indexes.index.indexSizeInBytes")
                 .containsExactly(
                     DuplicatedIndexes.of(
-                        Index.of(ctx, "clients", "i_clients_last_first"),
-                        Index.of(ctx, "clients", "i_clients_last_name_hash")))
-                .allMatch(d -> d.getTotalSize() >= 106_496L);
+                        IndexWithColumns.ofVarchar(ctx, "accounts", "i_accounts_account_number_include_balance", "account_number"),
+                        IndexWithColumns.ofVarchar(ctx, "accounts", "accounts_account_number_key", "account_number")),
+                    DuplicatedIndexes.of(
+                        IndexWithColumns.ofNullableText(ctx, "clients", "i_clients_lower_last_name", "lower(last_name::text)"),
+                        IndexWithColumns.of(ctx, "clients", "\"i_clients_lower_last_name,first_name\"",
+                            Column.ofNullableText(ctx, "clients", "lower(last_name::text)"),
+                            Column.ofVarchar(ctx, "clients", "first_name"))))
+                .allMatch(d -> d.getTotalSize() >= 16_384L);
 
             assertThat(check)
-                .executing(ctx, SkipIndexesByNamePredicate.ofNames(ctx, "i_clients_last_first"))
-                .isEmpty();
-
-            assertThat(check)
-                .executing(ctx, SkipIndexesByNamePredicate.ofNames(ctx, "i_clients_last_name_hash"))
+                .executing(ctx, SkipIndexesByNamePredicate.ofNames(ctx, "accounts_account_number_key", "\"i_clients_lower_last_name,first_name\""))
                 .isEmpty();
         });
     }
@@ -97,18 +104,19 @@ class IntersectedIndexesCheckOnClusterTest extends DatabaseAwareTestBase {
         executeTestOnDatabase(schemaName, DatabasePopulator::withSerialAndForeignKeysInPartitionedTable, ctx ->
             assertThat(check)
                 .executing(ctx)
-                .hasSize(3)
+                .hasSize(2)
                 .usingRecursiveFieldByFieldElementComparator()
                 .containsExactly(
                     DuplicatedIndexes.of(
-                        Index.of(ctx, "dict", "dict_pkey", 16_384L),
-                        Index.of(ctx, "dict", "idx_dict_ref_type_ref_value", 16_384L)),
+                        IndexWithColumns.ofBoolean(ctx, "t1", "idx_t1_deleted", "deleted"),
+                        IndexWithColumns.of(ctx, "t1", "idx_t1_deleted_entity_id",
+                            Column.ofBoolean(ctx, "t1", "deleted"),
+                            Column.ofVarchar(ctx, "t1", "entity_id"))),
                     DuplicatedIndexes.of(
-                        Index.of(ctx, "t1", "idx_t1_deleted_duplicate"),
-                        Index.of(ctx, "t1", "idx_t1_deleted_entity_id")),
-                    DuplicatedIndexes.of(
-                        Index.of(ctx, "t1", "idx_t1_deleted_entity_id"),
-                        Index.of(ctx, "t1", "idx_t1_deleted"))
+                        IndexWithColumns.ofBoolean(ctx, "t1", "idx_t1_deleted_duplicate", "deleted"),
+                        IndexWithColumns.of(ctx, "t1", "idx_t1_deleted_entity_id",
+                            Column.ofBoolean(ctx, "t1", "deleted"),
+                            Column.ofVarchar(ctx, "t1", "entity_id")))
                 ));
     }
 }

@@ -92,13 +92,13 @@ class StandardHealthLoggerTest extends StatisticsAwareTestBase {
                     .hasSameSizeAs(Diagnostic.values())
                     .containsExactlyInAnyOrder(
                         "invalid_indexes:1",
-                        "duplicated_indexes:2",
+                        "duplicated_indexes:1",
                         "foreign_keys_without_index:9",
                         "tables_without_primary_key:7",
                         "indexes_with_null_values:2",
                         "bloated_indexes:26",
                         "bloated_tables:4",
-                        "intersected_indexes:19",
+                        "intersected_indexes:18",
                         "unused_indexes:29",
                         "tables_with_missing_indexes:0",
                         "tables_without_description:32",
@@ -143,7 +143,8 @@ class StandardHealthLoggerTest extends StatisticsAwareTestBase {
                         "primary_keys_with_integer_type:3",
                         "columns_with_nullable_boolean:0",
                         "partitioned_tables_without_partitions:0",
-                        "unique_indexes_with_nullable_columns:3"
+                        "unique_indexes_with_nullable_columns:3",
+                        "unique_indexes_containing_another_unique_key:3"
                     );
             }
         );

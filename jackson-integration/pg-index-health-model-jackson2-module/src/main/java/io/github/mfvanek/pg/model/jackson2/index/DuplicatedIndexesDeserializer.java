@@ -16,7 +16,7 @@ import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.mfvanek.pg.model.index.DuplicatedIndexes;
-import io.github.mfvanek.pg.model.index.Index;
+import io.github.mfvanek.pg.model.index.IndexWithColumns;
 import io.github.mfvanek.pg.model.jackson2.common.ModelDeserializer;
 
 import java.io.IOException;
@@ -44,10 +44,10 @@ public class DuplicatedIndexesDeserializer extends ModelDeserializer<DuplicatedI
     public DuplicatedIndexes deserialize(final JsonParser p, final DeserializationContext ctxt) throws IOException {
         final ObjectCodec codec = p.getCodec();
         final JsonNode rootNode = codec.readTree(p);
-        final JavaType listType = ctxt.getTypeFactory().constructCollectionType(List.class, Index.class);
+        final JavaType listType = ctxt.getTypeFactory().constructCollectionType(List.class, IndexWithColumns.class);
         final JsonNode indexesNode = getNotNullNode(ctxt, rootNode, DuplicatedIndexes.INDEXES_FIELD);
         try (JsonParser duplicatedIndexesParser = indexesNode.traverse(codec)) {
-            final List<Index> duplicatedIndexes = codec.readValue(duplicatedIndexesParser, listType);
+            final List<IndexWithColumns> duplicatedIndexes = codec.readValue(duplicatedIndexesParser, listType);
             return DuplicatedIndexes.of(duplicatedIndexes);
         }
     }

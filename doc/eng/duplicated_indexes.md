@@ -22,6 +22,19 @@ Indexes on the same table are duplicates if they match in all of the following:
 * predicate of a partial index.
 
 For example, indexes on `(account_number)` and `(account_number desc)` are not duplicates.
+Invalid indexes are ignored: they are reported by the [invalid_indexes](invalid_indexes.md) check.
+
+## Check result
+
+The check returns one row per pair of duplicated indexes, along with their sizes and key columns.
+A group of three identical indexes gives three pairs.
+The first index of a pair is the one that can be dropped, and the second one is the index to keep.
+The index that is needed more is kept: a primary key first, then an index that backs a constraint,
+is referenced by a foreign key or is the replica identity of the table, then a unique index, then any other index.
+If both indexes are needed equally, they are taken in name order.
+
+Two unique indexes that differ in `nulls not distinct` or in deferrability are not reported:
+each of them gives a guarantee that the other one does not give.
 
 ## SQL query
 
@@ -100,4 +113,12 @@ create table if not exists demo.order_item_default
 
 ## How to fix
 
-Choose the index you want to keep and drop the duplicate.
+Drop the first index of each pair.
+In the script above, `idx_order_item_sku` duplicates the index of the unique constraint on `sku`, so it is reported first:
+
+```sql
+drop index concurrently if exists demo.idx_order_item_sku;
+```
+
+If the first index backs a constraint (for example, a unique constraint duplicating the primary key),
+drop the constraint instead with `alter table ... drop constraint`.
