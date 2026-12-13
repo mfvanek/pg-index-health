@@ -44,6 +44,7 @@ public final class DuplicatedIndexes implements DbObject, TableNameAware, Indexe
 
     private final List<IndexWithColumns> indexes;
     private final long totalSize;
+    private final String name;
 
     private DuplicatedIndexes(final List<IndexWithColumns> indexes) {
         final List<IndexWithColumns> defensiveCopy = List.copyOf(Objects.requireNonNull(indexes, INDEXES_FIELD + " cannot be null"));
@@ -52,6 +53,9 @@ public final class DuplicatedIndexes implements DbObject, TableNameAware, Indexe
         this.totalSize = defensiveCopy.stream()
             .mapToLong(IndexWithColumns::getIndexSizeInBytes)
             .sum();
+        this.name = defensiveCopy.stream()
+            .map(IndexWithColumns::getIndexName)
+            .collect(Collectors.joining(","));
     }
 
     /**
@@ -62,9 +66,7 @@ public final class DuplicatedIndexes implements DbObject, TableNameAware, Indexe
      */
     @Override
     public String getName() {
-        return indexes.stream()
-            .map(IndexWithColumns::getIndexName)
-            .collect(Collectors.joining(","));
+        return name;
     }
 
     /**

@@ -13,7 +13,6 @@ package io.github.mfvanek.pg.model.predicates;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.dbobject.DbObject;
 import io.github.mfvanek.pg.model.index.IndexNameAware;
-import io.github.mfvanek.pg.model.index.IndexWithColumns;
 import io.github.mfvanek.pg.model.index.IndexesAware;
 
 import java.util.Collection;
@@ -64,7 +63,7 @@ public final class SkipIndexesByNamePredicate implements Predicate<DbObject> {
             return !fullyQualifiedIndexNamesToSkip.contains(i.getIndexName().toLowerCase(Locale.ROOT));
         }
         if (dbObject instanceof final IndexesAware is) {
-            for (final IndexWithColumns index : is.getIndexes()) {
+            for (final IndexNameAware index : is.getIndexes()) {
                 if (fullyQualifiedIndexNamesToSkip.contains(index.getIndexName().toLowerCase(Locale.ROOT))) {
                     return false;
                 }

@@ -173,7 +173,7 @@ class DuplicatedIndexesTest {
     @Test
     void equalsHashCodeShouldAdhereContracts() {
         EqualsVerifier.forClass(DuplicatedIndexes.class)
-            .withIgnoredFields("totalSize")
+            .withIgnoredFields("totalSize", "name")
             .verify();
     }
 

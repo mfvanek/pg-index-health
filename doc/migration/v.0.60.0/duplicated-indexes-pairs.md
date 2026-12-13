@@ -21,8 +21,10 @@ API changes:
 | `DuplicatedIndexes.of(String, String)`                     | none: the packed string format is no longer returned by the SQL queries           |
 | `DuplicatedIndexesParser.parseAsIndexNameAndSize(String)`  | none: the packed string format is no longer returned by the SQL queries           |
 
-`IndexesAware.getIndexes()` (and so `DuplicatedIndexes.getIndexes()`) now returns `List<IndexWithColumns>` instead of `List<Index>`.
+`DuplicatedIndexes.getIndexes()` now returns `List<IndexWithColumns>` instead of `List<Index>`.
 Use `IndexWithColumns.toIndex()` if you need an `Index`.
+`IndexesAware.getIndexes()` now returns `List<? extends IndexNameAware>`, so implementations may return any index type
+(both `Index` and `IndexWithColumns` are `IndexNameAware`).
 
 New method: `IndexWithColumnsExtractor.withPrefix(String)` reads `<prefix>_index_name`, `<prefix>_index_size` and `<prefix>_index_columns`.
 
