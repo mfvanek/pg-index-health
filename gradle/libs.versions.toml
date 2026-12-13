@@ -13,9 +13,9 @@ freefair = "9.8.3"
 [libraries]
 jspecify = "org.jspecify:jspecify:1.0.1"
 postgresql = "org.postgresql:postgresql:42.7.15"
-jackson2-bom = "com.fasterxml.jackson:jackson-bom:2.21.8" # to be compatible with Spring Boot 4.0.X
-jackson3-bom = "tools.jackson:jackson-bom:3.1.8" # to be compatible with Spring Boot 4.0.X
-classgraph = "io.github.classgraph:classgraph:5.0.2"
+jackson2-bom = "com.fasterxml.jackson:jackson-bom:2.21.9" # to be compatible with Spring Boot 4.0.X
+jackson3-bom = "tools.jackson:jackson-bom:3.1.9" # to be compatible with Spring Boot 4.0.X
+classgraph = "io.github.classgraph:classgraph:5.0.3"
 slf4j-simple = { group = "org.slf4j", name = "slf4j-simple", version.ref = "slf4j" }
 slf4j-jul = { group = "org.slf4j", name = "jul-to-slf4j", version.ref = "slf4j" }
 apache-commons-dbcp2 = "org.apache.commons:commons-dbcp2:2.14.0"
@@ -36,10 +36,10 @@ detekt-libraries = { group = "dev.detekt", name = "detekt-rules-libraries", vers
 testcontainers-bom = { group = "org.testcontainers", name = "testcontainers-bom", version.ref = "testcontainers" }
 forbiddenapis = { group = "de.thetaphi", name = "forbiddenapis", version.ref = "forbiddenapis" }
 detekt = { group = "dev.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
-liquibase-core = "org.liquibase:liquibase-core:5.0.4"
+liquibase-core = "org.liquibase:liquibase-core:5.0.5"
 liquibase-sessionlock = "com.github.blagerweij:liquibase-sessionlock:1.6.9"
 junit-bom = { group = "org.junit", name = "junit-bom", version.ref = "junit" }
-arch-unit = "com.tngtech.archunit:archunit-junit5:1.5.1"
+arch-unit = "com.tngtech.archunit:archunit-junit6:1.5.1"
 
 [plugins]
 spring-boot-v4-gradle-plugin = { id = "org.springframework.boot", version.ref = "spring-boot-v4" }
