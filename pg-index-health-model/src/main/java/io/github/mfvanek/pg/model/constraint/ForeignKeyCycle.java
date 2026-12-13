@@ -140,7 +140,7 @@ public final class ForeignKeyCycle implements DbObject, TableNameAware, Constrai
      */
     @Override
     public int hashCode() {
-        return Objects.hash(foreignKeys);
+        return Objects.hashCode(foreignKeys);
     }
 
     /**

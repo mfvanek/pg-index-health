@@ -42,11 +42,15 @@ attribute values are verified by `usingRecursiveFieldByFieldElementComparator()`
 
 ## Capability interfaces naming (AWARE_CLASSES_SHOULD_BE_INTERFACES)
 
-Any type whose simple name ends with `Aware` must be an interface. Never create a concrete or abstract class with an `Aware` suffix.
+Any type whose simple name ends with `Aware` must be an interface. Never create a concrete class with an `Aware` suffix.
+
+The only exception is an abstract base class whose name starts with `Abstract` (e.g. `AbstractIndexAware`, `AbstractTableAware`):
+the ArchUnit rule skips names starting with `Abstract`.
 
 ## Predicate placement (PREDICATE_IMPLEMENTATIONS_SHOULD_RESIDE_IN_PREDICATES_PACKAGE)
 
-All classes that implement `Predicate<DbObject>` — directly or through inheritance — must reside in the `predicates` sub-package. Do not add filtering logic to domain or utility packages.
+All classes that implement `java.util.function.Predicate` (in practice `Predicate<DbObject>`) — directly or through inheritance, including abstract bases
+such as `AbstractSkipTablesPredicate` — must reside in the `predicates` package (or its sub-packages). Do not add filtering logic to domain or utility packages.
 
 ## Columns are ordered (COLUMNS_PARAMETERS_MUST_BE_LISTS)
 

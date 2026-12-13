@@ -114,7 +114,7 @@ class TableWithBloatTest {
         //noinspection AssertBetweenInconvertibleTypes
         assertThat(anotherType)
             .isNotEqualTo(first)
-            .doesNotHaveSameHashCodeAs(first);
+            .hasSameHashCodeAs(first);
     }
 
     @Test

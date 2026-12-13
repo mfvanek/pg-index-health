@@ -150,7 +150,7 @@ public final class ColumnWithSerialType implements DbObject, ColumnNameAware, Se
      */
     @Override
     public int hashCode() {
-        return Objects.hash(column);
+        return Objects.hashCode(column);
     }
 
     /**

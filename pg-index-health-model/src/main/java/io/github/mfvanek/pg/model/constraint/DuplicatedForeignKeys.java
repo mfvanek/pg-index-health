@@ -109,7 +109,7 @@ public final class DuplicatedForeignKeys implements DbObject, TableNameAware, Co
      */
     @Override
     public int hashCode() {
-        return Objects.hash(foreignKeys);
+        return Objects.hashCode(foreignKeys);
     }
 
     /**

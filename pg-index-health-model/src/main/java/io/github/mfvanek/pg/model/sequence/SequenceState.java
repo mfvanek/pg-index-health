@@ -119,7 +119,7 @@ public final class SequenceState implements DbObject, SequenceNameAware, Compara
      */
     @Override
     public int hashCode() {
-        return Objects.hash(sequenceName);
+        return Objects.hashCode(sequenceName);
     }
 
     /**

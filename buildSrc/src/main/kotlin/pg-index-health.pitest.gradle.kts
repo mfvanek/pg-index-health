@@ -16,7 +16,7 @@ plugins {
 }
 
 dependencies {
-    pitest("it.mulders.stryker:pit-dashboard-reporter:0.3.22")
+    pitest("it.mulders.stryker:pit-dashboard-reporter:0.3.23")
 }
 
 pitest {

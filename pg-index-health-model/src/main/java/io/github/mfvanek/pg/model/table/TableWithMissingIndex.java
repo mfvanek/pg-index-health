@@ -102,7 +102,7 @@ public final class TableWithMissingIndex extends AbstractTableAware implements C
      */
     @Override
     public int hashCode() {
-        return Objects.hash(table);
+        return Objects.hashCode(table);
     }
 
     /**
