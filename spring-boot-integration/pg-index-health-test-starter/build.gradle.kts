@@ -26,7 +26,6 @@ dependencies {
     annotationProcessor(libs.spring.boot.v4.configuration.processor)
 
     testImplementation(libs.spring.boot.v4.starter.test)
-    testImplementation(libs.apache.commons.lang3)
     testImplementation(libs.postgresql)
     testImplementation(libs.arch.unit)
 }

@@ -12,15 +12,13 @@ package io.github.mfvanek.pg.spring;
 
 import io.github.mfvanek.pg.core.checks.common.Diagnostic;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.context.FilteredClassLoader;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DatabaseStructureHealthAutoConfigurationFilteringTest extends AutoConfigurationTestBase {
 
-    private static final int ADDITIONAL_BEANS = 2; // pgConnection + statisticsMaintenanceOnHost
+    private static final int ADDITIONAL_BEANS = 1; // pgConnection
 
     @Test
     void beansCompleteness() {
@@ -29,26 +27,7 @@ class DatabaseStructureHealthAutoConfigurationFilteringTest extends AutoConfigur
             .hasSize(Diagnostic.values().length + ADDITIONAL_BEANS);
 
         assertThat(getCheckTypes())
-            .hasSize(Diagnostic.values().length + 1); // + statisticsMaintenanceOnHost
-    }
-
-    @ParameterizedTest
-    @MethodSource("getCheckTypes")
-    void withoutClass(final Class<?> type) {
-        assertWithTestConfig()
-            .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432")
-            .withInitializer(AutoConfigurationTestBase::initialize)
-            .withClassLoader(new FilteredClassLoader(type))
-            .run(context -> assertThat(context)
-                .hasBean("pgConnection")
-                .doesNotHaveBean(getBeanName(type))
-                .satisfies(c -> assertThat(c.getBeanDefinitionNames())
-                    .isNotEmpty()
-                    .filteredOn(beanNamesFilter)
-                    .hasSize(EXPECTED_BEANS.size() - 1)
-                    .allSatisfy(beanName ->
-                        assertThatBeanIsNotNullBean(context, beanName)))
-            );
+            .hasSize(Diagnostic.values().length);
     }
 
     @Test

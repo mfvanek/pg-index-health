@@ -105,8 +105,8 @@ The SQL file is located by the lowercased enum name; named parameters in it are 
 5. **Cluster-level check** — create a class named `*CheckOnCluster` extending `AbstractCheckOnCluster<T>` in `pg-index-health/src/main/java/io/github/mfvanek/pg/health/checks/cluster/`.
    Its constructor takes a `HighAvailabilityPgConnection` and calls `super(haPgConnection, XCheckOnHost::new)`.
 6. **Register** — add a new entry to the `Diagnostic` enum in `pg-index-health-core/src/main/java/io/github/mfvanek/pg/core/checks/common/Diagnostic.java`
-   (with the right `StandardCheckInfo` factory, see Architecture), then add a `@Bean` method (with `@ConditionalOnMissingBean`) in
-   `DatabaseStructureChecksAutoConfiguration` of the Spring Boot starter. Also register the new check in `StandardChecksOnHost`
+   (with the right `StandardCheckInfo` factory, see Architecture), then add the check class to `CHECK_TYPES` in
+   `DatabaseStructureChecksAutoConfiguration.StandardChecksRegistrar` of the Spring Boot starter (one line, same order as in `StandardChecksOnHost`). Also register the new check in `StandardChecksOnHost`
    (`pg-index-health-core/src/main/java/io/github/mfvanek/pg/core/checks/host/StandardChecksOnHost.java`) and `StandardChecksOnCluster`
    (`pg-index-health/src/main/java/io/github/mfvanek/pg/health/checks/cluster/StandardChecksOnCluster.java`),
    and add the expected `check_name:count` line to `StandardHealthLoggerTest` in `pg-index-health-logger`.
@@ -168,9 +168,10 @@ Suppress the pattern for tests instead (e.g. the `<Class name="~.*Test"/>` match
 
 - **Both Jackson modules** — adding a serializer/deserializer to `jackson2` but forgetting `jackson3` (or vice versa), or forgetting to register it
   in `PgIndexHealthModelModule`, compiles fine but breaks users of that Jackson version (both target Spring Boot 4).
-- **`@ConditionalOnMissingBean` required** — every `@Bean` in the Spring Boot auto-configuration must carry this annotation; omitting it silently overrides user-provided beans.
+- **`@ConditionalOnMissingBean` required** — every `@Bean` method in the Spring Boot auto-configuration must carry this annotation; omitting it silently overrides user-provided beans.
+  Check beans are the deliberate exception: they are registered by `StandardChecksRegistrar` (a `BeanRegistrar`) from `CHECK_TYPES` without this condition.
 - **Partitioned table tests** — if a check is relevant to partitioned tables, test it explicitly; JaCoCo enforces 100% branch coverage so a missing path fails the build.
-- **Diagnostic enum + starter** — forgetting either the `Diagnostic` entry or the Spring Boot `@Bean` leaves the check invisible to the auto-configured integration
+- **Diagnostic enum + starter** — forgetting either the `Diagnostic` entry or the starter's `CHECK_TYPES` line leaves the check invisible to the auto-configured integration
   (`DatabaseStructureHealthAutoConfigurationFilteringTest` compares the bean count with `Diagnostic.values()`).
 - **New packages** — a new package in a production module must be exported in that module's `module-info.java` (and get a `package-info.java` with `@NullMarked`).
 

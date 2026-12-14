@@ -13,8 +13,6 @@ package io.github.mfvanek.pg.spring;
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.core.checks.common.DatabaseCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.StandardChecksOnHost;
-import io.github.mfvanek.pg.core.statistics.StatisticsMaintenanceOnHost;
-import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.NonNull;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -39,7 +37,7 @@ abstract class AutoConfigurationTestBase {
                 .map(s -> s.substring(0, 1).toLowerCase(Locale.ROOT) + s.substring(1)))
         .toList();
 
-    protected static final Class<?>[] EXPECTED_TYPES = {PgConnection.class, DatabaseCheckOnHost.class, StatisticsMaintenanceOnHost.class};
+    protected static final Class<?>[] EXPECTED_TYPES = {PgConnection.class, DatabaseCheckOnHost.class};
     protected static final DataSource DATA_SOURCE_MOCK = mock(DataSource.class);
 
     private static final String CUSTOM_DATASOURCE_BEAN_NAME = "customDataSource";
@@ -66,11 +64,6 @@ abstract class AutoConfigurationTestBase {
         context.registerBean(CUSTOM_DATASOURCE_BEAN_NAME, DataSource.class, () -> DATA_SOURCE_MOCK);
     }
 
-    @NonNull
-    protected static String getBeanName(@NonNull final Class<?> type) {
-        return StringUtils.uncapitalize(type.getSimpleName());
-    }
-
     protected void assertThatBeansAreNotNullBean(@NonNull final ConfigurableApplicationContext context) {
         EXPECTED_BEANS.forEach(beanName ->
             assertThatBeanIsNotNullBean(context, beanName));
@@ -83,9 +76,8 @@ abstract class AutoConfigurationTestBase {
 
     protected static List<Class<?>> getCheckTypes() {
         final PgConnection pgConnectionMock = mock(PgConnection.class);
-        return Stream.concat(
-                new StandardChecksOnHost().apply(pgConnectionMock).stream().map(Object::getClass),
-                Stream.of(StatisticsMaintenanceOnHost.class))
+        return new StandardChecksOnHost().apply(pgConnectionMock).stream()
+            .<Class<?>>map(Object::getClass)
             .toList();
     }
 }
