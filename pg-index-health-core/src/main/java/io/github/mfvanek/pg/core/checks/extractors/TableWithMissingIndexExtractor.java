@@ -10,11 +10,9 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.table.TableWithMissingIndex;
-
-import java.sql.ResultSet;
-import java.sql.SQLException;
 
 /**
  * A mapper from raw data to {@link TableWithMissingIndex} model.
@@ -22,7 +20,7 @@ import java.sql.SQLException;
  * @author Ivan Vakhrushev
  * @since 0.30.0
  */
-public final class TableWithMissingIndexExtractor implements ResultSetExtractor<TableWithMissingIndex> {
+public final class TableWithMissingIndexExtractor implements DbRowExtractor<TableWithMissingIndex> {
 
     private TableWithMissingIndexExtractor() {
     }
@@ -31,11 +29,11 @@ public final class TableWithMissingIndexExtractor implements ResultSetExtractor<
      * {@inheritDoc}
      */
     @Override
-    public TableWithMissingIndex extractData(final ResultSet resultSet) throws SQLException {
-        final String tableName = resultSet.getString(TableExtractor.TABLE_NAME);
-        final long tableSize = resultSet.getLong(TableExtractor.TABLE_SIZE);
-        final long seqScans = resultSet.getLong("seq_scan");
-        final long indexScans = resultSet.getLong("idx_scan");
+    public TableWithMissingIndex extractData(final DbRow row) {
+        final String tableName = row.getString(TableExtractor.TABLE_NAME);
+        final long tableSize = row.getLong(TableExtractor.TABLE_SIZE);
+        final long seqScans = row.getLong("seq_scan");
+        final long indexScans = row.getLong("idx_scan");
         return TableWithMissingIndex.of(tableName, tableSize, seqScans, indexScans);
     }
 
@@ -44,7 +42,7 @@ public final class TableWithMissingIndexExtractor implements ResultSetExtractor<
      *
      * @return {@code TableWithMissingIndexExtractor} instance
      */
-    public static ResultSetExtractor<TableWithMissingIndex> of() {
+    public static DbRowExtractor<TableWithMissingIndex> of() {
         return new TableWithMissingIndexExtractor();
     }
 }

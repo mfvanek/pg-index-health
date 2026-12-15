@@ -62,7 +62,7 @@ public class StatisticsMaintenanceOnHostImpl implements StatisticsMaintenanceOnH
      */
     @Override
     public boolean resetStatistics() {
-        final List<Boolean> result = queryExecutor.executeQuery(pgConnection, "select pg_stat_reset()", rs -> Boolean.TRUE);
+        final List<Boolean> result = queryExecutor.executeQuery(pgConnection, "select pg_stat_reset()", row -> Boolean.TRUE);
         return !result.isEmpty() && result.get(0);
     }
 
@@ -72,8 +72,8 @@ public class StatisticsMaintenanceOnHostImpl implements StatisticsMaintenanceOnH
     @Override
     public Optional<OffsetDateTime> getLastStatsResetTimestamp() {
         final String query = "select stats_reset from pg_stat_database where datname = current_database()";
-        final List<OffsetDateTime> statsResetTimes = queryExecutor.executeQuery(pgConnection, query,
-            rs -> rs.getObject(1, OffsetDateTime.class));
-        return Optional.ofNullable(statsResetTimes.isEmpty() ? null : statsResetTimes.get(0));
+        final List<Optional<OffsetDateTime>> statsResetTimes = queryExecutor.executeQuery(pgConnection, query,
+            row -> Optional.ofNullable(row.getObject("stats_reset", OffsetDateTime.class)));
+        return statsResetTimes.isEmpty() ? Optional.empty() : statsResetTimes.get(0);
     }
 }

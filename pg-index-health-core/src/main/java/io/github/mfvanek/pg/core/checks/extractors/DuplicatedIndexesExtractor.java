@@ -10,12 +10,10 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.index.DuplicatedIndexes;
 import io.github.mfvanek.pg.model.index.IndexWithColumns;
-
-import java.sql.ResultSet;
-import java.sql.SQLException;
 
 /**
  * A mapper from raw data to {@link DuplicatedIndexes} model.
@@ -27,10 +25,10 @@ import java.sql.SQLException;
  * @author Ivan Vakhrushev
  * @since 0.30.0
  */
-public final class DuplicatedIndexesExtractor implements ResultSetExtractor<DuplicatedIndexes> {
+public final class DuplicatedIndexesExtractor implements DbRowExtractor<DuplicatedIndexes> {
 
-    private final ResultSetExtractor<IndexWithColumns> defaultExtractor;
-    private final ResultSetExtractor<IndexWithColumns> prefixedExtractor;
+    private final DbRowExtractor<IndexWithColumns> defaultExtractor;
+    private final DbRowExtractor<IndexWithColumns> prefixedExtractor;
 
     private DuplicatedIndexesExtractor(final String prefix) {
         this.prefixedExtractor = IndexWithColumnsExtractor.withPrefix(prefix);
@@ -41,9 +39,9 @@ public final class DuplicatedIndexesExtractor implements ResultSetExtractor<Dupl
      * {@inheritDoc}
      */
     @Override
-    public DuplicatedIndexes extractData(final ResultSet resultSet) throws SQLException {
-        final IndexWithColumns first = defaultExtractor.extractData(resultSet);
-        final IndexWithColumns second = prefixedExtractor.extractData(resultSet);
+    public DuplicatedIndexes extractData(final DbRow row) {
+        final IndexWithColumns first = defaultExtractor.extractData(row);
+        final IndexWithColumns second = prefixedExtractor.extractData(row);
         return DuplicatedIndexes.of(first, second);
     }
 
@@ -53,7 +51,7 @@ public final class DuplicatedIndexesExtractor implements ResultSetExtractor<Dupl
      * @param prefix the prefix of the fields of the second index; must not be blank
      * @return a {@code DuplicatedIndexesExtractor} configured with the given prefix
      */
-    public static ResultSetExtractor<DuplicatedIndexes> of(final String prefix) {
+    public static DbRowExtractor<DuplicatedIndexes> of(final String prefix) {
         return new DuplicatedIndexesExtractor(prefix);
     }
 }

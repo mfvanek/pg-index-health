@@ -44,7 +44,7 @@ public class AllDateTimeColumnsShouldEndWithAtCheckOnHost extends AbstractCheckO
 - Come up with a unique name for the new check.
 - Write the appropriate JDBC-compatible SQL query.
   In the example above, we use the `NamedParametersParser.parse()` method to replace the named parameter `:schema_name_param` with a `?` placeholder.
-- Pass a `ResultSetExtractor` as the fourth constructor argument to convert query results to domain objects.
+- Pass a `DbRowExtractor` as the fourth constructor argument to convert query results to domain objects.
   You can use one of the [standard extractors](../pg-index-health-core/src/main/java/io/github/mfvanek/pg/core/checks/extractors).
 
 More examples you can find in the [pg-index-health-demo](https://github.com/mfvanek/pg-index-health-demo) project.
@@ -56,6 +56,7 @@ to perform parameterized queries:
 
 ```java
 import io.github.mfvanek.pg.connection.PgConnection;
+import io.github.mfvanek.pg.connection.jdbc.JdbcDbRow;
 import io.github.mfvanek.pg.core.checks.common.StandardCheckInfo;
 import io.github.mfvanek.pg.core.checks.extractors.TableWithColumnsExtractor;
 import io.github.mfvanek.pg.core.checks.host.AbstractCheckOnHost;
@@ -99,10 +100,13 @@ public class AllPrimaryKeysMustBeNamedAsIdCheckOnHost extends AbstractCheckOnHos
     protected List<TableWithColumns> doCheck(final PgContext ctx) {
         return jdbcClient.sql(checkInfo.getSqlQuery())
             .param("schema_name_param", ctx.getSchemaName())
-            .query(rowMapper::mapRow)
+            .query((rs, rowNum) -> rowMapper.extractData(JdbcDbRow.of(rs)))
             .list();
     }
 }
 ```
 
 This will allow you to avoid using the `NamedParametersParser.parse()` method.
+
+Standard extractors read rows through the driver-agnostic `DbRow` interface:
+use `JdbcDbRow.of(resultSet)` to adapt the JDBC `ResultSet` provided by `JdbcClient`.

@@ -11,6 +11,7 @@
 package io.github.mfvanek.pg.spring.postgres.checks.custom;
 
 import io.github.mfvanek.pg.connection.PgConnection;
+import io.github.mfvanek.pg.connection.jdbc.JdbcDbRow;
 import io.github.mfvanek.pg.core.checks.common.StandardCheckInfo;
 import io.github.mfvanek.pg.core.checks.extractors.TableWithColumnsExtractor;
 import io.github.mfvanek.pg.core.checks.host.AbstractCheckOnHost;
@@ -54,7 +55,7 @@ public class AllPrimaryKeysMustBeNamedAsIdCheckOnHost extends AbstractCheckOnHos
     protected List<TableWithColumns> doCheck(final PgContext ctx) {
         return jdbcClient.sql(checkInfo.getSqlQuery())
             .param("schema_name_param", ctx.getSchemaName())
-            .query(rowMapper::mapRow)
+            .query((rs, rowNum) -> rowMapper.extractData(JdbcDbRow.of(rs)))
             .list();
     }
 }

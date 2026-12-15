@@ -10,11 +10,9 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.index.Index;
-
-import java.sql.ResultSet;
-import java.sql.SQLException;
 
 /**
  * A mapper from raw data to {@link Index} model.
@@ -22,15 +20,15 @@ import java.sql.SQLException;
  * @author Ivan Vakhrushev
  * @since 0.30.0
  */
-public final class IndexExtractor implements ResultSetExtractor<Index> {
+public final class IndexExtractor implements DbRowExtractor<Index> {
 
     /**
-     * Represents the column name "index_name" in a ResultSet.
+     * Represents the column name "index_name" in a query result.
      * Used to extract the "index_name" field from query results when mapping to the {@code IndexWithColumns} model.
      */
     public static final String INDEX_NAME = "index_name";
     /**
-     * Represents the column name "index_size" in a ResultSet.
+     * Represents the column name "index_size" in a query result.
      * Used to extract the "index_size" field from query results when mapping to the {@code IndexWithColumns} model.
      */
     public static final String INDEX_SIZE = "index_size";
@@ -42,10 +40,10 @@ public final class IndexExtractor implements ResultSetExtractor<Index> {
      * {@inheritDoc}
      */
     @Override
-    public Index extractData(final ResultSet resultSet) throws SQLException {
-        final String tableName = resultSet.getString(TableExtractor.TABLE_NAME);
-        final String indexName = resultSet.getString(INDEX_NAME);
-        final long indexSize = resultSet.getLong(INDEX_SIZE);
+    public Index extractData(final DbRow row) {
+        final String tableName = row.getString(TableExtractor.TABLE_NAME);
+        final String indexName = row.getString(INDEX_NAME);
+        final long indexSize = row.getLong(INDEX_SIZE);
         return Index.of(tableName, indexName, indexSize);
     }
 
@@ -54,7 +52,7 @@ public final class IndexExtractor implements ResultSetExtractor<Index> {
      *
      * @return {@code IndexExtractor} instance
      */
-    public static ResultSetExtractor<Index> of() {
+    public static DbRowExtractor<Index> of() {
         return new IndexExtractor();
     }
 }

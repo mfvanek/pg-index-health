@@ -10,11 +10,9 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.function.StoredFunction;
-
-import java.sql.ResultSet;
-import java.sql.SQLException;
 
 /**
  * A mapper from raw data to {@link StoredFunction} model.
@@ -22,7 +20,7 @@ import java.sql.SQLException;
  * @author Ivan Vakhrushev
  * @since 0.30.0
  */
-public final class StoredFunctionExtractor implements ResultSetExtractor<StoredFunction> {
+public final class StoredFunctionExtractor implements DbRowExtractor<StoredFunction> {
 
     private StoredFunctionExtractor() {
     }
@@ -31,9 +29,9 @@ public final class StoredFunctionExtractor implements ResultSetExtractor<StoredF
      * {@inheritDoc}
      */
     @Override
-    public StoredFunction extractData(final ResultSet resultSet) throws SQLException {
-        final String functionName = resultSet.getString("function_name");
-        final String functionSignature = resultSet.getString("function_signature");
+    public StoredFunction extractData(final DbRow row) {
+        final String functionName = row.getString("function_name");
+        final String functionSignature = row.getString("function_signature");
         return StoredFunction.of(functionName, functionSignature);
     }
 
@@ -42,7 +40,7 @@ public final class StoredFunctionExtractor implements ResultSetExtractor<StoredF
      *
      * @return a {@code StoredFunctionExtractor} instance
      */
-    public static ResultSetExtractor<StoredFunction> of() {
+    public static DbRowExtractor<StoredFunction> of() {
         return new StoredFunctionExtractor();
     }
 }

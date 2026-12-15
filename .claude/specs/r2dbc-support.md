@@ -1,6 +1,6 @@
 # Спецификация: независимость проверок от драйвера и поддержка R2DBC
 
-Статус: спецификация согласована (2026-12-15), реализация не начата. Следующий шаг — PR 1.
+Статус: спецификация согласована (2026-12-15). PR 1 в работе (ветка feature/db-row-extractor).
 Журнал прогресса — в конце документа (раздел 11); обновлять после каждого PR.
 
 ## 1. Цель
@@ -18,7 +18,7 @@
 | № | Решение |
 |---|---|
 | D1 | API проверок остаётся **синхронным** (`List<T>`). R2DBC — транспорт; блокировка (`block`) спрятана внутри адаптера. |
-| D2 | `ResultSetExtractor` удаляется **без deprecated-периода** (жёсткая замена). Вместо него `DbRowExtractor<T>` и `DbRow`. Метод `mapRow` (совместимость со Spring `RowMapper`) не переносится. |
+| D2 | `ResultSetExtractor` удаляется **без deprecated-периода** (жёсткая замена). Вместо него `DbRowExtractor<T>` и `DbRow`. Метод `mapRow` удаляется; совместимость со Spring `JdbcClient`/`JdbcTemplate` сохраняется через публичный адаптер `JdbcDbRow.of(ResultSet)`: `(rs, rowNum) -> extractor.extractData(JdbcDbRow.of(rs))`. |
 | D3 | Выполнение запроса уходит внутрь `PgConnection`. `PgConnection.getDataSource()` удаляется из общего интерфейса. |
 | D4 | SQL хранится с **именованными параметрами** (`:schema_name_param`). Маркеры (`?` для JDBC, `$n` для R2DBC) подставляет адаптер драйвера. Параметры связываются **по имени**, а не по позиции. |
 | D5 | Модуль соединения делится на API (`pg-index-health-connection`) и реализации (`pg-index-health-jdbc-connection`, `pg-index-health-r2dbc-connection`). |
@@ -264,8 +264,8 @@ R2DBC — `R2dbcException#getSqlState()`.
   переименования `PgConnectionImpl` → `JdbcPgConnection`, `PgConnectionFactoryImpl` → `JdbcPgConnectionFactory` и смену их пакетов;
   новый артефакт `pg-index-health-connection`; новую сигнатуру `PgSqlException`; `ofStatic` принимает SQL с именованными параметрами;
   перенос `DatabaseStructureChecksAutoConfiguration` в `pg-index-health-test-autoconfigure`.
-- `doc/custom_checks.md`: пример без `NamedParametersParser.parse()`; раздел про `JdbcClient` + `rowMapper::mapRow` заменить
-  на пример `doCheck` через `pgConnection.executeQuery(...)` (или удалить — именованные параметры теперь поддерживаются из коробки).
+- `doc/custom_checks.md`: пример без `NamedParametersParser.parse()`; раздел про `JdbcClient` **сохраняется** (требование: проверки должны работать с `JdbcClient`) и использует `JdbcDbRow.of(rs)`;
+  дополнительно показать вариант `doCheck` через `pgConnection.executeQuery(...)` (именованные параметры теперь поддерживаются из коробки).
 - Новые публичные классы — Javadoc с `@since <текущая версия>` (правило `.claude/rules/javadoc.md`).
 - Этап 2: README (раздел про R2DBC и реактивный стартер), документ для R2DBC-стартера с рецептом `boundedElastic`,
   `pg-index-health-bom` — новые артефакты.
@@ -281,13 +281,13 @@ R2DBC — `R2dbcException#getSqlState()`.
 Объём:
 - Добавить `DbRow`, `DbRowExtractor` в пакет `io.github.mfvanek.pg.connection.query` текущего модуля `pg-index-health-jdbc-connection`
   (пакет финальный; в PR 3 переезжает вместе с API-модулем без смены пакета), экспортировать в `module-info`, `package-info` с `@NullMarked`.
-- Временный JDBC-адаптер `JdbcDbRow` — package-private в `core.utils` рядом с `QueryExecutors` (в PR 2 переедет к `PgConnectionImpl`).
+- Публичный JDBC-адаптер `JdbcDbRow` (`of(ResultSet)`) сразу в итоговом пакете `io.github.mfvanek.pg.connection.jdbc` jdbc-модуля; нужен и `QueryExecutors`, и пользователям `JdbcClient`.
 - Перевести 19 экстракторов, `AbstractCheckOnHost`, `ColumnsWithInconsistentTypesCheckOnHost`, `StatisticsMaintenanceOnHostImpl`
   (запрос со `stats_reset` — по имени колонки), `QueryExecutors`, `StatisticsQueryExecutor`, `QueryExecutor` на `DbRowExtractor`.
 - Удалить `ResultSetExtractor` (вместе с `mapRow`).
 - Тесты экстракторов: мокать `DbRow` вместо `ResultSet` (проще, без `SQLException`).
 - ArchUnit-правило экстракторов → `DbRowExtractor`; обновить `.claude/rules/pg-index-health-core.md`, `CLAUDE.md`.
-- Миграционный документ (раздел про экстракторы), `doc/custom_checks.md` (раздел про `mapRow`).
+- Миграционный документ (раздел про экстракторы), `doc/custom_checks.md` (`JdbcClient`: `rowMapper::mapRow` → `JdbcDbRow.of(rs)`), демо `postgres-demo-app` (`AllPrimaryKeysMustBeNamedAsIdCheckOnHost`).
 
 Вне объёма: изменение сигнатуры `PgConnection`, разбор параметров.
 
@@ -295,7 +295,7 @@ R2DBC — `R2dbcException#getSqlState()`.
 
 Объём:
 - `SqlQuery`, `BindMarkers` в `connection.query`; логика и тесты `NamedParametersParser` переезжают туда.
-- `PgConnection#executeQuery(SqlQuery, Map, DbRowExtractor)`; реализация в `PgConnectionImpl`; `JdbcDbRow` переезжает в jdbc-модуль.
+- `PgConnection#executeQuery(SqlQuery, Map, DbRowExtractor)`; реализация в `PgConnectionImpl` (использует `JdbcDbRow`).
 - Удалить `PgConnection#getDataSource()` из интерфейса; `PgConnectionImpl#getDataSource()` остаётся у класса (нужен тестам и стартеру).
 - `PgSqlException(String, String, Throwable)` + `getSqlState()`; удалить конструктор от `SQLException`.
 - `PrimaryHostDeterminerImpl`, `StatisticsMaintenanceOnHostImpl` через `pgConnection.executeQuery`.
@@ -379,7 +379,7 @@ R2DBC — `R2dbcException#getSqlState()`.
 
 | PR | Статус | Ветка / коммит | Заметки |
 |---|---|---|---|
-| PR 1 | не начат | | |
+| PR 1 | реализован, полный build зелёный, ждёт коммита | feature/db-row-extractor | `JdbcDbRow` сразу публичный в `connection.jdbc` (jdbc-модуль), а не временный в `core.utils`: нужен для `JdbcClient` (`(rs, n) -> extractor.extractData(JdbcDbRow.of(rs))`); `getNullableString` не добавлен — не понадобился |
 | PR 2 | не начат | | |
 | PR 3 | не начат | | |
 | PR 4 | не начат | | |

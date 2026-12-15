@@ -12,7 +12,9 @@ package io.github.mfvanek.pg.core.utils;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.exception.PgSqlException;
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.jdbc.JdbcDbRow;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.context.PgContext;
 
 import java.sql.Connection;
@@ -40,29 +42,27 @@ public final class QueryExecutors {
     }
 
     /**
-     * Executes a given SQL query and extracts results using the provided {@link ResultSetExtractor}.
+     * Executes a given SQL query and extracts results using the provided {@link DbRowExtractor}.
      *
      * @param pgConnection the PostgreSQL connection; must not be null
      * @param sqlQuery     the SQL query to execute; must not be null
-     * @param rse          the result set extractor to process the {@link ResultSet}; must not be null
+     * @param rse          the extractor used to map each row of the query result; must not be null
      * @param <T>          the type of the result
-     * @return a list of results extracted by the {@link ResultSetExtractor}
+     * @return a list of results extracted by the {@link DbRowExtractor}
      * @throws NullPointerException if any of the parameters are null
      * @throws PgSqlException       if a database access error occurs
      */
     public static <T> List<T> executeQuery(final PgConnection pgConnection,
                                            final String sqlQuery,
-                                           final ResultSetExtractor<T> rse) {
+                                           final DbRowExtractor<T> rse) {
         LOGGER.fine(() -> "Executing query: " + sqlQuery);
         Objects.requireNonNull(sqlQuery, "sqlQuery cannot be null");
         final DataSource dataSource = pgConnection.getDataSource();
         try (Connection connection = dataSource.getConnection();
              Statement statement = connection.createStatement()) {
-            final List<T> executionResult = new ArrayList<>();
+            final List<T> executionResult;
             try (ResultSet resultSet = statement.executeQuery(sqlQuery)) {
-                while (resultSet.next()) {
-                    executionResult.add(rse.extractData(resultSet));
-                }
+                executionResult = extractAll(resultSet, rse);
             }
             LOGGER.fine(() -> "Query completed with result " + executionResult);
             return executionResult;
@@ -77,16 +77,16 @@ public final class QueryExecutors {
      * @param pgConnection the PostgreSQL connection; must not be null
      * @param ctx          the context containing the schema name; must not be null
      * @param sqlQuery     the SQL query to execute; must not be null
-     * @param rse          the result set extractor to process the {@link ResultSet}; must not be null
+     * @param rse          the extractor used to map each row of the query result; must not be null
      * @param <T>          the type of the result
-     * @return a list of results extracted by the {@link ResultSetExtractor}
+     * @return a list of results extracted by the {@link DbRowExtractor}
      * @throws NullPointerException if any of the parameters are null
      * @throws PgSqlException       if a database access error occurs
      */
     public static <T> List<T> executeQueryWithSchema(final PgConnection pgConnection,
                                                      final PgContext ctx,
                                                      final String sqlQuery,
-                                                     final ResultSetExtractor<T> rse) {
+                                                     final DbRowExtractor<T> rse) {
         return executeQuery(pgConnection, ctx, sqlQuery, rse, statement -> {
             try {
                 statement.setString(1, ctx.getSchemaName());
@@ -102,16 +102,16 @@ public final class QueryExecutors {
      * @param pgConnection the PostgreSQL connection; must not be null
      * @param ctx          the context containing the schema name and bloat threshold; must not be null
      * @param sqlQuery     the SQL query to execute; must not be null
-     * @param rse          the result set extractor to process the {@link ResultSet}; must not be null
+     * @param rse          the extractor used to map each row of the query result; must not be null
      * @param <T>          the type of the result
-     * @return a list of results extracted by the {@link ResultSetExtractor}
+     * @return a list of results extracted by the {@link DbRowExtractor}
      * @throws NullPointerException if any of the parameters are null
      * @throws PgSqlException       if a database access error occurs
      */
     public static <T> List<T> executeQueryWithBloatThreshold(final PgConnection pgConnection,
                                                              final PgContext ctx,
                                                              final String sqlQuery,
-                                                             final ResultSetExtractor<T> rse) {
+                                                             final DbRowExtractor<T> rse) {
         return executeQuery(pgConnection, ctx, sqlQuery, rse, statement -> {
             try {
                 statement.setString(1, ctx.getSchemaName());
@@ -128,16 +128,16 @@ public final class QueryExecutors {
      * @param pgConnection the PostgreSQL connection; must not be null
      * @param ctx          the context containing the schema name and remaining percentage threshold; must not be null
      * @param sqlQuery     the SQL query to execute; must not be null
-     * @param rse          the result set extractor to process the {@link ResultSet}; must not be null
+     * @param rse          the extractor used to map each row of the query result; must not be null
      * @param <T>          the type of the result
-     * @return a list of results extracted by the {@link ResultSetExtractor}
+     * @return a list of results extracted by the {@link DbRowExtractor}
      * @throws NullPointerException if any of the parameters are null
      * @throws PgSqlException       if a database access error occurs
      */
     public static <T> List<T> executeQueryWithRemainingPercentageThreshold(final PgConnection pgConnection,
                                                                            final PgContext ctx,
                                                                            final String sqlQuery,
-                                                                           final ResultSetExtractor<T> rse) {
+                                                                           final DbRowExtractor<T> rse) {
         return executeQuery(pgConnection, ctx, sqlQuery, rse, statement -> {
             try {
                 statement.setString(1, ctx.getSchemaName());
@@ -151,7 +151,7 @@ public final class QueryExecutors {
     private static <T> List<T> executeQuery(final PgConnection pgConnection,
                                             final PgContext ctx,
                                             final String sqlQuery,
-                                            final ResultSetExtractor<T> rse,
+                                            final DbRowExtractor<T> rse,
                                             final Consumer<PreparedStatement> paramsSetter) {
         LOGGER.fine(() -> String.format(Locale.ROOT, "Executing query with context %s: %s", ctx, sqlQuery));
         Objects.requireNonNull(sqlQuery, "sqlQuery");
@@ -159,16 +159,23 @@ public final class QueryExecutors {
         try (Connection connection = dataSource.getConnection();
              PreparedStatement statement = connection.prepareStatement(sqlQuery)) {
             paramsSetter.accept(statement);
-            final List<T> executionResult = new ArrayList<>();
+            final List<T> executionResult;
             try (ResultSet resultSet = statement.executeQuery()) {
-                while (resultSet.next()) {
-                    executionResult.add(rse.extractData(resultSet));
-                }
+                executionResult = extractAll(resultSet, rse);
             }
             LOGGER.fine(() -> "Query completed with result " + executionResult);
             return executionResult;
         } catch (SQLException e) {
             throw new PgSqlException(e);
         }
+    }
+
+    private static <T> List<T> extractAll(final ResultSet resultSet, final DbRowExtractor<T> rse) throws SQLException {
+        final DbRow row = JdbcDbRow.of(resultSet);
+        final List<T> executionResult = new ArrayList<>();
+        while (resultSet.next()) {
+            executionResult.add(rse.extractData(row));
+        }
+        return executionResult;
     }
 }

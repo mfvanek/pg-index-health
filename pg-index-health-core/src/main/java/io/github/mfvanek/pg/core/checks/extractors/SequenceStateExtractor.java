@@ -10,11 +10,9 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.sequence.SequenceState;
-
-import java.sql.ResultSet;
-import java.sql.SQLException;
 
 /**
  * A mapper from raw data to {@link SequenceState} model.
@@ -22,7 +20,7 @@ import java.sql.SQLException;
  * @author Ivan Vakhrushev
  * @since 0.30.0
  */
-public final class SequenceStateExtractor implements ResultSetExtractor<SequenceState> {
+public final class SequenceStateExtractor implements DbRowExtractor<SequenceState> {
 
     private SequenceStateExtractor() {
     }
@@ -31,10 +29,10 @@ public final class SequenceStateExtractor implements ResultSetExtractor<Sequence
      * {@inheritDoc}
      */
     @Override
-    public SequenceState extractData(final ResultSet resultSet) throws SQLException {
-        final String sequenceName = resultSet.getString("sequence_name");
-        final String dataType = resultSet.getString("data_type");
-        final double remainingPercentage = resultSet.getDouble("remaining_percentage");
+    public SequenceState extractData(final DbRow row) {
+        final String sequenceName = row.getString("sequence_name");
+        final String dataType = row.getString("data_type");
+        final double remainingPercentage = row.getDouble("remaining_percentage");
         return SequenceState.of(sequenceName, dataType, remainingPercentage);
     }
 
@@ -43,7 +41,7 @@ public final class SequenceStateExtractor implements ResultSetExtractor<Sequence
      *
      * @return {@code SequenceStateExtractor} instance
      */
-    public static ResultSetExtractor<SequenceState> of() {
+    public static DbRowExtractor<SequenceState> of() {
         return new SequenceStateExtractor();
     }
 }

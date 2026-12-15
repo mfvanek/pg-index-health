@@ -10,11 +10,9 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.table.TableWithBloat;
-
-import java.sql.ResultSet;
-import java.sql.SQLException;
 
 /**
  * A mapper from raw data to {@link TableWithBloat} model.
@@ -22,7 +20,7 @@ import java.sql.SQLException;
  * @author Ivan Vakhrushev
  * @since 0.30.0
  */
-public final class TableWithBloatExtractor implements ResultSetExtractor<TableWithBloat> {
+public final class TableWithBloatExtractor implements DbRowExtractor<TableWithBloat> {
 
     private TableWithBloatExtractor() {
     }
@@ -31,11 +29,11 @@ public final class TableWithBloatExtractor implements ResultSetExtractor<TableWi
      * {@inheritDoc}
      */
     @Override
-    public TableWithBloat extractData(final ResultSet resultSet) throws SQLException {
-        final String tableName = resultSet.getString(TableExtractor.TABLE_NAME);
-        final long tableSize = resultSet.getLong(TableExtractor.TABLE_SIZE);
-        final long bloatSize = resultSet.getLong(IndexWithBloatExtractor.BLOAT_SIZE);
-        final double bloatPercentage = resultSet.getDouble(IndexWithBloatExtractor.BLOAT_PERCENTAGE);
+    public TableWithBloat extractData(final DbRow row) {
+        final String tableName = row.getString(TableExtractor.TABLE_NAME);
+        final long tableSize = row.getLong(TableExtractor.TABLE_SIZE);
+        final long bloatSize = row.getLong(IndexWithBloatExtractor.BLOAT_SIZE);
+        final double bloatPercentage = row.getDouble(IndexWithBloatExtractor.BLOAT_PERCENTAGE);
         return TableWithBloat.of(tableName, tableSize, bloatSize, bloatPercentage);
     }
 
@@ -44,7 +42,7 @@ public final class TableWithBloatExtractor implements ResultSetExtractor<TableWi
      *
      * @return {@code TableWithBloatExtractor} instance
      */
-    public static ResultSetExtractor<TableWithBloat> of() {
+    public static DbRowExtractor<TableWithBloat> of() {
         return new TableWithBloatExtractor();
     }
 }

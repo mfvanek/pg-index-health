@@ -10,11 +10,9 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.index.IndexWithBloat;
-
-import java.sql.ResultSet;
-import java.sql.SQLException;
 
 /**
  * A mapper from raw data to {@link IndexWithBloat} model.
@@ -22,7 +20,7 @@ import java.sql.SQLException;
  * @author Ivan Vakhrushev
  * @since 0.30.0
  */
-public final class IndexWithBloatExtractor implements ResultSetExtractor<IndexWithBloat> {
+public final class IndexWithBloatExtractor implements DbRowExtractor<IndexWithBloat> {
 
     /**
      * Represents the column name used to retrieve bloat size from the database result set.
@@ -40,12 +38,12 @@ public final class IndexWithBloatExtractor implements ResultSetExtractor<IndexWi
      * {@inheritDoc}
      */
     @Override
-    public IndexWithBloat extractData(final ResultSet resultSet) throws SQLException {
-        final String tableName = resultSet.getString(TableExtractor.TABLE_NAME);
-        final String indexName = resultSet.getString(IndexExtractor.INDEX_NAME);
-        final long indexSize = resultSet.getLong(IndexExtractor.INDEX_SIZE);
-        final long bloatSize = resultSet.getLong(BLOAT_SIZE);
-        final double bloatPercentage = resultSet.getDouble(BLOAT_PERCENTAGE);
+    public IndexWithBloat extractData(final DbRow row) {
+        final String tableName = row.getString(TableExtractor.TABLE_NAME);
+        final String indexName = row.getString(IndexExtractor.INDEX_NAME);
+        final long indexSize = row.getLong(IndexExtractor.INDEX_SIZE);
+        final long bloatSize = row.getLong(BLOAT_SIZE);
+        final double bloatPercentage = row.getDouble(BLOAT_PERCENTAGE);
         return IndexWithBloat.of(tableName, indexName, indexSize, bloatSize, bloatPercentage);
     }
 
@@ -54,7 +52,7 @@ public final class IndexWithBloatExtractor implements ResultSetExtractor<IndexWi
      *
      * @return {@code IndexWithBloatExtractor} instance
      */
-    public static ResultSetExtractor<IndexWithBloat> of() {
+    public static DbRowExtractor<IndexWithBloat> of() {
         return new IndexWithBloatExtractor();
     }
 }

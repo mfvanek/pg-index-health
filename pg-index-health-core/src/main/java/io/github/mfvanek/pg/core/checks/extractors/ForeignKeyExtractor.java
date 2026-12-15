@@ -10,15 +10,13 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.core.utils.ColumnsDataParser;
 import io.github.mfvanek.pg.model.column.Column;
 import io.github.mfvanek.pg.model.column.ColumnsAware;
 import io.github.mfvanek.pg.model.constraint.ForeignKey;
 
-import java.sql.Array;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Objects;
 
@@ -28,10 +26,10 @@ import java.util.Objects;
  * @author Ivan Vakhrushev
  * @since 0.13.1
  */
-public final class ForeignKeyExtractor implements ResultSetExtractor<ForeignKey> {
+public final class ForeignKeyExtractor implements DbRowExtractor<ForeignKey> {
 
     /**
-     * Represents the column name "constraint_name" in a ResultSet.
+     * Represents the column name "constraint_name" in a query result.
      * Used to extract the "constraint_name" field from query results
      * when extracting the {@code ForeignKey} model.
      */
@@ -47,11 +45,10 @@ public final class ForeignKeyExtractor implements ResultSetExtractor<ForeignKey>
      * {@inheritDoc}
      */
     @Override
-    public ForeignKey extractData(final ResultSet resultSet) throws SQLException {
-        final String tableName = resultSet.getString(TableExtractor.TABLE_NAME);
-        final String constraintName = resultSet.getString(getConstraintNameField());
-        final Array columnsArray = resultSet.getArray(getColumnsField());
-        final String[] rawColumns = (String[]) columnsArray.getArray();
+    public ForeignKey extractData(final DbRow row) {
+        final String tableName = row.getString(TableExtractor.TABLE_NAME);
+        final String constraintName = row.getString(getConstraintNameField());
+        final String[] rawColumns = row.getStringArray(getColumnsField());
         final List<Column> columns = ColumnsDataParser.parseRawColumnsInForeignKeyOrIndex(tableName, rawColumns);
         return ForeignKey.of(tableName, constraintName, columns);
     }
@@ -75,7 +72,7 @@ public final class ForeignKeyExtractor implements ResultSetExtractor<ForeignKey>
      *
      * @return {@code ForeignKeyExtractor} instance
      */
-    public static ResultSetExtractor<ForeignKey> ofDefault() {
+    public static DbRowExtractor<ForeignKey> ofDefault() {
         return new ForeignKeyExtractor("");
     }
 
@@ -85,7 +82,7 @@ public final class ForeignKeyExtractor implements ResultSetExtractor<ForeignKey>
      * @param prefix given prefix; must not be null
      * @return {@code ForeignKeyExtractor} instance
      */
-    public static ResultSetExtractor<ForeignKey> withPrefix(final String prefix) {
+    public static DbRowExtractor<ForeignKey> withPrefix(final String prefix) {
         return new ForeignKeyExtractor(prefix);
     }
 }

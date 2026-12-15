@@ -10,11 +10,9 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.table.Table;
-
-import java.sql.ResultSet;
-import java.sql.SQLException;
 
 /**
  * A mapper from raw data to {@link Table} model.
@@ -22,15 +20,15 @@ import java.sql.SQLException;
  * @author Ivan Vakhrushev
  * @since 0.6.1
  */
-public final class TableExtractor implements ResultSetExtractor<Table> {
+public final class TableExtractor implements DbRowExtractor<Table> {
 
     /**
-     * Represents the column name "table_name" in a ResultSet.
+     * Represents the column name "table_name" in a query result.
      * Used to extract the "table_name" field from query results when mapping to domain models like {@code Table}.
      */
     public static final String TABLE_NAME = "table_name";
     /**
-     * Represents the column name "table_size" in a ResultSet.
+     * Represents the column name "table_size" in a query result.
      * Used to extract the "table_size" field from query results when mapping to domain models such as {@code Table}.
      */
     public static final String TABLE_SIZE = "table_size";
@@ -42,9 +40,9 @@ public final class TableExtractor implements ResultSetExtractor<Table> {
      * {@inheritDoc}
      */
     @Override
-    public Table extractData(final ResultSet resultSet) throws SQLException {
-        final String tableName = resultSet.getString(TABLE_NAME);
-        final long tableSize = resultSet.getLong(TABLE_SIZE);
+    public Table extractData(final DbRow row) {
+        final String tableName = row.getString(TABLE_NAME);
+        final long tableSize = row.getLong(TABLE_SIZE);
         return Table.of(tableName, tableSize);
     }
 
@@ -53,7 +51,7 @@ public final class TableExtractor implements ResultSetExtractor<Table> {
      *
      * @return {@code TableExtractor} instance
      */
-    public static ResultSetExtractor<Table> of() {
+    public static DbRowExtractor<Table> of() {
         return new TableExtractor();
     }
 }
