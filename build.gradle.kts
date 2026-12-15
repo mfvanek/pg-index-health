@@ -21,7 +21,7 @@ description = "pg-index-health build"
 
 allprojects {
     group = "io.github.mfvanek"
-    version = "0.60.1"
+    version = "0.61.0"
 
     repositories {
         mavenCentral()
