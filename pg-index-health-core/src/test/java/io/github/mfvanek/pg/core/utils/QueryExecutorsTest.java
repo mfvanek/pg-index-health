@@ -45,7 +45,7 @@ class QueryExecutorsTest extends DatabaseAwareTestBase {
     void executeInvalidQuery() {
         final String invalidSql = "select unknown_field from unknown_table";
         final PgConnection pgConnection = getPgConnection();
-        assertThatThrownBy(() -> QueryExecutors.executeQuery(pgConnection, invalidSql, rs -> null))
+        assertThatThrownBy(() -> QueryExecutors.executeQuery(pgConnection, invalidSql, row -> null))
             .isInstanceOf(PgSqlException.class)
             .hasCauseInstanceOf(SQLException.class);
     }
@@ -56,7 +56,7 @@ class QueryExecutorsTest extends DatabaseAwareTestBase {
         final String invalidSqlWithParam = "select unknown_field from unknown_table where schema = ?::text";
         final PgContext context = PgContext.of("s");
         final PgConnection pgConnection = getPgConnection();
-        assertThatThrownBy(() -> QueryExecutors.executeQueryWithSchema(pgConnection, context, invalidSqlWithParam, rs -> null))
+        assertThatThrownBy(() -> QueryExecutors.executeQueryWithSchema(pgConnection, context, invalidSqlWithParam, row -> null))
             .isInstanceOf(PgSqlException.class)
             .hasCauseInstanceOf(SQLException.class);
     }
@@ -65,7 +65,7 @@ class QueryExecutorsTest extends DatabaseAwareTestBase {
     @Test
     void executeNullQuery() {
         final PgConnection pgConnection = getPgConnection();
-        assertThatThrownBy(() -> QueryExecutors.executeQuery(pgConnection, null, rs -> null))
+        assertThatThrownBy(() -> QueryExecutors.executeQuery(pgConnection, null, row -> null))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("sqlQuery cannot be null");
     }
@@ -82,7 +82,7 @@ class QueryExecutorsTest extends DatabaseAwareTestBase {
             }).when(statement).setString(anyInt(), anyString());
             final PgConnection pgConnection = PgConnectionImpl.of(dataSource, PgHostImpl.ofUrl("jdbc:postgresql://localhost:6432"));
             final PgContext context = PgContext.ofDefault();
-            assertThatThrownBy(() -> QueryExecutors.executeQueryWithSchema(pgConnection, context, "select version()", rs -> rs.getString(1)))
+            assertThatThrownBy(() -> QueryExecutors.executeQueryWithSchema(pgConnection, context, "select version()", row -> row.getString("version")))
                 .isInstanceOf(PgSqlException.class)
                 .hasMessage("bad parameter")
                 .hasCauseInstanceOf(SQLException.class)
@@ -102,7 +102,7 @@ class QueryExecutorsTest extends DatabaseAwareTestBase {
             }).when(statement).setString(anyInt(), anyString());
             final PgConnection pgConnection = PgConnectionImpl.of(dataSource, PgHostImpl.ofUrl("jdbc:postgresql://localhost:6432"));
             final PgContext context = PgContext.ofDefault();
-            assertThatThrownBy(() -> QueryExecutors.executeQueryWithBloatThreshold(pgConnection, context, "select version()", rs -> rs.getString(1)))
+            assertThatThrownBy(() -> QueryExecutors.executeQueryWithBloatThreshold(pgConnection, context, "select version()", row -> row.getString("version")))
                 .isInstanceOf(PgSqlException.class)
                 .hasMessage("bad parameter")
                 .hasCauseInstanceOf(SQLException.class)
@@ -128,7 +128,7 @@ class QueryExecutorsTest extends DatabaseAwareTestBase {
             final PgContext context = PgContext.ofDefault();
             final String sqlQuery = "SELECT version()";
 
-            assertThatThrownBy(() -> QueryExecutors.executeQueryWithRemainingPercentageThreshold(pgConnection, context, sqlQuery, rs -> rs.getString(1)))
+            assertThatThrownBy(() -> QueryExecutors.executeQueryWithRemainingPercentageThreshold(pgConnection, context, sqlQuery, row -> row.getString("version")))
                 .isInstanceOf(PgSqlException.class)
                 .hasMessageContaining("bad parameter")
                 .hasCauseInstanceOf(SQLException.class)

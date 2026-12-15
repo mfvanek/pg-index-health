@@ -15,4 +15,6 @@ module io.github.mfvanek.pg.connection {
     exports io.github.mfvanek.pg.connection.factory;
     exports io.github.mfvanek.pg.connection.host;
     exports io.github.mfvanek.pg.connection.exception;
+    exports io.github.mfvanek.pg.connection.query;
+    exports io.github.mfvanek.pg.connection.jdbc;
 }

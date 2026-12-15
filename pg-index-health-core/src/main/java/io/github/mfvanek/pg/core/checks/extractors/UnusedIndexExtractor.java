@@ -10,11 +10,9 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.index.UnusedIndex;
-
-import java.sql.ResultSet;
-import java.sql.SQLException;
 
 /**
  * A mapper from raw data to {@link UnusedIndex} model.
@@ -22,7 +20,7 @@ import java.sql.SQLException;
  * @author Ivan Vakhrushev
  * @since 0.30.0
  */
-public final class UnusedIndexExtractor implements ResultSetExtractor<UnusedIndex> {
+public final class UnusedIndexExtractor implements DbRowExtractor<UnusedIndex> {
 
     private UnusedIndexExtractor() {
     }
@@ -31,11 +29,11 @@ public final class UnusedIndexExtractor implements ResultSetExtractor<UnusedInde
      * {@inheritDoc}
      */
     @Override
-    public UnusedIndex extractData(final ResultSet resultSet) throws SQLException {
-        final String tableName = resultSet.getString(TableExtractor.TABLE_NAME);
-        final String indexName = resultSet.getString(IndexExtractor.INDEX_NAME);
-        final long indexSize = resultSet.getLong(IndexExtractor.INDEX_SIZE);
-        final long indexScans = resultSet.getLong("index_scans");
+    public UnusedIndex extractData(final DbRow row) {
+        final String tableName = row.getString(TableExtractor.TABLE_NAME);
+        final String indexName = row.getString(IndexExtractor.INDEX_NAME);
+        final long indexSize = row.getLong(IndexExtractor.INDEX_SIZE);
+        final long indexScans = row.getLong("index_scans");
         return UnusedIndex.of(tableName, indexName, indexSize, indexScans);
     }
 
@@ -44,7 +42,7 @@ public final class UnusedIndexExtractor implements ResultSetExtractor<UnusedInde
      *
      * @return {@code UnusedIndexExtractor} instance
      */
-    public static ResultSetExtractor<UnusedIndex> of() {
+    public static DbRowExtractor<UnusedIndex> of() {
         return new UnusedIndexExtractor();
     }
 }

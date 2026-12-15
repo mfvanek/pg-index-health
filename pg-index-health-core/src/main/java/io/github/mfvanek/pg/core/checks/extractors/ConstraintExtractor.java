@@ -10,12 +10,10 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.constraint.Constraint;
 import io.github.mfvanek.pg.model.constraint.ConstraintType;
-
-import java.sql.ResultSet;
-import java.sql.SQLException;
 
 /**
  * A mapper from raw data to {@link Constraint} model.
@@ -23,7 +21,7 @@ import java.sql.SQLException;
  * @author Ivan Vakhrushev
  * @since 0.30.0
  */
-public final class ConstraintExtractor implements ResultSetExtractor<Constraint> {
+public final class ConstraintExtractor implements DbRowExtractor<Constraint> {
 
     private ConstraintExtractor() {
     }
@@ -32,10 +30,10 @@ public final class ConstraintExtractor implements ResultSetExtractor<Constraint>
      * {@inheritDoc}
      */
     @Override
-    public Constraint extractData(final ResultSet resultSet) throws SQLException {
-        final String tableName = resultSet.getString(TableExtractor.TABLE_NAME);
-        final String constraintName = resultSet.getString(ForeignKeyExtractor.CONSTRAINT_NAME);
-        final String constraintType = resultSet.getString("constraint_type");
+    public Constraint extractData(final DbRow row) {
+        final String tableName = row.getString(TableExtractor.TABLE_NAME);
+        final String constraintName = row.getString(ForeignKeyExtractor.CONSTRAINT_NAME);
+        final String constraintType = row.getString("constraint_type");
         final ConstraintType ct = ConstraintType.valueFrom(constraintType);
         return Constraint.ofType(tableName, constraintName, ct);
     }
@@ -45,7 +43,7 @@ public final class ConstraintExtractor implements ResultSetExtractor<Constraint>
      *
      * @return {@code ConstraintExtractor} instance
      */
-    public static ResultSetExtractor<Constraint> of() {
+    public static DbRowExtractor<Constraint> of() {
         return new ConstraintExtractor();
     }
 }

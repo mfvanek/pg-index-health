@@ -10,16 +10,14 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.core.utils.ColumnsDataParser;
 import io.github.mfvanek.pg.model.column.Column;
 import io.github.mfvanek.pg.model.column.ColumnsAware;
 import io.github.mfvanek.pg.model.table.Table;
 import io.github.mfvanek.pg.model.table.TableWithColumns;
 
-import java.sql.Array;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.List;
 
 /**
@@ -28,7 +26,7 @@ import java.util.List;
  * @author Ivan Vakhrushev
  * @since 0.14.6
  */
-public final class TableWithColumnsExtractor implements ResultSetExtractor<TableWithColumns> {
+public final class TableWithColumnsExtractor implements DbRowExtractor<TableWithColumns> {
 
     private TableWithColumnsExtractor() {
     }
@@ -37,11 +35,10 @@ public final class TableWithColumnsExtractor implements ResultSetExtractor<Table
      * {@inheritDoc}
      */
     @Override
-    public TableWithColumns extractData(final ResultSet resultSet) throws SQLException {
-        final String tableName = resultSet.getString(TableExtractor.TABLE_NAME);
-        final long tableSize = resultSet.getLong(TableExtractor.TABLE_SIZE);
-        final Array columnsArray = resultSet.getArray(ColumnsAware.COLUMNS_FIELD);
-        final String[] rawColumns = (String[]) columnsArray.getArray();
+    public TableWithColumns extractData(final DbRow row) {
+        final String tableName = row.getString(TableExtractor.TABLE_NAME);
+        final long tableSize = row.getLong(TableExtractor.TABLE_SIZE);
+        final String[] rawColumns = row.getStringArray(ColumnsAware.COLUMNS_FIELD);
         final List<Column> columns = ColumnsDataParser.parseRawColumnsInTable(tableName, rawColumns);
         return TableWithColumns.of(Table.of(tableName, tableSize), columns);
     }
@@ -51,7 +48,7 @@ public final class TableWithColumnsExtractor implements ResultSetExtractor<Table
      *
      * @return {@code TableWithColumnsExtractor} instance
      */
-    public static ResultSetExtractor<TableWithColumns> of() {
+    public static DbRowExtractor<TableWithColumns> of() {
         return new TableWithColumnsExtractor();
     }
 }

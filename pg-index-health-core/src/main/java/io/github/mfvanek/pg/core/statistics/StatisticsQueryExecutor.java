@@ -11,7 +11,7 @@
 package io.github.mfvanek.pg.core.statistics;
 
 import io.github.mfvanek.pg.connection.PgConnection;
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 
 import java.util.List;
 
@@ -25,16 +25,16 @@ import java.util.List;
 public interface StatisticsQueryExecutor {
 
     /**
-     * Executes an SQL query on the given PostgreSQL connection and maps the result set
-     * into a list of objects using the provided {@code ResultSetExtractor}.
+     * Executes an SQL query on the given PostgreSQL connection and maps the query result
+     * into a list of objects using the provided {@code DbRowExtractor}.
      *
      * @param <T>          the type of objects in the returned list
      * @param pgConnection the PostgreSQL connection to be used for executing the query
      * @param sqlQuery     the SQL query to be executed
-     * @param rse          the {@code ResultSetExtractor} used to map rows from the result set into objects of type {@code T}
-     * @return a list of objects of type {@code T} created by mapping rows from the result set
+     * @param rse          the {@code DbRowExtractor} used to map rows of the query result into objects of type {@code T}
+     * @return a list of objects of type {@code T} created by mapping rows of the query result
      */
     <T> List<T> executeQuery(PgConnection pgConnection,
                              String sqlQuery,
-                             ResultSetExtractor<T> rse);
+                             DbRowExtractor<T> rse);
 }

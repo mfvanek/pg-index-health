@@ -10,12 +10,10 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.constraint.DuplicatedForeignKeys;
 import io.github.mfvanek.pg.model.constraint.ForeignKey;
-
-import java.sql.ResultSet;
-import java.sql.SQLException;
 
 /**
  * A mapper from raw data to {@link DuplicatedForeignKeys} model.
@@ -24,10 +22,10 @@ import java.sql.SQLException;
  * @see ForeignKeyExtractor
  * @since 0.13.1
  */
-public final class DuplicatedForeignKeysExtractor implements ResultSetExtractor<DuplicatedForeignKeys> {
+public final class DuplicatedForeignKeysExtractor implements DbRowExtractor<DuplicatedForeignKeys> {
 
-    private final ResultSetExtractor<ForeignKey> defaultExtractor;
-    private final ResultSetExtractor<ForeignKey> duplicateKeyExtractor;
+    private final DbRowExtractor<ForeignKey> defaultExtractor;
+    private final DbRowExtractor<ForeignKey> duplicateKeyExtractor;
 
     private DuplicatedForeignKeysExtractor(final String prefix) {
         this.defaultExtractor = ForeignKeyExtractor.ofDefault();
@@ -38,9 +36,9 @@ public final class DuplicatedForeignKeysExtractor implements ResultSetExtractor<
      * {@inheritDoc}
      */
     @Override
-    public DuplicatedForeignKeys extractData(final ResultSet resultSet) throws SQLException {
-        final ForeignKey first = defaultExtractor.extractData(resultSet);
-        final ForeignKey second = duplicateKeyExtractor.extractData(resultSet);
+    public DuplicatedForeignKeys extractData(final DbRow row) {
+        final ForeignKey first = defaultExtractor.extractData(row);
+        final ForeignKey second = duplicateKeyExtractor.extractData(row);
         return DuplicatedForeignKeys.of(first, second);
     }
 
@@ -50,7 +48,7 @@ public final class DuplicatedForeignKeysExtractor implements ResultSetExtractor<
      * @param prefix given prefix; must not be null
      * @return {@code DuplicatedForeignKeysExtractor} instance
      */
-    public static ResultSetExtractor<DuplicatedForeignKeys> of(final String prefix) {
+    public static DbRowExtractor<DuplicatedForeignKeys> of(final String prefix) {
         return new DuplicatedForeignKeysExtractor(prefix);
     }
 }

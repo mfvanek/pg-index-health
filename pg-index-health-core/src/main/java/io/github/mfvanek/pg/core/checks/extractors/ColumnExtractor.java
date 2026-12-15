@@ -10,11 +10,9 @@
 
 package io.github.mfvanek.pg.core.checks.extractors;
 
-import io.github.mfvanek.pg.core.checks.common.ResultSetExtractor;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.column.Column;
-
-import java.sql.ResultSet;
-import java.sql.SQLException;
 
 /**
  * A mapper from raw data to {@link Column} model.
@@ -22,7 +20,7 @@ import java.sql.SQLException;
  * @author Ivan Vakhrushev
  * @since 0.6.1
  */
-public final class ColumnExtractor implements ResultSetExtractor<Column> {
+public final class ColumnExtractor implements DbRowExtractor<Column> {
 
     /**
      * The name of the result set column that contains the column type.
@@ -38,11 +36,11 @@ public final class ColumnExtractor implements ResultSetExtractor<Column> {
      * {@inheritDoc}
      */
     @Override
-    public Column extractData(final ResultSet resultSet) throws SQLException {
-        final String tableName = resultSet.getString(TableExtractor.TABLE_NAME);
-        final String columnName = resultSet.getString("column_name");
-        final boolean columnNotNull = resultSet.getBoolean("column_not_null");
-        final String columnType = resultSet.getString(COLUMN_TYPE);
+    public Column extractData(final DbRow row) {
+        final String tableName = row.getString(TableExtractor.TABLE_NAME);
+        final String columnName = row.getString("column_name");
+        final boolean columnNotNull = row.getBoolean("column_not_null");
+        final String columnType = row.getString(COLUMN_TYPE);
         return Column.of(tableName, columnName, columnNotNull, columnType);
     }
 
@@ -51,7 +49,7 @@ public final class ColumnExtractor implements ResultSetExtractor<Column> {
      *
      * @return {@code ColumnExtractor} instance
      */
-    public static ResultSetExtractor<Column> of() {
+    public static DbRowExtractor<Column> of() {
         return new ColumnExtractor();
     }
 }
