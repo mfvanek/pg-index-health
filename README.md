@@ -145,6 +145,7 @@ So you need to have [Docker](https://www.docker.com/) installed on your machine.
 - [db_verifier](https://github.com/sdblist/db_verifier) — scripts to check the database structure for errors or non-recommended practices.
 - [SchemaCrawler Linter](https://www.schemacrawler.com/lint.html) — a free database schema linter.
 - [Squawk](https://github.com/sbdchd/squawk) — a linter for Postgres migrations.
+- [pgrubic](https://github.com/bolajiwahab/pgrubic) — a PostgreSQL linter and formatter for schema migrations and design best practices.
 - [schemalint](https://github.com/kristiandupont/schemalint) — a Postgres databases schema linter.
 - [index-digest](https://github.com/macbre/index-digest) — a database linter for MySQL and MariaDB.
 - [Azimutt](https://azimutt.app/features/analysis) — a linter for database.
