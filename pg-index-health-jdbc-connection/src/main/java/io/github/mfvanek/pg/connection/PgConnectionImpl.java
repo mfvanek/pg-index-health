@@ -14,20 +14,34 @@ import io.github.mfvanek.pg.connection.exception.PgSqlException;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.host.PgUrlParser;
+import io.github.mfvanek.pg.connection.jdbc.JdbcDbRow;
+import io.github.mfvanek.pg.connection.query.BindMarkers;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
+import io.github.mfvanek.pg.connection.query.SqlQuery;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.logging.Logger;
 import javax.sql.DataSource;
 
 /**
- * A standard implementation of {@code PgConnection} interface with awareness of real host.
+ * A JDBC implementation of {@code PgConnection} interface on top of a {@link DataSource} with awareness of real host.
  *
  * @author Ivan Vakhrushev
  * @see PgConnection
  */
 public final class PgConnectionImpl implements PgConnection {
+
+    private static final Logger LOGGER = Logger.getLogger(PgConnectionImpl.class.getName());
 
     private final DataSource dataSource;
     private final PgHost host;
@@ -41,16 +55,39 @@ public final class PgConnectionImpl implements PgConnection {
      * {@inheritDoc}
      */
     @Override
-    public DataSource getDataSource() {
-        return dataSource;
+    public PgHost getHost() {
+        return host;
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public PgHost getHost() {
-        return host;
+    public <T> List<T> executeQuery(final SqlQuery query,
+                                    final Map<String, ?> parameters,
+                                    final DbRowExtractor<T> extractor) {
+        Objects.requireNonNull(query, "query cannot be null");
+        Objects.requireNonNull(extractor, "extractor cannot be null");
+        final List<Object> values = query.resolveParameterValues(parameters);
+        final String sql = query.render(BindMarkers.QUESTION_MARK);
+        LOGGER.fine(() -> String.format(Locale.ROOT, "Executing query on host %s with parameters %s: %s", host.getName(), values, sql));
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            for (int i = 0; i < values.size(); ++i) {
+                statement.setObject(i + 1, values.get(i));
+            }
+            final List<T> executionResult = new ArrayList<>();
+            try (ResultSet resultSet = statement.executeQuery()) {
+                final DbRow row = JdbcDbRow.of(resultSet);
+                while (resultSet.next()) {
+                    executionResult.add(extractor.extractData(row));
+                }
+            }
+            LOGGER.fine(() -> "Query completed with result " + executionResult);
+            return executionResult;
+        } catch (SQLException e) {
+            throw new PgSqlException(e);
+        }
     }
 
     /**

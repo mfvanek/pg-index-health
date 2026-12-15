@@ -36,7 +36,7 @@ The English and Russian files must have the same structure: the same sections in
 
 The check type in the docs must agree with the check's `Diagnostic` enum entry:
 
-- An entry created with a `StandardCheckInfo` factory (`ofRuntime`, `ofCluster`, `ofBloat`, `ofRemainingPercentage`) is a runtime check:
+- An entry created with a `StandardCheckInfo` factory (`ofRuntime`, `ofCluster`) is a runtime check:
   the docs list **runtime** only.
 - An entry created with the no-arg constructor is a static check: the docs list **static**,
   or both **runtime** and **static** when the problem usually appears only on a live database (see below).

@@ -12,7 +12,7 @@ package io.github.mfvanek.pg.core.statistics;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.host.PgHost;
-import io.github.mfvanek.pg.core.utils.QueryExecutors;
+import io.github.mfvanek.pg.connection.query.SqlQuery;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -25,28 +25,24 @@ import java.util.Optional;
  */
 public class StatisticsMaintenanceOnHostImpl implements StatisticsMaintenanceOnHost {
 
+    private static final SqlQuery RESET_STATISTICS = SqlQuery.of("select pg_stat_reset()");
+    private static final String STATS_RESET = "stats_reset";
+    private static final SqlQuery LAST_STATS_RESET = SqlQuery.of(
+        "select " + STATS_RESET + " from pg_stat_database where datname = current_database()");
+
     /**
      * A connection to a specific host in the cluster.
      */
     private final PgConnection pgConnection;
-    private final StatisticsQueryExecutor queryExecutor;
-
-    StatisticsMaintenanceOnHostImpl(final PgConnection pgConnection,
-                                    final StatisticsQueryExecutor queryExecutor) {
-        this.pgConnection = Objects.requireNonNull(pgConnection, "pgConnection cannot be null");
-        this.queryExecutor = Objects.requireNonNull(queryExecutor, "queryExecutor cannot be null");
-    }
 
     /**
      * Constructs a new instance of {@code StatisticsMaintenanceOnHostImpl}
      * that manages database statistics on the host of the given {@link PgConnection}.
-     * <p>
-     * Uses the default query executor implementation for database operations.
      *
      * @param pgConnection the connection to a specific PostgreSQL host; must not be null
      */
     public StatisticsMaintenanceOnHostImpl(final PgConnection pgConnection) {
-        this(pgConnection, QueryExecutors::executeQuery);
+        this.pgConnection = Objects.requireNonNull(pgConnection, "pgConnection cannot be null");
     }
 
     /**
@@ -62,7 +58,7 @@ public class StatisticsMaintenanceOnHostImpl implements StatisticsMaintenanceOnH
      */
     @Override
     public boolean resetStatistics() {
-        final List<Boolean> result = queryExecutor.executeQuery(pgConnection, "select pg_stat_reset()", row -> Boolean.TRUE);
+        final List<Boolean> result = pgConnection.executeQuery(RESET_STATISTICS, row -> Boolean.TRUE);
         return !result.isEmpty() && result.get(0);
     }
 
@@ -71,9 +67,8 @@ public class StatisticsMaintenanceOnHostImpl implements StatisticsMaintenanceOnH
      */
     @Override
     public Optional<OffsetDateTime> getLastStatsResetTimestamp() {
-        final String query = "select stats_reset from pg_stat_database where datname = current_database()";
-        final List<Optional<OffsetDateTime>> statsResetTimes = queryExecutor.executeQuery(pgConnection, query,
-            row -> Optional.ofNullable(row.getObject("stats_reset", OffsetDateTime.class)));
+        final List<Optional<OffsetDateTime>> statsResetTimes = pgConnection.executeQuery(LAST_STATS_RESET,
+            row -> Optional.ofNullable(row.getObject(STATS_RESET, OffsetDateTime.class)));
         return statsResetTimes.isEmpty() ? Optional.empty() : statsResetTimes.get(0);
     }
 }

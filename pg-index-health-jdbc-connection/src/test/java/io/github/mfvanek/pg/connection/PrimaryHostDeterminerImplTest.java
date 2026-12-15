@@ -14,19 +14,20 @@ import io.github.mfvanek.pg.connection.exception.PgSqlException;
 import io.github.mfvanek.pg.connection.fixtures.support.LogsCaptor;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.connection.query.DbRow;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.support.DatabaseAwareTestBase;
 import org.junit.jupiter.api.Test;
 
-import java.sql.Connection;
 import java.sql.SQLException;
-import java.sql.Statement;
+import java.util.List;
 import java.util.Locale;
 import java.util.logging.Level;
 import javax.sql.DataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -46,18 +47,24 @@ class PrimaryHostDeterminerImplTest extends DatabaseAwareTestBase {
     @Test
     void isPrimaryWithExecutionError() throws SQLException {
         final DataSource dataSource = mock(DataSource.class);
-        try (Connection connection = mock(Connection.class);
-             Statement statement = mock(Statement.class)) {
-            when(dataSource.getConnection()).thenReturn(connection);
-            when(connection.createStatement()).thenReturn(statement);
-            when(statement.executeQuery(anyString())).thenThrow(new SQLException("bad query"));
-            final PgConnection pgConnection = PgConnectionImpl.of(dataSource, localhost);
-            assertThatThrownBy(() -> primaryHostDeterminer.isPrimary(pgConnection))
-                .isInstanceOf(PgSqlException.class)
-                .hasMessage("bad query")
-                .hasCauseInstanceOf(SQLException.class)
-                .hasRootCauseMessage("bad query");
-        }
+        when(dataSource.getConnection()).thenThrow(new SQLException("bad connection"));
+        final PgConnection pgConnection = PgConnectionImpl.of(dataSource, localhost);
+        assertThatThrownBy(() -> primaryHostDeterminer.isPrimary(pgConnection))
+            .isInstanceOf(PgSqlException.class)
+            .hasMessage("bad connection")
+            .hasCauseInstanceOf(SQLException.class)
+            .hasRootCauseMessage("bad connection");
+    }
+
+    @Test
+    void isPrimaryShouldReturnFalseForReplica() {
+        final PgConnection replica = mock(PgConnection.class);
+        when(replica.getHost()).thenReturn(localhost);
+        final DbRow row = mock(DbRow.class);
+        when(row.getBoolean("is_primary")).thenReturn(Boolean.FALSE);
+        when(replica.executeQuery(any(), any()))
+            .thenAnswer(invocation -> List.of(invocation.<DbRowExtractor<Boolean>>getArgument(1).extractData(row)));
+        assertThat(primaryHostDeterminer.isPrimary(replica)).isFalse();
     }
 
     @SuppressWarnings("ConstantConditions")

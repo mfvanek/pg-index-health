@@ -11,7 +11,6 @@ module io.github.mfvanek.pg.health.logger {
     requires io.github.mfvanek.pg.core;
     requires io.github.mfvanek.pg.health;
     requires java.logging;
-    requires java.sql;
 
     exports io.github.mfvanek.pg.health.logger;
 }

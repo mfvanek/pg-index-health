@@ -11,29 +11,35 @@
 package io.github.mfvanek.pg.connection;
 
 import io.github.mfvanek.pg.connection.exception.PgSqlException;
+import io.github.mfvanek.pg.connection.fixtures.support.LogsCaptor;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
+import io.github.mfvanek.pg.connection.query.SqlQuery;
 import io.github.mfvanek.pg.connection.support.DatabaseAwareTestBase;
 import nl.jqno.equalsverifier.EqualsVerifier;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
 import javax.sql.DataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class PgConnectionImplTest extends DatabaseAwareTestBase {
 
     @Test
-    void getPrimaryDataSource() {
+    void getHostShouldReturnHostOfConnection() {
         final PgConnection connection = getPgConnection();
-        assertThat(connection.getDataSource())
-            .isNotNull();
         assertThat(connection.getHost())
             .isEqualTo(getHost());
     }
@@ -63,6 +69,79 @@ class PgConnectionImplTest extends DatabaseAwareTestBase {
         assertThatThrownBy(() -> PgConnectionImpl.ofUrl(null, null))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("dataSource cannot be null");
+    }
+
+    @Test
+    void executeQueryShouldBindNamedParametersByOccurrence() {
+        final SqlQuery query = SqlQuery.of("""
+            select :name::text as name, :count::bigint as count, :name::text || '_' || g::text as label
+            from generate_series(1, :count::int) g
+            order by g""");
+        final Map<String, Object> parameters = Map.of("name", "row", "count", 3L, "unused", "ignored");
+        try (LogsCaptor logsCaptor = new LogsCaptor(PgConnectionImpl.class, Level.FINEST)) {
+            final List<String> result = getPgConnection().executeQuery(query, parameters,
+                row -> row.getString("label") + ':' + row.getString("name") + ':' + row.getLong("count"));
+            assertThat(result)
+                .containsExactly("row_1:row:3", "row_2:row:3", "row_3:row:3");
+            assertThat(logsCaptor.getLogs())
+                .extracting(LogRecord::getMessage)
+                .satisfiesExactly(
+                    m -> assertThat(m).contains("with parameters [row, 3, row, 3]").contains("from generate_series(1, ?::int) g"),
+                    m -> assertThat(m).isEqualTo("Query completed with result [row_1:row:3, row_2:row:3, row_3:row:3]"));
+        }
+    }
+
+    @Test
+    void executeQueryWithoutParametersShouldWork() {
+        final List<Boolean> result = getPgConnection().executeQuery(SqlQuery.of("select true as flag"), row -> row.getBoolean("flag"));
+        assertThat(result)
+            .containsExactly(Boolean.TRUE);
+
+        final List<Long> empty = getPgConnection().executeQuery(SqlQuery.of("select 1::bigint as n where false"), row -> row.getLong("n"));
+        assertThat(empty)
+            .isEmpty();
+    }
+
+    @Test
+    void executeInvalidQueryShouldThrowPgSqlException() {
+        final PgConnection connection = getPgConnection();
+        final SqlQuery query = SqlQuery.of("select unknown_field from unknown_table where schema = :schema_name_param::text");
+        final Map<String, Object> parameters = Map.of("schema_name_param", "s");
+        final DbRowExtractor<String> extractor = row -> row.getString("unknown_field");
+        assertThatThrownBy(() -> connection.executeQuery(query, parameters, extractor))
+            .isInstanceOf(PgSqlException.class)
+            .hasCauseInstanceOf(SQLException.class)
+            .hasMessageContaining("unknown_table");
+    }
+
+    @Test
+    void executeQueryShouldFailWhenParameterIsNotSpecified() {
+        final DataSource dataSourceMock = mock(DataSource.class);
+        final PgConnection connection = PgConnectionImpl.of(dataSourceMock, getHost());
+        final SqlQuery query = SqlQuery.of("select :schema_name_param::text as s");
+        final Map<String, Object> parameters = Map.of();
+        final DbRowExtractor<String> extractor = row -> row.getString("s");
+        assertThatThrownBy(() -> connection.executeQuery(query, parameters, extractor))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("Parameter 'schema_name_param' is not specified");
+        verifyNoInteractions(dataSourceMock);
+    }
+
+    @SuppressWarnings("ConstantConditions")
+    @Test
+    void executeQueryWithInvalidArguments() {
+        final PgConnection connection = getPgConnection();
+        final SqlQuery query = SqlQuery.of("select 1");
+        final DbRowExtractor<String> extractor = row -> "";
+        assertThatThrownBy(() -> connection.executeQuery(null, Map.of(), extractor))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("query cannot be null");
+        assertThatThrownBy(() -> connection.executeQuery(query, null, extractor))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("parameters cannot be null");
+        assertThatThrownBy(() -> connection.executeQuery(query, Map.of(), null))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("extractor cannot be null");
     }
 
     @SuppressWarnings("ConstantConditions")

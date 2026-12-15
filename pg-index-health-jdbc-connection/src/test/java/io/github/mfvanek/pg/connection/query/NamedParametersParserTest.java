@@ -8,13 +8,12 @@
  * Licensed under the Apache License 2.0
  */
 
-package io.github.mfvanek.pg.core.utils;
+package io.github.mfvanek.pg.connection.query;
 
 import io.github.mfvanek.pg.model.fixtures.support.TestUtils;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import static io.github.mfvanek.pg.core.utils.NamedParametersParser.parse;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -25,20 +24,6 @@ class NamedParametersParserTest {
     void privateConstructor() {
         assertThatThrownBy(() -> TestUtils.invokePrivateConstructor(NamedParametersParser.class))
             .isInstanceOf(UnsupportedOperationException.class);
-    }
-
-    @SuppressWarnings("ConstantConditions")
-    @Test
-    void withInvalidArguments() {
-        assertThatThrownBy(() -> parse(null))
-            .isInstanceOf(NullPointerException.class)
-            .hasMessage("originalSqlQuery cannot be null");
-        assertThatThrownBy(() -> parse(""))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("originalSqlQuery cannot be blank");
-        assertThatThrownBy(() -> parse("   "))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("originalSqlQuery cannot be blank");
     }
 
     @Test
@@ -139,5 +124,9 @@ class NamedParametersParserTest {
 
         assertThat(parse("inner join pg_catalog.pg_attribute as col on i.indrelid = col.attrelid and col.attnum = any((string_to_array(i.indkey::text, ' ')::int2[])[:i.indnkeyatts])"))
             .isEqualTo("inner join pg_catalog.pg_attribute as col on i.indrelid = col.attrelid and col.attnum = any((string_to_array(i.indkey::text, ' ')::int2[])[:i.indnkeyatts])");
+    }
+
+    private static String parse(final String sql) {
+        return SqlQuery.of(sql).render(BindMarkers.QUESTION_MARK);
     }
 }

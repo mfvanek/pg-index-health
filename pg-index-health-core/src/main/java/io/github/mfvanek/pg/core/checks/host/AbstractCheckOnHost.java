@@ -17,6 +17,7 @@ import io.github.mfvanek.pg.core.checks.common.CheckInfo;
 import io.github.mfvanek.pg.core.checks.common.DatabaseCheckOnHost;
 import io.github.mfvanek.pg.core.checks.common.ExecutionTopology;
 import io.github.mfvanek.pg.core.checks.common.StandardCheckInfo;
+import io.github.mfvanek.pg.core.utils.QueryParameters;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.dbobject.DbObject;
 
@@ -154,6 +155,7 @@ public abstract class AbstractCheckOnHost<T extends DbObject> implements Databas
 
     /**
      * Executes a query associated with a diagnostic and extracts the result.
+     * Named parameters of the query are bound from the given context (see {@link QueryParameters}).
      *
      * @param ctx       check's context with the specified schema; must not be null
      * @param rse       the extractor used to map each row of the query result; must not be null
@@ -161,7 +163,6 @@ public abstract class AbstractCheckOnHost<T extends DbObject> implements Databas
      */
     protected final List<T> executeQuery(final PgContext ctx,
                                          final DbRowExtractor<T> rse) {
-        final String sqlQuery = checkInfo.getSqlQuery();
-        return checkInfo.getQueryExecutor().executeQuery(pgConnection, ctx, sqlQuery, rse);
+        return pgConnection.executeQuery(checkInfo.getSqlQuery(), QueryParameters.of(ctx), rse);
     }
 }

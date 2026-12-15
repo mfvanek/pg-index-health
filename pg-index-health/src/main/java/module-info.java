@@ -10,7 +10,6 @@ module io.github.mfvanek.pg.health {
     requires io.github.mfvanek.pg.connection;
     requires io.github.mfvanek.pg.core;
     requires java.logging;
-    requires java.sql;
 
     exports io.github.mfvanek.pg.health.checks.common;
     exports io.github.mfvanek.pg.health.checks.cluster;
