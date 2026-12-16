@@ -91,8 +91,8 @@ class DatabaseStructureChecksAutoConfigurationTest {
         assertThat(context.getBeanNamesForType(DatabaseCheckOnHost.class))
             .as("Check beans should be registered in the same order as in StandardChecksOnHost")
             .containsExactlyElementsOf(EXPECTED_BEANS);
-        assertThat(CHECK_TYPES)
-            .allSatisfy(type -> assertThat(context.getBean(beanName(type)))
+        CHECK_TYPES.forEach(type ->
+            assertThat(context.getBean(beanName(type)))
                 .isExactlyInstanceOf(type)
                 .extracting("pgConnection")
                 .isSameAs(PG_CONNECTION_MOCK));
