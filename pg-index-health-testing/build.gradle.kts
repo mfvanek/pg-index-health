@@ -26,6 +26,7 @@ dependencies {
     implementation(libs.awaitility)
 
     testImplementation(testFixtures(project(":pg-index-health-model")))
+    testImplementation(testFixtures(project(":pg-index-health-connection")))
     testImplementation(testFixtures(project(":pg-index-health-jdbc-connection")))
     testImplementation("org.mockito:mockito-core")
     testRuntimeOnly(libs.postgresql)

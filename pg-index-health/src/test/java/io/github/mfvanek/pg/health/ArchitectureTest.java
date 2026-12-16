@@ -11,15 +11,17 @@
 package io.github.mfvanek.pg.health;
 
 import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import io.github.mfvanek.pg.health.checks.cluster.AbstractCheckOnCluster;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 @SuppressWarnings({"PMD.InstantiableUtilityClass", "PMD.TestClassWithoutTestCases"})
-@AnalyzeClasses(packages = "io.github.mfvanek.pg.health")
+@AnalyzeClasses(packages = "io.github.mfvanek.pg.health", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
     @ArchTest
@@ -29,4 +31,10 @@ class ArchitectureTest {
             .and().areAssignableTo(AbstractCheckOnCluster.class)
             .should().resideInAPackage("..checks.cluster")
             .as("All concrete cluster-level check classes should reside in the checks.cluster package");
+
+    @ArchTest
+    static final ArchRule CLASSES_SHOULD_NOT_DEPEND_ON_DATABASE_DRIVERS =
+        noClasses().that().resideOutsideOfPackage("..fixtures..")
+            .should().dependOnClassesThat().resideInAnyPackage("java.sql..", "javax.sql..", "io.r2dbc..", "reactor..")
+            .as("Classes must not depend on JDBC, R2DBC or Reactor: the database driver is hidden behind PgConnection");
 }

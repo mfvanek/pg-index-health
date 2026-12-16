@@ -11,7 +11,7 @@
 package io.github.mfvanek.pg.spring;
 
 import io.github.mfvanek.pg.connection.PgConnection;
-import io.github.mfvanek.pg.connection.PgConnectionImpl;
+import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -78,6 +78,6 @@ public class DatabaseStructureHealthAutoConfiguration {
                                      final Environment environment) {
         final DataSource dataSource = beanFactory.getBean(properties.getDatasourceBeanName(), DataSource.class);
         final String databaseUrl = environment.getProperty(properties.getDatasourceUrlPropertyName());
-        return PgConnectionImpl.ofUrl(dataSource, databaseUrl);
+        return JdbcPgConnection.ofUrl(dataSource, databaseUrl);
     }
 }

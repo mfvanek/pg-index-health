@@ -11,8 +11,8 @@
 package io.github.mfvanek.pg.connection.jdbc;
 
 import io.github.mfvanek.pg.connection.exception.PgSqlException;
+import io.github.mfvanek.pg.connection.jdbc.support.DatabaseAwareTestBase;
 import io.github.mfvanek.pg.connection.query.DbRow;
-import io.github.mfvanek.pg.connection.support.DatabaseAwareTestBase;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
@@ -104,7 +104,8 @@ class JdbcDbRowTest extends DatabaseAwareTestBase {
             assertThatThrownBy(() -> row.getString("unknown"))
                 .isInstanceOf(PgSqlException.class)
                 .hasCauseInstanceOf(SQLException.class)
-                .hasMessageContaining("unknown");
+                .hasMessageContaining("unknown")
+                .hasFieldOrPropertyWithValue("sqlState", "42703");
             assertThatThrownBy(() -> row.getLong("unknown"))
                 .isInstanceOf(PgSqlException.class)
                 .hasCauseInstanceOf(SQLException.class)

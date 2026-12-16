@@ -40,7 +40,7 @@ public final class ExecuteUtils {
              Statement statement = connection.createStatement()) {
             callback.execute(statement);
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw new PgSqlException(e.getMessage(), e.getSQLState(), e);
         }
     }
 
@@ -60,7 +60,7 @@ public final class ExecuteUtils {
             }
             connection.commit();
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw new PgSqlException(e.getMessage(), e.getSQLState(), e);
         }
     }
 }

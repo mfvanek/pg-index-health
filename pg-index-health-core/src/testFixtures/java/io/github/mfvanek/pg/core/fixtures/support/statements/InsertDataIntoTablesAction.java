@@ -83,7 +83,7 @@ public class InsertDataIntoTablesAction implements Runnable {
             insertClientStatement.executeUpdate();
             connection.commit();
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw new PgSqlException(e.getMessage(), e.getSQLState(), e);
         }
     }
 
@@ -115,7 +115,7 @@ public class InsertDataIntoTablesAction implements Runnable {
                 throw new IllegalStateException("An error occurred while retrieving a value from the sequence");
             }
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw new PgSqlException(e.getMessage(), e.getSQLState(), e);
         }
     }
 }

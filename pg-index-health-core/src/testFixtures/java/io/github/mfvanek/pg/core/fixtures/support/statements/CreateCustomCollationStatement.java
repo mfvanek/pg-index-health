@@ -59,7 +59,7 @@ public class CreateCustomCollationStatement extends AbstractDbStatement {
             rs.next();
             return rs.getBoolean(1);
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw new PgSqlException(e.getMessage(), e.getSQLState(), e);
         }
     }
 

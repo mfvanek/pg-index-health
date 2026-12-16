@@ -17,12 +17,12 @@ description = "pg-index-health is an embeddable schema linter for PostgreSQL tha
 
 dependencies {
     api(project(":pg-index-health-model"))
-    api(project(":pg-index-health-jdbc-connection"))
+    api(project(":pg-index-health-connection"))
     api(project(":pg-index-health-core"))
 
     testImplementation(project(":pg-index-health-testing"))
     testImplementation(testFixtures(project(":pg-index-health-model")))
-    testImplementation(testFixtures(project(":pg-index-health-jdbc-connection")))
+    testImplementation(testFixtures(project(":pg-index-health-connection")))
     testImplementation(testFixtures(project(":pg-index-health-core")))
     testImplementation("org.mockito:mockito-core")
     testImplementation(libs.awaitility)

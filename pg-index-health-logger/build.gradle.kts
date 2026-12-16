@@ -17,15 +17,17 @@ description = "pg-index-health-logger is a Java library for collecting and loggi
 
 dependencies {
     api(project(":pg-index-health-model"))
-    api(project(":pg-index-health-jdbc-connection"))
+    api(project(":pg-index-health-connection"))
     api(project(":pg-index-health-core"))
     api(project(":pg-index-health"))
 
+    testImplementation(project(":pg-index-health-jdbc-connection"))
     testImplementation(testFixtures(project(":pg-index-health-core")))
     testImplementation("org.mockito:mockito-core")
     testImplementation(libs.postgresql)
     testImplementation(libs.slf4j.simple)
     testImplementation(libs.slf4j.jul)
+    testImplementation(libs.arch.unit)
 
     testCompileOnly(libs.forbiddenapis)
 }

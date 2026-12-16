@@ -25,10 +25,11 @@ tasks.processResources {
 
 dependencies {
     api(project(":pg-index-health-model"))
-    api(project(":pg-index-health-jdbc-connection"))
+    api(project(":pg-index-health-connection"))
 
     testImplementation(project(":pg-index-health-testing"))
     testImplementation(testFixtures(project(":pg-index-health-model")))
+    testImplementation(testFixtures(project(":pg-index-health-connection")))
     testImplementation(testFixtures(project(":pg-index-health-jdbc-connection")))
     testImplementation("org.mockito:mockito-core")
     testImplementation(libs.postgresql)

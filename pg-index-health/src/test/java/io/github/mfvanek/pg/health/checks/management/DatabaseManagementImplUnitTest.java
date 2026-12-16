@@ -12,8 +12,8 @@ package io.github.mfvanek.pg.health.checks.management;
 
 import io.github.mfvanek.pg.connection.HighAvailabilityPgConnection;
 import io.github.mfvanek.pg.connection.PgConnection;
-import io.github.mfvanek.pg.connection.PgConnectionImpl;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
 import io.github.mfvanek.pg.core.statistics.StatisticsMaintenanceOnHost;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -52,8 +52,8 @@ class DatabaseManagementImplUnitTest {
         final StatisticsMaintenanceOnHost firstStatisticsMock = mock(StatisticsMaintenanceOnHost.class);
         final StatisticsMaintenanceOnHost secondStatisticsMock = mock(StatisticsMaintenanceOnHost.class);
         final DataSource dataSourceMock = mock(DataSource.class);
-        final PgConnection firstConnection = PgConnectionImpl.of(dataSourceMock, PgHostImpl.ofUrl("jdbc:postgresql://primary:6432"));
-        final PgConnection secondConnection = PgConnectionImpl.of(dataSourceMock, PgHostImpl.ofUrl("jdbc:postgresql://secondary:6432"));
+        final PgConnection firstConnection = JdbcPgConnection.of(dataSourceMock, PgHostImpl.ofUrl("jdbc:postgresql://primary:6432"));
+        final PgConnection secondConnection = JdbcPgConnection.of(dataSourceMock, PgHostImpl.ofUrl("jdbc:postgresql://secondary:6432"));
         final Function<PgConnection, StatisticsMaintenanceOnHost> statisticsOnHostFactory = pgConnection -> {
             if (pgConnection.equals(firstConnection)) {
                 return firstStatisticsMock;
