@@ -10,16 +10,18 @@ The following stays the same:
 - **bean names** — the uncapitalized simple class name of the check, e.g. `duplicatedIndexesCheckOnHost`;
 - **bean types** — the concrete check class, e.g. `DuplicatedIndexesCheckOnHost`;
 - **the set of beans** — one bean per standard check (see `Diagnostic`);
-- **class-level conditions** — the checks are registered only when a `PgConnection` bean exists.
+- **class-level conditions** — the checks are registered only when a `PgConnection` bean exists
+  (since this release, `pg.index.health.test.enabled` must also be `true` or absent;
+  see [starter-autoconfigure-module.md](starter-autoconfigure-module.md)).
 
 The following has changed:
 
-| Before                                                                                                        | After                                                                    |
-|---------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
-| A public `@Bean` method per check (e.g. `duplicatedIndexesCheckOnHost(PgConnection)`)                         | Removed                                                                  |
-| `@ConditionalOnMissingBean` on each check bean: a user-declared bean of the same type replaced the starter's  | Check beans are always registered                                        |
-| `@ConditionalOnClass(<check class>)` on each check bean                                                       | Removed: the checks and the starter always come from the same jar        |
-| An entry per check in the condition evaluation report (`--debug`)                                             | Only the entry for `DatabaseStructureChecksAutoConfiguration` is present |
+| Before                                                                                                       | After                                                                                                              |
+|--------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
+| A public `@Bean` method per check (e.g. `duplicatedIndexesCheckOnHost(PgConnection)`)                        | Removed                                                                                                            |
+| `@ConditionalOnMissingBean` on each check bean: a user-declared bean of the same type replaced the starter's | Check beans are always registered                                                                                  |
+| `@ConditionalOnClass(<check class>)` on each check bean                                                      | Removed: the check classes always come with the autoconfiguration (`pg-index-health-core` is its `api` dependency) |
+| An entry per check in the condition evaluation report (`--debug`)                                            | Only the entry for `DatabaseStructureChecksAutoConfiguration` is present                                           |
 
 If your application declares its own bean **with the type of a standard check**, it now clashes with the starter's bean:
 

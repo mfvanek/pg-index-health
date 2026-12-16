@@ -64,7 +64,8 @@ git submodule foreach --recursive git pull origin master
 | `pg-index-health-bom` | Bill of Materials for downstream dependency management. |
 | `jackson-integration/pg-index-health-model-jackson2-module` | Jackson 2 serializers/deserializers (Spring Boot 4 via `spring-boot-jackson2`, deprecated upstream). |
 | `jackson-integration/pg-index-health-model-jackson3-module` | Jackson 3 serializers/deserializers (Spring Boot 4 default). |
-| `spring-boot-integration/pg-index-health-test-starter` | Spring Boot auto-configuration starter (`DatabaseStructureChecksAutoConfiguration`, `DatabaseStructureHealthAutoConfiguration`). |
+| `spring-boot-integration/pg-index-health-test-autoconfigure` | Driver-agnostic auto-configuration shared by the starters (`DatabaseStructureChecksAutoConfiguration` with `StandardChecksRegistrar`, package `io.github.mfvanek.pg.spring.autoconfigure`). No JDBC. |
+| `spring-boot-integration/pg-index-health-test-starter` | JDBC Spring Boot starter (`DatabaseStructureHealthAutoConfiguration` creates `PgConnection` from a `DataSource`); depends on `pg-index-health-test-autoconfigure`. |
 | `spring-boot-integration/*-demo-app` | Demo applications (Java and Kotlin) that use the starter; not published, excluded from coverage aggregation. |
 
 SQL queries live in a **git submodule** — the `pg-index-health-sql` repository mounted at `pg-index-health-core/src/main/resources`
@@ -108,7 +109,7 @@ which `PgConnection.executeQuery` binds from `QueryParameters.of(PgContext)`.
    Its constructor takes a `HighAvailabilityPgConnection` and calls `super(haPgConnection, XCheckOnHost::new)`.
 6. **Register** — add a new entry to the `Diagnostic` enum in `pg-index-health-core/src/main/java/io/github/mfvanek/pg/core/checks/common/Diagnostic.java`
    (with the right `StandardCheckInfo` factory, see Architecture), then add the check class to `CHECK_TYPES` in
-   `DatabaseStructureChecksAutoConfiguration.StandardChecksRegistrar` of the Spring Boot starter (one line, same order as in `StandardChecksOnHost`). Also register the new check in `StandardChecksOnHost`
+   `DatabaseStructureChecksAutoConfiguration.StandardChecksRegistrar` in `pg-index-health-test-autoconfigure` (one line, same order as in `StandardChecksOnHost`). Also register the new check in `StandardChecksOnHost`
    (`pg-index-health-core/src/main/java/io/github/mfvanek/pg/core/checks/host/StandardChecksOnHost.java`) and `StandardChecksOnCluster`
    (`pg-index-health/src/main/java/io/github/mfvanek/pg/health/checks/cluster/StandardChecksOnCluster.java`),
    and add the expected `check_name:count` line to `StandardHealthLoggerTest` in `pg-index-health-logger`.
@@ -123,7 +124,7 @@ which `PgConnection.executeQuery` binds from `QueryParameters.of(PgContext)`.
 The build enforces:
 - **100% coverage** (JaCoCo) — zero missed classes, methods and lines, 100% instruction and branch coverage — no exceptions; add tests rather than exclusions.
 - **100% mutation score** (PiTest) in the modules that apply the `pg-index-health.pitest` plugin: `pg-index-health-model`, `pg-index-health-generator`,
-  `pg-index-health-connection`, `pg-index-health-jdbc-connection`, both Jackson modules and `pg-index-health-test-starter`. Every conditional there must be meaningfully tested.
+  `pg-index-health-connection`, `pg-index-health-jdbc-connection`, both Jackson modules, `pg-index-health-test-autoconfigure` and `pg-index-health-test-starter`. Every conditional there must be meaningfully tested.
 - **Checkstyle** (`config/checkstyle/checkstyle.xml`) — 199-char line limit; every Java file must start with the project copyright header
   (copy it from any existing file, e.g. `settings.gradle.kts` uses the same text).
 - **PMD** (`config/pmd/pmd.xml`) and **SpotBugs** (`config/spotbugs/exclude.xml`), zero warnings allowed.
@@ -173,8 +174,8 @@ Suppress the pattern for tests instead (e.g. the `<Class name="~.*Test"/>` match
 - **`@ConditionalOnMissingBean` required** — every `@Bean` method in the Spring Boot auto-configuration must carry this annotation; omitting it silently overrides user-provided beans.
   Check beans are the deliberate exception: they are registered by `StandardChecksRegistrar` (a `BeanRegistrar`) from `CHECK_TYPES` without this condition.
 - **Partitioned table tests** — if a check is relevant to partitioned tables, test it explicitly; JaCoCo enforces 100% branch coverage so a missing path fails the build.
-- **Diagnostic enum + starter** — forgetting either the `Diagnostic` entry or the starter's `CHECK_TYPES` line leaves the check invisible to the auto-configured integration
-  (`DatabaseStructureHealthAutoConfigurationFilteringTest` compares the bean count with `Diagnostic.values()`).
+- **Diagnostic enum + starter** — forgetting either the `Diagnostic` entry or the `CHECK_TYPES` line in `pg-index-health-test-autoconfigure` leaves the check invisible to the auto-configured integration
+  (`DatabaseStructureChecksAutoConfigurationTest.beansCompleteness` compares the bean count with `Diagnostic.values()`).
 - **New packages** — a new package in a production module must be exported in that module's `module-info.java` (and get a `package-info.java` with `@NullMarked`).
 
 ## Null safety

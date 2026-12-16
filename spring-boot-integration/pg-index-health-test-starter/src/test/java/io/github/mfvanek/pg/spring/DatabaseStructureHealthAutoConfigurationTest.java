@@ -12,8 +12,10 @@ package io.github.mfvanek.pg.spring;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
 
@@ -227,6 +229,16 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
                     startupFailure=org.springframework.beans.factory.BeanCreationException] failed to start""")
                 .hasStackTraceContaining("Factory method 'pgConnection' threw exception with message: null");
         }
+    }
+
+    @Test
+    void checksAutoConfigurationShouldRunAfterThisAutoConfiguration() {
+        final AutoConfiguration annotation = DatabaseStructureChecksAutoConfiguration.class.getAnnotation(AutoConfiguration.class);
+        assertThat(annotation)
+            .isNotNull();
+        assertThat(annotation.afterName())
+            .as("The checks need the PgConnection bean created by this autoconfiguration")
+            .contains(DatabaseStructureHealthAutoConfiguration.class.getName());
     }
 
     private void assertThatBeansPresent(@NonNull final ConfigurableApplicationContext context) {

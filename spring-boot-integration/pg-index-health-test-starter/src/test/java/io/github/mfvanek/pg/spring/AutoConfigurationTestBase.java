@@ -13,6 +13,7 @@ package io.github.mfvanek.pg.spring;
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.core.checks.common.DatabaseCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.StandardChecksOnHost;
+import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
 import org.jspecify.annotations.NonNull;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -74,7 +75,7 @@ abstract class AutoConfigurationTestBase {
             .isInstanceOfAny(EXPECTED_TYPES);
     }
 
-    protected static List<Class<?>> getCheckTypes() {
+    private static List<Class<?>> getCheckTypes() {
         final PgConnection pgConnectionMock = mock(PgConnection.class);
         return new StandardChecksOnHost().apply(pgConnectionMock).stream()
             .<Class<?>>map(Object::getClass)
