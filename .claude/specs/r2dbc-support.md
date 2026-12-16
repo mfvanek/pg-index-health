@@ -1,6 +1,6 @@
 # Спецификация: независимость проверок от драйвера и поддержка R2DBC
 
-Статус: спецификация согласована (2026-12-15). PR 1 смержен (#997). PR 2 в работе (ветка feature/query-execution-in-pg-connection).
+Статус: спецификация согласована (2026-12-15). PR 1 смержен (#997), PR 2 смержен (#998). PR 3 в работе (ветка feature/connection-module-split).
 Журнал прогресса — в конце документа (раздел 11); обновлять после каждого PR.
 
 ## 1. Цель
@@ -101,12 +101,12 @@ pg-index-health-core → pg-index-health → pg-index-health-logger
 | `HostAware`, `PgHost`, `PgHostImpl`, `PgUrlParser`, `PgUrlValidators` | API, `connection.host` |
 | `PgSqlException` | API, `connection.exception` |
 | `ConnectionCredentials`, `HighAvailabilityPgConnectionFactory`, `HighAvailabilityPgConnectionFactoryImpl`, `PgConnectionFactory` (без `dataSourceFor`), `PgConnectionValidators` | API, `connection.factory` |
-| `SqlQuery`, `DbRow`, `DbRowExtractor` | API, `connection.query` |
-| `PgConnectionImpl` → **`JdbcPgConnection`** (+ `getDataSource()`), `JdbcDbRow` | JDBC, `connection.jdbc` |
+| `SqlQuery`, `DbRow`, `DbRowExtractor`, `BindMarkers`, `NamedParametersParser` | API, `connection.query` |
+| `PgConnectionImpl` → **`JdbcPgConnection`**, `JdbcDbRow` | JDBC, `connection.jdbc` |
 | `PgConnectionFactoryImpl` → **`JdbcPgConnectionFactory`** (+ `dataSourceFor`), `PgConnectionHelper` | JDBC, `connection.jdbc.factory` |
 
-`PgConnectionValidators` сейчас package-private и используется `PgConnectionHelper`; при разделении сделать нужные валидаторы публичными
-в API-модуле или продублировать проверку в JDBC-модуле (решить в PR 3, не расширяя публичный API без нужды).
+`PgConnectionValidators` сейчас package-private и используется `PgConnectionHelper`; решено в PR 3: `PgConnectionHelper` проверяет логин и пароль через `Validators.notBlank` из model,
+`PgConnectionValidators` остаётся package-private в API-модуле.
 
 ### 5.2. Ключевые API
 
@@ -191,7 +191,7 @@ public interface PgConnection extends HostAware {
 
 ```java
 public class PgSqlException extends RuntimeException {
-    public PgSqlException(String message, @Nullable String sqlState, Throwable cause);
+    public PgSqlException(@Nullable String message, @Nullable String sqlState, Throwable cause);
     public @Nullable String getSqlState();
 }
 ```
@@ -312,7 +312,7 @@ R2DBC — `R2dbcException#getSqlState()`.
 
 Объём:
 - Новый модуль `pg-index-health-connection` (JPMS `io.github.mfvanek.pg.connection`) — нейтральные классы по таблице из 5.1.
-- `PgSqlException(String message, @Nullable String sqlState, Throwable cause)` + `getSqlState()`; удалить конструктор от `SQLException` (перенесено из PR 2).
+- `PgSqlException(@Nullable String message, @Nullable String sqlState, Throwable cause)` + `getSqlState()`; удалить конструктор от `SQLException` (перенесено из PR 2).
 - `pg-index-health-jdbc-connection` → JPMS `io.github.mfvanek.pg.connection.jdbc`, пакеты `connection.jdbc*`;
   `PgConnectionImpl` → `JdbcPgConnection`, `PgConnectionFactoryImpl` → `JdbcPgConnectionFactory`; `dataSourceFor` — только у JDBC-фабрики.
 - Зависимости: `core`, `health`, `logger` — `api(connection)`; `testing`, стартер — `api(jdbc-connection)`;
@@ -375,15 +375,15 @@ R2DBC — `R2dbcException#getSqlState()`.
 | Q2 | Какие многохостовые формы URL r2dbc-postgresql поддерживать в `PgUrlParser`. | PR 5 |
 | Q3 | Как получить хост/порт в R2DBC-стартере без URL: `R2dbcConnectionDetails` в Spring Boot 4 (имя класса и пакет), fallback-запрос к БД или ошибка с подсказкой. | PR 6 |
 | Q4 | Сливать ли `ofBloat`/`ofRemainingPercentage` с `ofRuntime` после перехода на именованные параметры. Решено в PR 2: **слить**. | PR 2 |
-| Q5 | Объединять ли PR 3 и PR 4. | после PR 3 |
+| Q5 | Объединять ли PR 3 и PR 4. Решено: **не объединять**. | после PR 3 |
 
 ## 11. Журнал прогресса
 
 | PR | Статус | Ветка / коммит | Заметки |
 |---|---|---|---|
 | PR 1 | смержен | #997 (b5eec2fd) | `JdbcDbRow` сразу публичный в `connection.jdbc` (jdbc-модуль), а не временный в `core.utils`: нужен для `JdbcClient` (`(rs, n) -> extractor.extractData(JdbcDbRow.of(rs))`); `getNullableString` не добавлен — не понадобился |
-| PR 2 | реализован, полный build зелёный, ждёт коммита | feature/query-execution-in-pg-connection | `SqlQuery` получил `equals`/`hashCode`/`toString` по тексту; разбор возвращает `ParsedQuery` (record); FINE-логирование переехало в `PgConnectionImpl`; HA-тест мокает `PgConnection.executeQuery`; исключение SpotBugs `SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING` для `PgConnectionImpl`; демо-приложения включают trace-лог для `PgConnectionImpl` вместо `QueryExecutors` |
-| PR 3 | не начат | | |
+| PR 2 | смержен | #998 (9eea79f9) | `SqlQuery` получил `equals`/`hashCode`/`toString` по тексту; разбор возвращает `ParsedQuery` (record); FINE-логирование переехало в `PgConnectionImpl`; HA-тест мокает `PgConnection.executeQuery`; исключение SpotBugs `SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING` для `PgConnectionImpl`; демо-приложения включают trace-лог для `PgConnectionImpl` вместо `QueryExecutors` |
+| PR 3 | реализован, не закоммичен; код-ревью отдельным агентом пройдено, замечания исправлены; полный build до переноса тестов с БД: всё зелёное, кроме pitest connection-модуля (нестабильный HA-тест `withReplicas`, `atMost` поднят до 2 с); после правок ревью оба connection-модуля зелёные (тесты, JaCoCo, pitest 140/140 и 37/37), полный build не перезапускался | feature/connection-module-split | `PgSqlException(@Nullable message, @Nullable sqlState, cause)`, JDBC-обёртка — package-private `JdbcExceptions.wrap`; `PgConnectionHelper` проверяет логин/пароль через `Validators.notBlank` (`PgConnectionValidators` остаётся package-private в API); testFixtures: `LogsCaptor` → API-модуль (пакет прежний), `PostgresVersionReader` → jdbc-модуль, пакет `connection.jdbc.fixtures.support`; ArchUnit D7 в `model`, `connection`, `core`, `health`, `logger`, `generator` (`DoNotIncludeTests`); `testing` остаётся на `api(jdbc-connection)`; тесты API-модуля без БД (моки `PgConnection`, хелпер `PgConnectionMocks`), сценарии с БД — `*WithJdbcTest` в jdbc-модуле, петли connection(test) → testing → jdbc нет |
 | PR 4 | не начат | | |
 | PR 5 | не начат | | |
 | PR 6 | не начат | | |

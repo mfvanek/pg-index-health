@@ -4,13 +4,13 @@
 
 Extractors no longer depend on JDBC. The interface `io.github.mfvanek.pg.core.checks.common.ResultSetExtractor`
 (with `java.sql.ResultSet` in its signature) has been **removed** without a deprecation period.
-It is replaced by two new interfaces in the `io.github.mfvanek.pg.connection.query` package (module `pg-index-health-jdbc-connection`):
+It is replaced by two new interfaces in the `io.github.mfvanek.pg.connection.query` package (module `pg-index-health-connection`):
 
 - `DbRowExtractor<T>` — maps a single row of a query result to a domain object: `T extractData(DbRow row)`;
 - `DbRow` — a driver-agnostic view of the current row with methods
   `getString`, `getLong`, `getDouble`, `getBoolean`, `getStringArray` and `getObject(columnName, type)`.
 
-The new class `io.github.mfvanek.pg.connection.jdbc.JdbcDbRow` adapts a JDBC `ResultSet` to `DbRow`.
+The new class `io.github.mfvanek.pg.connection.jdbc.JdbcDbRow` (module `pg-index-health-jdbc-connection`) adapts a JDBC `ResultSet` to `DbRow`.
 
 | Before                                                             | After                                                                   |
 |--------------------------------------------------------------------|-------------------------------------------------------------------------|

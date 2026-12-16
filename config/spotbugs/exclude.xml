@@ -6,12 +6,12 @@
     </Match>
     <Match>
         <Bug pattern="NSE_NON_SYMMETRIC_EQUALS"/>
-        <Class name="io.github.mfvanek.pg.connection.PgConnectionImpl"/>
+        <Class name="io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection"/>
     </Match>
     <!-- The query text comes from SqlQuery written by developers; all values are bound as parameters -->
     <Match>
         <Bug pattern="SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING"/>
-        <Class name="io.github.mfvanek.pg.connection.PgConnectionImpl"/>
+        <Class name="io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection"/>
     </Match>
     <Match>
         <Bug pattern="WEM_WEAK_EXCEPTION_MESSAGING,PRMC_POSSIBLY_REDUNDANT_METHOD_CALLS,AI_ANNOTATION_ISSUES_NEEDS_NULLABLE,PSC_PRESIZE_COLLECTIONS"/>

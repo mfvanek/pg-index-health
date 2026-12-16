@@ -6,7 +6,7 @@ Checks no longer execute JDBC statements themselves: the connection executes que
 SQL queries now keep their named parameters (e.g. `:schema_name_param`) until execution;
 the driver adapter replaces them with its own bind markers and binds the values.
 
-New types in the `io.github.mfvanek.pg.connection.query` package (module `pg-index-health-jdbc-connection`):
+New types in the `io.github.mfvanek.pg.connection.query` package (module `pg-index-health-connection`):
 
 - `SqlQuery` — an immutable SQL query with named parameters, parsed once: `SqlQuery.of(sql)`, `getSql()`, `getParameterNames()`;
 - `BindMarkers` — the style of positional bind markers used by a driver (`?` for JDBC, `$1` for PostgreSQL itself).

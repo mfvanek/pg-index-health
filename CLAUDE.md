@@ -54,9 +54,10 @@ git submodule foreach --recursive git pull origin master
 | Module | Role |
 |---|---|
 | `pg-index-health-model` | Domain classes (indexes, tables, columns, constraints, predicates, etc.). Null-annotated with JSpecify. |
-| `pg-index-health-core` | Host-level checks — each extends `AbstractCheckOnHost`. JDBC + `pg_catalog` queries. Its `src/testFixtures` holds the shared check test fixtures (`DatabasePopulator`, `*Statement` classes, test base classes). |
+| `pg-index-health-core` | Host-level checks — each extends `AbstractCheckOnHost`. Queries `pg_catalog` through `PgConnection` (no JDBC). Its `src/testFixtures` holds the shared check test fixtures (`DatabasePopulator`, `*Statement` classes, test base classes). |
 | `pg-index-health` | Cluster-level checks — each extends `AbstractCheckOnCluster`. Aggregates host checks. |
-| `pg-index-health-jdbc-connection` | JDBC abstraction for HA clusters (`HighAvailabilityPgConnection`, wraps Apache DBCP2). |
+| `pg-index-health-connection` | Driver-agnostic connection API (`PgConnection`, `HighAvailabilityPgConnection`, `PgHost`, `SqlQuery`, `DbRow`, `DbRowExtractor`, `PgSqlException`). No `java.sql`. |
+| `pg-index-health-jdbc-connection` | JDBC implementation in `connection.jdbc*` packages (`JdbcPgConnection`, `JdbcPgConnectionFactory` wrapping Apache DBCP2, `JdbcDbRow`). Used by `pg-index-health-testing` and the starter. |
 | `pg-index-health-generator` | Generates corrective SQL migrations from check results. Extend when a new check type has a natural corrective SQL migration (e.g., `CREATE INDEX`, `ALTER TABLE`). |
 | `pg-index-health-testing` | Testcontainers wrappers for a single PostgreSQL container and an HA cluster (`PostgreSqlContainerWrapper`, `PostgreSqlClusterWrapper`). |
 | `pg-index-health-logger` | Collects all check results and logs them as `check_name:count` lines (`StandardHealthLogger`). |
@@ -122,7 +123,7 @@ which `PgConnection.executeQuery` binds from `QueryParameters.of(PgContext)`.
 The build enforces:
 - **100% coverage** (JaCoCo) — zero missed classes, methods and lines, 100% instruction and branch coverage — no exceptions; add tests rather than exclusions.
 - **100% mutation score** (PiTest) in the modules that apply the `pg-index-health.pitest` plugin: `pg-index-health-model`, `pg-index-health-generator`,
-  `pg-index-health-jdbc-connection`, both Jackson modules and `pg-index-health-test-starter`. Every conditional there must be meaningfully tested.
+  `pg-index-health-connection`, `pg-index-health-jdbc-connection`, both Jackson modules and `pg-index-health-test-starter`. Every conditional there must be meaningfully tested.
 - **Checkstyle** (`config/checkstyle/checkstyle.xml`) — 199-char line limit; every Java file must start with the project copyright header
   (copy it from any existing file, e.g. `settings.gradle.kts` uses the same text).
 - **PMD** (`config/pmd/pmd.xml`) and **SpotBugs** (`config/spotbugs/exclude.xml`), zero warnings allowed.

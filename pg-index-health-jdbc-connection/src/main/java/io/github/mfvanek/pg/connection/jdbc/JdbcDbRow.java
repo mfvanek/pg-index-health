@@ -10,7 +10,6 @@
 
 package io.github.mfvanek.pg.connection.jdbc;
 
-import io.github.mfvanek.pg.connection.exception.PgSqlException;
 import io.github.mfvanek.pg.connection.query.DbRow;
 import org.jspecify.annotations.Nullable;
 
@@ -23,7 +22,7 @@ import java.util.Objects;
  * An implementation of {@link DbRow} on top of a JDBC {@link ResultSet}.
  * <p>
  * It reads the row the given {@code ResultSet} is currently positioned on, so a single instance can be reused
- * while iterating over the {@code ResultSet}. {@link SQLException}s are rethrown as {@link PgSqlException}.
+ * while iterating over the {@code ResultSet}. {@link SQLException}s are rethrown as {@link io.github.mfvanek.pg.connection.exception.PgSqlException}.
  * <p>
  * It also allows using standard extractors with Spring's {@code JdbcClient} or {@code JdbcTemplate}:
  * <pre>{@code
@@ -52,7 +51,7 @@ public final class JdbcDbRow implements DbRow {
         try {
             return Objects.requireNonNull(resultSet.getString(columnName), () -> nullValueMessage(columnName));
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw JdbcExceptions.wrap(e);
         }
     }
 
@@ -64,7 +63,7 @@ public final class JdbcDbRow implements DbRow {
         try {
             return resultSet.getLong(columnName);
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw JdbcExceptions.wrap(e);
         }
     }
 
@@ -76,7 +75,7 @@ public final class JdbcDbRow implements DbRow {
         try {
             return resultSet.getDouble(columnName);
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw JdbcExceptions.wrap(e);
         }
     }
 
@@ -88,7 +87,7 @@ public final class JdbcDbRow implements DbRow {
         try {
             return resultSet.getBoolean(columnName);
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw JdbcExceptions.wrap(e);
         }
     }
 
@@ -101,7 +100,7 @@ public final class JdbcDbRow implements DbRow {
             final Array array = Objects.requireNonNull(resultSet.getArray(columnName), () -> nullValueMessage(columnName));
             return (String[]) array.getArray();
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw JdbcExceptions.wrap(e);
         }
     }
 
@@ -113,7 +112,7 @@ public final class JdbcDbRow implements DbRow {
         try {
             return resultSet.getObject(columnName, type);
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw JdbcExceptions.wrap(e);
         }
     }
 

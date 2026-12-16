@@ -60,7 +60,7 @@ public abstract class StatisticsAwareTestBase extends DatabaseAwareTestBase {
                 return resultSet.getLong(2);
             }
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw new PgSqlException(e.getMessage(), e.getSQLState(), e);
         }
     }
 
@@ -85,7 +85,7 @@ public abstract class StatisticsAwareTestBase extends DatabaseAwareTestBase {
                 return resultSet.getBoolean(1);
             }
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw new PgSqlException(e.getMessage(), e.getSQLState(), e);
         }
     }
 
@@ -101,7 +101,7 @@ public abstract class StatisticsAwareTestBase extends DatabaseAwareTestBase {
                 statement.execute(String.format(Locale.ROOT, "select count(*) from %s.accounts where client_id = 1::bigint", schemaName));
             }
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw new PgSqlException(e.getMessage(), e.getSQLState(), e);
         }
         collectStatistics(schemaName);
     }
@@ -120,7 +120,7 @@ public abstract class StatisticsAwareTestBase extends DatabaseAwareTestBase {
                 statement.execute(String.format(Locale.ROOT, "select count(*) from %s.%s", schemaName, tableName));
             }
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw new PgSqlException(e.getMessage(), e.getSQLState(), e);
         }
         collectStatistics();
     }

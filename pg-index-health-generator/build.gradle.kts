@@ -20,5 +20,6 @@ dependencies {
     api(project(":pg-index-health-model"))
 
     testImplementation(testFixtures(project(":pg-index-health-model")))
-    testImplementation(testFixtures(project(":pg-index-health-jdbc-connection")))
+    testImplementation(testFixtures(project(":pg-index-health-connection")))
+    testImplementation(libs.arch.unit)
 }

@@ -10,7 +10,7 @@
 
 package io.github.mfvanek.pg.core.utils;
 
-import io.github.mfvanek.pg.connection.fixtures.support.PostgresVersionReader;
+import io.github.mfvanek.pg.connection.jdbc.fixtures.support.PostgresVersionReader;
 import io.github.mfvanek.pg.core.fixtures.support.DatabaseAwareTestBase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

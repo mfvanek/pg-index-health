@@ -10,9 +10,9 @@
 
 package io.github.mfvanek.pg.core.checks.host;
 
-import io.github.mfvanek.pg.connection.PgConnectionImpl;
 import io.github.mfvanek.pg.connection.exception.PgSqlException;
 import io.github.mfvanek.pg.connection.fixtures.support.LogsCaptor;
+import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
 import io.github.mfvanek.pg.core.checks.common.ExecutionTopology;
 import io.github.mfvanek.pg.core.fixtures.support.DatabaseAwareTestBase;
 import io.github.mfvanek.pg.model.context.PgContext;
@@ -35,7 +35,7 @@ class AbstractCheckOnHostTest extends DatabaseAwareTestBase {
 
     @Test
     void securityTest() {
-        try (LogsCaptor ignored = new LogsCaptor(PgConnectionImpl.class, Level.FINEST)) {
+        try (LogsCaptor ignored = new LogsCaptor(JdbcPgConnection.class, Level.FINEST)) {
             executeTestOnDatabase(PgContext.DEFAULT_SCHEMA_NAME, dbp -> dbp.withBooleanAndNullValuesInIndexes().withData(), ctx -> {
                 final long before = getRowsCount(ctx.getSchemaName(), "clients");
                 assertThat(before).isEqualTo(1001L);
@@ -74,7 +74,7 @@ class AbstractCheckOnHostTest extends DatabaseAwareTestBase {
                 return resultSet.getLong(1);
             }
         } catch (SQLException e) {
-            throw new PgSqlException(e);
+            throw new PgSqlException(e.getMessage(), e.getSQLState(), e);
         }
     }
 }

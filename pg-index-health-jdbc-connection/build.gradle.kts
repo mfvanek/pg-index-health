@@ -15,14 +15,15 @@ plugins {
     id("pg-index-health.mandatory-test-fixtures-javadoc")
 }
 
-description = "pg-index-health-jdbc-connection is an abstraction of a connection to a high-availability PostgreSQL cluster."
+description = "pg-index-health-jdbc-connection is a JDBC implementation of a connection to a high-availability PostgreSQL cluster."
 
 dependencies {
-    api(project(":pg-index-health-model"))
+    api(project(":pg-index-health-connection"))
     implementation(libs.apache.commons.dbcp2)
 
     testImplementation(project(":pg-index-health-testing"))
     testImplementation(testFixtures(project(":pg-index-health-model")))
+    testImplementation(testFixtures(project(":pg-index-health-connection")))
     testImplementation("org.mockito:mockito-core")
     testImplementation(libs.equalsverifier)
     testImplementation(libs.awaitility)

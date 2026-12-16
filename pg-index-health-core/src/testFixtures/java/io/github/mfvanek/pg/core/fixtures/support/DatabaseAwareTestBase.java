@@ -13,10 +13,10 @@ package io.github.mfvanek.pg.core.fixtures.support;
 import io.github.mfvanek.pg.connection.HighAvailabilityPgConnection;
 import io.github.mfvanek.pg.connection.HighAvailabilityPgConnectionImpl;
 import io.github.mfvanek.pg.connection.PgConnection;
-import io.github.mfvanek.pg.connection.PgConnectionImpl;
 import io.github.mfvanek.pg.connection.factory.ConnectionCredentials;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.testing.PostgreSqlContainerWrapper;
 
@@ -42,7 +42,7 @@ public abstract class DatabaseAwareTestBase {
      * @return a {@link PgConnection} instance
      */
     protected static PgConnection getPgConnection() {
-        return PgConnectionImpl.of(getDataSource(), getHost());
+        return JdbcPgConnection.of(getDataSource(), getHost());
     }
 
     /**

@@ -12,7 +12,7 @@ package io.github.mfvanek.pg.health.logger;
 
 import io.github.mfvanek.pg.connection.PrimaryHostDeterminerImpl;
 import io.github.mfvanek.pg.connection.factory.HighAvailabilityPgConnectionFactoryImpl;
-import io.github.mfvanek.pg.connection.factory.PgConnectionFactoryImpl;
+import io.github.mfvanek.pg.connection.jdbc.factory.JdbcPgConnectionFactory;
 import io.github.mfvanek.pg.core.checks.common.CheckNameAware;
 import io.github.mfvanek.pg.core.checks.common.Diagnostic;
 import io.github.mfvanek.pg.core.fixtures.support.DatabaseConfigurer;
@@ -59,7 +59,7 @@ class StandardHealthLoggerTest extends StatisticsAwareTestBase {
         .withTableWhereAllColumnsNullable();
 
     private final HealthLogger healthLogger = new StandardHealthLogger(
-        getConnectionCredentials(), new HighAvailabilityPgConnectionFactoryImpl(new PgConnectionFactoryImpl(), new PrimaryHostDeterminerImpl()), new StandardChecksOnCluster());
+        getConnectionCredentials(), new HighAvailabilityPgConnectionFactoryImpl(new JdbcPgConnectionFactory(), new PrimaryHostDeterminerImpl()), new StandardChecksOnCluster());
 
     @Test
     void completenessTest() {

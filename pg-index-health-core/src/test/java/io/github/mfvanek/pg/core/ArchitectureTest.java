@@ -11,6 +11,7 @@
 package io.github.mfvanek.pg.core;
 
 import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
@@ -18,9 +19,10 @@ import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.core.checks.host.AbstractCheckOnHost;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 @SuppressWarnings({"PMD.InstantiableUtilityClass", "PMD.TestClassWithoutTestCases"})
-@AnalyzeClasses(packages = "io.github.mfvanek.pg.core")
+@AnalyzeClasses(packages = "io.github.mfvanek.pg.core", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
     @ArchTest
@@ -38,4 +40,10 @@ class ArchitectureTest {
             .and().areAssignableTo(AbstractCheckOnHost.class)
             .should().resideInAPackage("..checks.host")
             .as("All concrete host-level check classes should reside in the checks.host package");
+
+    @ArchTest
+    static final ArchRule CLASSES_SHOULD_NOT_DEPEND_ON_DATABASE_DRIVERS =
+        noClasses().that().resideOutsideOfPackage("..fixtures..")
+            .should().dependOnClassesThat().resideInAnyPackage("java.sql..", "javax.sql..", "io.r2dbc..", "reactor..")
+            .as("Classes must not depend on JDBC, R2DBC or Reactor: the database driver is hidden behind PgConnection");
 }
