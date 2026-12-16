@@ -10,6 +10,8 @@
 
 package io.github.mfvanek.pg.core.checks.common;
 
+import io.github.mfvanek.pg.connection.query.SqlQuery;
+
 /**
  * Represents an entity that can identify, process, and execute SQL-based checks or diagnostics.
  * This interface supports retrieving metadata about such checks and defines methods
@@ -21,16 +23,9 @@ package io.github.mfvanek.pg.core.checks.common;
 public interface CheckInfo extends CheckTypeAware, TopologyAware {
 
     /**
-     * Retrieves the associated JDBC-compatible SQL query.
+     * Retrieves the associated SQL query with named parameters.
      *
      * @return SQL query
      */
-    String getSqlQuery();
-
-    /**
-     * Retrieves the lambda which executes the associated SQL query.
-     *
-     * @return {@code QueryExecutor}
-     */
-    QueryExecutor getQueryExecutor();
+    SqlQuery getSqlQuery();
 }

@@ -28,22 +28,16 @@ class StatisticsMaintenanceOnHostImplUnitTest {
     @SuppressWarnings("ConstantConditions")
     @Test
     void shouldFailOnNullArguments() {
-        assertThatThrownBy(() -> new StatisticsMaintenanceOnHostImpl(null, null))
+        assertThatThrownBy(() -> new StatisticsMaintenanceOnHostImpl(null))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("pgConnection cannot be null");
-
-        final PgConnection connectionMock = mock(PgConnection.class);
-        assertThatThrownBy(() -> new StatisticsMaintenanceOnHostImpl(connectionMock, null))
-            .isInstanceOf(NullPointerException.class)
-            .hasMessage("queryExecutor cannot be null");
     }
 
     @Test
     void resetStatisticsShouldReturnFalseOnEmptyResultSet() {
         final PgConnection connectionMock = mock(PgConnection.class);
-        final StatisticsQueryExecutor executorMock = mock(StatisticsQueryExecutor.class);
-        final StatisticsMaintenanceOnHost maintenance = new StatisticsMaintenanceOnHostImpl(connectionMock, executorMock);
-        when(executorMock.executeQuery(any(), any(), any()))
+        final StatisticsMaintenanceOnHost maintenance = new StatisticsMaintenanceOnHostImpl(connectionMock);
+        when(connectionMock.executeQuery(any(), any()))
             .thenReturn(List.of());
         assertThat(maintenance.resetStatistics())
             .isFalse();
@@ -52,9 +46,8 @@ class StatisticsMaintenanceOnHostImplUnitTest {
     @Test
     void resetStatisticsShouldReturnFalseWhenFirstRowIsFalse() {
         final PgConnection connectionMock = mock(PgConnection.class);
-        final StatisticsQueryExecutor executorMock = mock(StatisticsQueryExecutor.class);
-        final StatisticsMaintenanceOnHost maintenance = new StatisticsMaintenanceOnHostImpl(connectionMock, executorMock);
-        when(executorMock.executeQuery(any(), any(), any()))
+        final StatisticsMaintenanceOnHost maintenance = new StatisticsMaintenanceOnHostImpl(connectionMock);
+        when(connectionMock.executeQuery(any(), any()))
             .thenReturn(List.of(Boolean.FALSE, Boolean.TRUE));
         assertThat(maintenance.resetStatistics())
             .isFalse();
@@ -63,9 +56,8 @@ class StatisticsMaintenanceOnHostImplUnitTest {
     @Test
     void getLastStatsResetTimestampShouldReturnEmptyOptionalWhenNoResultFromDatabase() {
         final PgConnection connectionMock = mock(PgConnection.class);
-        final StatisticsQueryExecutor executorMock = mock(StatisticsQueryExecutor.class);
-        final StatisticsMaintenanceOnHost maintenance = new StatisticsMaintenanceOnHostImpl(connectionMock, executorMock);
-        when(executorMock.executeQuery(any(), any(), any()))
+        final StatisticsMaintenanceOnHost maintenance = new StatisticsMaintenanceOnHostImpl(connectionMock);
+        when(connectionMock.executeQuery(any(), any()))
             .thenReturn(List.of());
         assertThat(maintenance.getLastStatsResetTimestamp())
             .isEmpty();

@@ -1,6 +1,6 @@
 # Спецификация: независимость проверок от драйвера и поддержка R2DBC
 
-Статус: спецификация согласована (2026-12-15). PR 1 в работе (ветка feature/db-row-extractor).
+Статус: спецификация согласована (2026-12-15). PR 1 смержен (#997). PR 2 в работе (ветка feature/query-execution-in-pg-connection).
 Журнал прогресса — в конце документа (раздел 11); обновлять после каждого PR.
 
 ## 1. Цель
@@ -296,8 +296,9 @@ R2DBC — `R2dbcException#getSqlState()`.
 Объём:
 - `SqlQuery`, `BindMarkers` в `connection.query`; логика и тесты `NamedParametersParser` переезжают туда.
 - `PgConnection#executeQuery(SqlQuery, Map, DbRowExtractor)`; реализация в `PgConnectionImpl` (использует `JdbcDbRow`).
-- Удалить `PgConnection#getDataSource()` из интерфейса; `PgConnectionImpl#getDataSource()` остаётся у класса (нужен тестам и стартеру).
-- `PgSqlException(String, String, Throwable)` + `getSqlState()`; удалить конструктор от `SQLException`.
+- Удалить `getDataSource()` из `PgConnection` и из `PgConnectionImpl` (решение: фабрики возвращают `PgConnection`, доступа к `DataSource` через соединение нет).
+- `PgSqlException(String, String, Throwable)` перенесён в PR 3 (нужен только при выносе в API-модуль).
+- Фабрики `ofBloat`/`ofRemainingPercentage` удалены, `Diagnostic` использует `ofRuntime` (Q4).
 - `PrimaryHostDeterminerImpl`, `StatisticsMaintenanceOnHostImpl` через `pgConnection.executeQuery`.
 - `core`: удалить `QueryExecutor`, `QueryExecutors`, `StatisticsQueryExecutor`, `NamedParametersParser`; `CheckInfo#getSqlQuery()` → `SqlQuery`;
   `QueryParameters.of(PgContext)`; `StandardCheckInfo.ofStatic(name, sqlWithNamedParams)`; `SqlQueryReader` без подстановки `?`.
@@ -311,6 +312,7 @@ R2DBC — `R2dbcException#getSqlState()`.
 
 Объём:
 - Новый модуль `pg-index-health-connection` (JPMS `io.github.mfvanek.pg.connection`) — нейтральные классы по таблице из 5.1.
+- `PgSqlException(String message, @Nullable String sqlState, Throwable cause)` + `getSqlState()`; удалить конструктор от `SQLException` (перенесено из PR 2).
 - `pg-index-health-jdbc-connection` → JPMS `io.github.mfvanek.pg.connection.jdbc`, пакеты `connection.jdbc*`;
   `PgConnectionImpl` → `JdbcPgConnection`, `PgConnectionFactoryImpl` → `JdbcPgConnectionFactory`; `dataSourceFor` — только у JDBC-фабрики.
 - Зависимости: `core`, `health`, `logger` — `api(connection)`; `testing`, стартер — `api(jdbc-connection)`;
@@ -369,18 +371,18 @@ R2DBC — `R2dbcException#getSqlState()`.
 
 | № | Вопрос | Когда решить |
 |---|---|---|
-| Q1 | Отвергать ли в `SqlQuery` голый `?` вне литералов (подсказка мигрирующим пользователям, которые передают уже разобранный SQL) — ценой запрета jsonb-операторов `?`, `?\|`, `?&` в пользовательских запросах. Предложение: отвергать с понятным сообщением. | PR 2 |
+| Q1 | Отвергать ли в `SqlQuery` голый `?` вне литералов (подсказка мигрирующим пользователям, которые передают уже разобранный SQL) — ценой запрета jsonb-операторов `?`, `?\|`, `?&` в пользовательских запросах. Решено в PR 2: **не отвергать** — удалённый `NamedParametersParser` и так даёт ошибку компиляции, а jsonb-операторы продолжают работать. | PR 2 |
 | Q2 | Какие многохостовые формы URL r2dbc-postgresql поддерживать в `PgUrlParser`. | PR 5 |
 | Q3 | Как получить хост/порт в R2DBC-стартере без URL: `R2dbcConnectionDetails` в Spring Boot 4 (имя класса и пакет), fallback-запрос к БД или ошибка с подсказкой. | PR 6 |
-| Q4 | Сливать ли `ofBloat`/`ofRemainingPercentage` с `ofRuntime` после перехода на именованные параметры. | PR 2 |
+| Q4 | Сливать ли `ofBloat`/`ofRemainingPercentage` с `ofRuntime` после перехода на именованные параметры. Решено в PR 2: **слить**. | PR 2 |
 | Q5 | Объединять ли PR 3 и PR 4. | после PR 3 |
 
 ## 11. Журнал прогресса
 
 | PR | Статус | Ветка / коммит | Заметки |
 |---|---|---|---|
-| PR 1 | реализован, полный build зелёный, ждёт коммита | feature/db-row-extractor | `JdbcDbRow` сразу публичный в `connection.jdbc` (jdbc-модуль), а не временный в `core.utils`: нужен для `JdbcClient` (`(rs, n) -> extractor.extractData(JdbcDbRow.of(rs))`); `getNullableString` не добавлен — не понадобился |
-| PR 2 | не начат | | |
+| PR 1 | смержен | #997 (b5eec2fd) | `JdbcDbRow` сразу публичный в `connection.jdbc` (jdbc-модуль), а не временный в `core.utils`: нужен для `JdbcClient` (`(rs, n) -> extractor.extractData(JdbcDbRow.of(rs))`); `getNullableString` не добавлен — не понадобился |
+| PR 2 | реализован, полный build зелёный, ждёт коммита | feature/query-execution-in-pg-connection | `SqlQuery` получил `equals`/`hashCode`/`toString` по тексту; разбор возвращает `ParsedQuery` (record); FINE-логирование переехало в `PgConnectionImpl`; HA-тест мокает `PgConnection.executeQuery`; исключение SpotBugs `SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING` для `PgConnectionImpl`; демо-приложения включают trace-лог для `PgConnectionImpl` вместо `QueryExecutors` |
 | PR 3 | не начат | | |
 | PR 4 | не начат | | |
 | PR 5 | не начат | | |

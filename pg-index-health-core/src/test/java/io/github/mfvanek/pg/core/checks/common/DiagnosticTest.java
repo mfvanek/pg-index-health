@@ -10,11 +10,15 @@
 
 package io.github.mfvanek.pg.core.checks.common;
 
+import io.github.mfvanek.pg.core.utils.QueryParameters;
+import io.github.mfvanek.pg.model.context.PgContext;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,7 +37,6 @@ class DiagnosticTest {
     void shouldBeAtLeastTwoChecksAcrossTheCluster() {
         final long countOfChecksAcrossTheCluster = Arrays.stream(Diagnostic.values())
             .peek(d -> {
-                assertThat(d.getQueryExecutor()).isNotNull();
                 assertThat(d.getExecutionTopology()).isNotNull();
             })
             .filter(Diagnostic::isAcrossCluster)
@@ -74,9 +77,19 @@ class DiagnosticTest {
     @Test
     void canReadQueryFromFile() {
         for (final Diagnostic diagnostic : Diagnostic.values()) {
-            assertThat(diagnostic.getSqlQuery())
+            assertThat(diagnostic.getSqlQuery().getSql())
                 .isNotNull()
                 .startsWith("/*"); // copyright comment
         }
+    }
+
+    @Test
+    void allNamedParametersShouldBeAvailableToQueries() {
+        final Set<String> availableParameters = QueryParameters.of(PgContext.ofDefault()).keySet();
+        final Set<String> usedParameters = Arrays.stream(Diagnostic.values())
+            .flatMap(d -> d.getSqlQuery().getParameterNames().stream())
+            .collect(Collectors.toSet());
+        assertThat(usedParameters)
+            .containsExactlyInAnyOrderElementsOf(availableParameters);
     }
 }

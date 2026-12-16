@@ -10,17 +10,16 @@
 
 package io.github.mfvanek.pg.core.checks.common;
 
-import io.github.mfvanek.pg.core.utils.QueryExecutors;
+import io.github.mfvanek.pg.connection.query.SqlQuery;
 
 import java.util.Objects;
 import java.util.function.Function;
 
 /**
- * A list of standard diagnostics with corresponding SQL queries and query executors.
+ * A list of standard diagnostics with corresponding SQL queries.
  *
  * @author Ivan Vakhrushev
- * @see QueryExecutor
- * @see QueryExecutors
+ * @see StandardCheckInfo
  */
 @SuppressWarnings("PMD.ExcessivePublicCount")
 public enum Diagnostic implements CheckInfo {
@@ -28,11 +27,11 @@ public enum Diagnostic implements CheckInfo {
     /**
      * Check for index bloat.
      */
-    BLOATED_INDEXES(StandardCheckInfo::ofBloat),
+    BLOATED_INDEXES(StandardCheckInfo::ofRuntime),
     /**
      * Check for table bloat.
      */
-    BLOATED_TABLES(StandardCheckInfo::ofBloat),
+    BLOATED_TABLES(StandardCheckInfo::ofRuntime),
     /**
      * Check for duplicated (completely identical) indexes.
      */
@@ -100,7 +99,7 @@ public enum Diagnostic implements CheckInfo {
     /**
      * Check for sequence overflow.
      */
-    SEQUENCE_OVERFLOW(StandardCheckInfo::ofRemainingPercentage),
+    SEQUENCE_OVERFLOW(StandardCheckInfo::ofRuntime),
     /**
      * Check for primary key columns with serial types (smallserial/serial/bigserial).
      */
@@ -285,16 +284,8 @@ public enum Diagnostic implements CheckInfo {
      * {@inheritDoc}
      */
     @Override
-    public String getSqlQuery() {
+    public SqlQuery getSqlQuery() {
         return inner.getSqlQuery();
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public QueryExecutor getQueryExecutor() {
-        return inner.getQueryExecutor();
     }
 
     /**

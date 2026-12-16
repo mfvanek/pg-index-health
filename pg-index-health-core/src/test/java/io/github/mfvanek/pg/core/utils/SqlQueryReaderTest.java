@@ -54,7 +54,8 @@ class SqlQueryReaderTest {
         final String query = SqlQueryReader.getQueryForCheck("SEQUENCE_OVERFLOW");
         assertThat(query)
             .isNotBlank()
-            .hasSizeGreaterThan(1_000);
+            .hasSizeGreaterThan(1_000)
+            .contains(":schema_name_param::text", ":remaining_percentage_threshold::numeric");
     }
 
     @Test

@@ -21,9 +21,9 @@ import java.util.Locale;
 import java.util.logging.Logger;
 
 /**
- * Utility class for reading SQL query files and parsing their content.
- * This class reads a SQL query from a file located in the "sql" resource directory,
- * validates the file name, and processes any named parameters in the query.
+ * Utility class for reading SQL query files.
+ * This class reads a SQL query from a file located in the "sql" resource directory and validates the file name.
+ * Named parameters in the query (e.g. {@code :schema_name_param}) are kept as is.
  * It is designed to be used with `.sql` files and throws exceptions for invalid operations.
  */
 public final class SqlQueryReader {
@@ -36,10 +36,10 @@ public final class SqlQueryReader {
 
     /**
      * Reads a SQL query from a file located in the "sql" resource directory, validates the file name,
-     * and processes the content to replace named parameters with placeholders.
+     * and returns its content as is, with named parameters.
      *
      * @param sqlFileName the name of the SQL file to read; must not be null, empty, or blank and should have a ".sql" extension
-     * @return the SQL query as a string with named parameters replaced by placeholders
+     * @return the SQL query as a string with named parameters
      */
     @SuppressWarnings("PMD.ExceptionAsFlowControl")
     public static String getQueryFromFile(final String sqlFileName) {
@@ -51,7 +51,7 @@ public final class SqlQueryReader {
             }
             final String sqlQueryFromFile = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
             LOGGER.finest(() -> "Query from file " + sqlQueryFromFile);
-            return NamedParametersParser.parse(sqlQueryFromFile);
+            return sqlQueryFromFile;
         } catch (IOException ex) {
             throw new ReadQueryFromFileException(sqlFileName, ex);
         }
@@ -62,7 +62,7 @@ public final class SqlQueryReader {
      * and reading the query from that file.
      *
      * @param checkName the name of the check to generate the SQL file name; must not be null, empty, or blank
-     * @return the SQL query as a string after reading from the file and processing
+     * @return the SQL query as a string with named parameters
      */
     public static String getQueryForCheck(final String checkName) {
         final String sqlFileName = buildSqlFileName(checkName);

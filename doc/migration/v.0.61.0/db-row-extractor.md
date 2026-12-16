@@ -64,7 +64,7 @@ return jdbcClient.sql(checkInfo.getSqlQuery())
     .list();
 
 // after
-return jdbcClient.sql(checkInfo.getSqlQuery())
+return jdbcClient.sql(checkInfo.getSqlQuery().getSql())
     .param("schema_name_param", ctx.getSchemaName())
     .query((rs, rowNum) -> rowMapper.extractData(JdbcDbRow.of(rs)))
     .list();

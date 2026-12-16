@@ -10,4 +10,4 @@ spring:
 logging:
     level:
         root: info
-        io.github.mfvanek.pg.core.utils.QueryExecutors: trace
+        io.github.mfvanek.pg.connection.PgConnectionImpl: trace

@@ -9,7 +9,6 @@ module io.github.mfvanek.pg.core {
     requires io.github.mfvanek.pg.model;
     requires io.github.mfvanek.pg.connection;
     requires java.logging;
-    requires java.sql;
 
     exports io.github.mfvanek.pg.core.checks.common;
     exports io.github.mfvanek.pg.core.checks.host;

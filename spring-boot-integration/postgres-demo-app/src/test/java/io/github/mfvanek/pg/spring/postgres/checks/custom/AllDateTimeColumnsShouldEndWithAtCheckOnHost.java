@@ -14,7 +14,6 @@ import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.core.checks.common.StandardCheckInfo;
 import io.github.mfvanek.pg.core.checks.extractors.ColumnExtractor;
 import io.github.mfvanek.pg.core.checks.host.AbstractCheckOnHost;
-import io.github.mfvanek.pg.core.utils.NamedParametersParser;
 import io.github.mfvanek.pg.model.column.Column;
 import org.jspecify.annotations.NullMarked;
 
@@ -23,7 +22,7 @@ public class AllDateTimeColumnsShouldEndWithAtCheckOnHost extends AbstractCheckO
 
     public AllDateTimeColumnsShouldEndWithAtCheckOnHost(final PgConnection pgConnection) {
         super(Column.class, pgConnection,
-            StandardCheckInfo.ofStatic("ALL_DATETIME_COLUMNS_SHOULD_END_WITH_AT", NamedParametersParser.parse("""
+            StandardCheckInfo.ofStatic("ALL_DATETIME_COLUMNS_SHOULD_END_WITH_AT", """
                 select
                     t.oid::regclass::text as table_name,
                     col.attnotnull as column_not_null,
@@ -41,7 +40,7 @@ public class AllDateTimeColumnsShouldEndWithAtCheckOnHost extends AbstractCheckO
                     col.atttypid in ('timestamp without time zone'::regtype, 'timestamp with time zone'::regtype) and
                     right(col.attname, length('_at')) != '_at' and /* should end with _at */
                     nsp.nspname = :schema_name_param::text
-                order by table_name, column_name;""")),
+                order by table_name, column_name;"""),
             ColumnExtractor.of());
     }
 }

@@ -87,8 +87,9 @@ For these purposes we have `HighAvailabilityPgConnection`.
 All checks have two classes with -CheckOnHost and -CheckOnCluster endings.
 
 The kind of check is defined by its `Diagnostic` enum entry: the no-arg constructor creates a **static** check (`StandardCheckInfo.ofStatic`);
-runtime checks pass a factory — `StandardCheckInfo::ofRuntime`, `::ofCluster` (executed on every host), `::ofBloat` or `::ofRemainingPercentage`.
-The SQL file is located by the lowercased enum name; named parameters in it are converted by `SqlQueryReader` automatically.
+runtime checks pass a factory — `StandardCheckInfo::ofRuntime` or `::ofCluster` (executed on every host).
+The SQL file is located by the lowercased enum name; it keeps its named parameters (`:schema_name_param`, etc.),
+which `PgConnection.executeQuery` binds from `QueryParameters.of(PgContext)`.
 
 ## Implementing a new check (required steps)
 

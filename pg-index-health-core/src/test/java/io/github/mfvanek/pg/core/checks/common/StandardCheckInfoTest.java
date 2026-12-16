@@ -10,7 +10,6 @@
 
 package io.github.mfvanek.pg.core.checks.common;
 
-import io.github.mfvanek.pg.core.utils.QueryExecutors;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +21,7 @@ class StandardCheckInfoTest {
 
     @Test
     void acrossClusterCheckCannotBeStatic() {
-        assertThatThrownBy(() -> new StandardCheckInfo("c", ExecutionTopology.ACROSS_CLUSTER, "sql", QueryExecutors::executeQueryWithSchema, false))
+        assertThatThrownBy(() -> new StandardCheckInfo("c", ExecutionTopology.ACROSS_CLUSTER, "sql", false))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("Runtime check is required for across cluster execution");
     }
@@ -30,39 +29,36 @@ class StandardCheckInfoTest {
     @SuppressWarnings("ConstantConditions")
     @Test
     void shouldThrowExceptionWhenPassedInvalidData() {
-        assertThatThrownBy(() -> new StandardCheckInfo(null, null, null, null, false))
+        assertThatThrownBy(() -> new StandardCheckInfo(null, null, null, false))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("checkName cannot be null");
-        assertThatThrownBy(() -> new StandardCheckInfo("", null, null, null, false))
+        assertThatThrownBy(() -> new StandardCheckInfo("", null, null, false))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("checkName cannot be blank");
-        assertThatThrownBy(() -> new StandardCheckInfo("CHECK", null, null, null, false))
+        assertThatThrownBy(() -> new StandardCheckInfo("CHECK", null, null, false))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("executionTopology cannot be null");
-        assertThatThrownBy(() -> new StandardCheckInfo("CHECK", ExecutionTopology.ON_PRIMARY, null, null, false))
+        assertThatThrownBy(() -> new StandardCheckInfo("CHECK", ExecutionTopology.ON_PRIMARY, null, false))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("sqlQuery cannot be null");
-        assertThatThrownBy(() -> new StandardCheckInfo("CHECK", ExecutionTopology.ON_PRIMARY, "", null, false))
+        assertThatThrownBy(() -> new StandardCheckInfo("CHECK", ExecutionTopology.ON_PRIMARY, "", false))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("sqlQuery cannot be blank");
-        assertThatThrownBy(() -> new StandardCheckInfo("CHECK", ExecutionTopology.ON_PRIMARY, "select", null, false))
-            .isInstanceOf(NullPointerException.class)
-            .hasMessage("queryExecutor cannot be null");
     }
 
     @Test
     void checkNameAlwaysUpperCase() {
-        final CheckInfo checkInfo = StandardCheckInfo.ofStatic("custom_check", "select version();");
+        final CheckInfo checkInfo = StandardCheckInfo.ofStatic("custom_check", "select :schema_name_param::text as s;");
         assertThat(checkInfo.getName())
             .isEqualTo("CUSTOM_CHECK");
-        assertThat(checkInfo.getSqlQuery())
-            .isEqualTo("select version();");
+        assertThat(checkInfo.getSqlQuery().getSql())
+            .isEqualTo("select :schema_name_param::text as s;");
+        assertThat(checkInfo.getSqlQuery().getParameterNames())
+            .containsExactly("schema_name_param");
         assertThat(checkInfo.isStatic())
             .isTrue();
         assertThat(checkInfo.isAcrossCluster())
             .isFalse();
-        assertThat(checkInfo.getQueryExecutor())
-            .isNotNull();
     }
 
     @Test
@@ -78,20 +74,14 @@ class StandardCheckInfoTest {
 
     @Test
     void shouldBeRuntime() {
-        final CheckInfo first = StandardCheckInfo.ofBloat("DUPLICATED_INDEXES");
-        assertThat(first.getName())
-            .isEqualTo("DUPLICATED_INDEXES");
-        assertThat(first.isRuntime())
+        final CheckInfo checkInfo = StandardCheckInfo.ofRuntime("BLOATED_INDEXES");
+        assertThat(checkInfo.getName())
+            .isEqualTo("BLOATED_INDEXES");
+        assertThat(checkInfo.isRuntime())
             .isTrue();
-        assertThat(first.isAcrossCluster())
+        assertThat(checkInfo.isAcrossCluster())
             .isFalse();
-
-        final CheckInfo second = StandardCheckInfo.ofRemainingPercentage("DUPLICATED_INDEXES");
-        assertThat(second.getName())
-            .isEqualTo("DUPLICATED_INDEXES");
-        assertThat(second.isRuntime())
-            .isTrue();
-        assertThat(second.isAcrossCluster())
-            .isFalse();
+        assertThat(checkInfo.getSqlQuery().getParameterNames())
+            .contains("schema_name_param", "bloat_percentage_threshold");
     }
 }

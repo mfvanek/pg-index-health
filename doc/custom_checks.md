@@ -8,7 +8,6 @@ import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.core.checks.common.StandardCheckInfo;
 import io.github.mfvanek.pg.core.checks.extractors.ColumnExtractor;
 import io.github.mfvanek.pg.core.checks.host.AbstractCheckOnHost;
-import io.github.mfvanek.pg.core.utils.NamedParametersParser;
 import io.github.mfvanek.pg.model.column.Column;
 import org.jspecify.annotations.NullMarked;
 
@@ -17,7 +16,7 @@ public class AllDateTimeColumnsShouldEndWithAtCheckOnHost extends AbstractCheckO
 
     public AllDateTimeColumnsShouldEndWithAtCheckOnHost(final PgConnection pgConnection) {
         super(Column.class, pgConnection,
-            StandardCheckInfo.ofStatic("ALL_DATETIME_COLUMNS_SHOULD_END_WITH_AT", NamedParametersParser.parse("""
+            StandardCheckInfo.ofStatic("ALL_DATETIME_COLUMNS_SHOULD_END_WITH_AT", """
                 select
                     t.oid::regclass::text as table_name,
                     col.attnotnull as column_not_null,
@@ -35,17 +34,35 @@ public class AllDateTimeColumnsShouldEndWithAtCheckOnHost extends AbstractCheckO
                     col.atttypid in ('timestamp without time zone'::regtype, 'timestamp with time zone'::regtype) and
                     right(col.attname, length('_at')) != '_at' and /* should end with _at */
                     nsp.nspname = :schema_name_param::text
-                order by table_name, column_name;""")),
+                order by table_name, column_name;"""),
             ColumnExtractor.of());
     }
 }
 ```
 
 - Come up with a unique name for the new check.
-- Write the appropriate JDBC-compatible SQL query.
-  In the example above, we use the `NamedParametersParser.parse()` method to replace the named parameter `:schema_name_param` with a `?` placeholder.
+- Write the SQL query with named parameters (`:name`); do not replace them with `?` placeholders.
+  The library binds the following parameters automatically from the `PgContext` of the check:
+  `:schema_name_param`, `:bloat_percentage_threshold` and `:remaining_percentage_threshold`.
+  A query may use any subset of them.
 - Pass a `DbRowExtractor` as the fourth constructor argument to convert query results to domain objects.
   You can use one of the [standard extractors](../pg-index-health-core/src/main/java/io/github/mfvanek/pg/core/checks/extractors).
+
+### Using your own query parameters
+
+To bind parameters of your own, override the `doCheck` method and execute the query through `PgConnection`:
+
+```java
+@Override
+protected List<Column> doCheck(final PgContext ctx) {
+    return pgConnection.executeQuery(checkInfo.getSqlQuery(),
+        Map.of("schema_name_param", ctx.getSchemaName(), "suffix_param", "_at"),
+        rowMapper);
+}
+```
+
+`PgConnection.executeQuery` binds every occurrence of a named parameter, ignores the values the query does not use
+and throws `IllegalArgumentException` if a used parameter is missing.
 
 More examples you can find in the [pg-index-health-demo](https://github.com/mfvanek/pg-index-health-demo) project.
 
@@ -98,7 +115,7 @@ public class AllPrimaryKeysMustBeNamedAsIdCheckOnHost extends AbstractCheckOnHos
 
     @Override
     protected List<TableWithColumns> doCheck(final PgContext ctx) {
-        return jdbcClient.sql(checkInfo.getSqlQuery())
+        return jdbcClient.sql(checkInfo.getSqlQuery().getSql())
             .param("schema_name_param", ctx.getSchemaName())
             .query((rs, rowNum) -> rowMapper.extractData(JdbcDbRow.of(rs)))
             .list();
@@ -106,7 +123,7 @@ public class AllPrimaryKeysMustBeNamedAsIdCheckOnHost extends AbstractCheckOnHos
 }
 ```
 
-This will allow you to avoid using the `NamedParametersParser.parse()` method.
+`checkInfo.getSqlQuery().getSql()` returns the original text of the query with named parameters, which `JdbcClient` binds by itself.
 
 Standard extractors read rows through the driver-agnostic `DbRow` interface:
 use `JdbcDbRow.of(resultSet)` to adapt the JDBC `ResultSet` provided by `JdbcClient`.

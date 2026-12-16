@@ -8,15 +8,19 @@
  * Licensed under the Apache License 2.0
  */
 
-package io.github.mfvanek.pg.core.utils;
+package io.github.mfvanek.pg.connection.query;
 
-import io.github.mfvanek.pg.model.validation.Validators;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 
 /**
- * Utility class for parsing SQL queries containing named parameters and replacing
- * them with positional placeholders (e.g., '?').
+ * Splits an SQL query with named parameters (e.g. {@code :schema_name_param}) into text segments and parameter names.
+ * <p>
+ * Named parameters inside string literals, quoted identifiers, comments and array slices are not recognized;
+ * a type cast ({@code ::}) is not a parameter either.
  */
-public final class NamedParametersParser {
+final class NamedParametersParser {
 
     private static final String DOUBLE_COLON = "::";
 
@@ -25,43 +29,52 @@ public final class NamedParametersParser {
     }
 
     /**
-     * Parses the given SQL query, replacing named parameters with positional parameters.
+     * Parses the given SQL query.
      *
-     * @param originalSqlQuery the original SQL query containing named parameters
-     * @return the SQL query with named parameters replaced by positional parameters
+     * @param sql the SQL query with named parameters; must not be null
+     * @return the parsed query
      */
-    public static String parse(final String originalSqlQuery) {
-        final String sql = Validators.notBlank(originalSqlQuery, "originalSqlQuery");
-        final StringBuilder resultQuery = new StringBuilder(sql.length());
+    static ParsedQuery parse(final String sql) {
+        final List<String> textSegments = new ArrayList<>();
+        final List<String> parameterNames = new ArrayList<>();
+        final StringBuilder currentSegment = new StringBuilder(sql.length());
         int position = 0;
         while (position < sql.length()) {
-            position = processNext(sql, position, resultQuery);
+            position = processNext(sql, position, currentSegment, textSegments, parameterNames);
         }
-        return resultQuery.toString();
+        textSegments.add(currentSegment.toString());
+        return new ParsedQuery(List.copyOf(textSegments), List.copyOf(parameterNames));
     }
 
     /**
-     * Copies the next token of the query starting at the given position to the result.
+     * Processes the next token of the query starting at the given position.
      *
      * @return the position right after the processed token
      */
-    private static int processNext(final String sql, final int position, final StringBuilder resultQuery) {
+    private static int processNext(final String sql,
+                                   final int position,
+                                   final StringBuilder currentSegment,
+                                   final Collection<String> textSegments,
+                                   final Collection<String> parameterNames) {
         for (final VerbatimRegion region : VerbatimRegion.values()) {
             if (region.startsAt(sql, position)) {
                 final int end = region.findEnd(sql, position);
-                resultQuery.append(sql, position, end);
+                currentSegment.append(sql, position, end);
                 return end;
             }
         }
         if (sql.startsWith(DOUBLE_COLON, position)) { // type cast: the second ':' must not start a parameter
-            resultQuery.append(DOUBLE_COLON);
+            currentSegment.append(DOUBLE_COLON);
             return position + DOUBLE_COLON.length();
         }
         if (isNamedParameterStart(sql, position)) {
-            resultQuery.append('?'); // replace the parameter with a question mark
-            return skipIdentifier(sql, position + 1);
+            final int end = skipIdentifier(sql, position + 1);
+            textSegments.add(currentSegment.toString());
+            currentSegment.setLength(0);
+            parameterNames.add(sql.substring(position + 1, end));
+            return end;
         }
-        resultQuery.append(sql.charAt(position));
+        currentSegment.append(sql.charAt(position));
         return position + 1;
     }
 
@@ -79,7 +92,17 @@ public final class NamedParametersParser {
     }
 
     /**
-     * Parts of the query that are copied as is: named parameters inside them are not replaced.
+     * The result of parsing: {@code textSegments} contains exactly one element more than {@code parameterNames},
+     * and the query is {@code textSegments[0] + param[0] + textSegments[1] + ... + param[n-1] + textSegments[n]}.
+     *
+     * @param textSegments   the text between parameters
+     * @param parameterNames the names of parameters in order of occurrence
+     */
+    record ParsedQuery(List<String> textSegments, List<String> parameterNames) {
+    }
+
+    /**
+     * Parts of the query that are copied as is: named parameters inside them are not recognized.
      * An unterminated region lasts until the end of the query.
      */
     private enum VerbatimRegion {
