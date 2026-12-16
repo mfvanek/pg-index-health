@@ -10,25 +10,12 @@
 
 package io.github.mfvanek.pg.spring;
 
-import io.github.mfvanek.pg.core.checks.common.Diagnostic;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.FilteredClassLoader;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DatabaseStructureHealthAutoConfigurationFilteringTest extends AutoConfigurationTestBase {
-
-    private static final int ADDITIONAL_BEANS = 1; // pgConnection
-
-    @Test
-    void beansCompleteness() {
-        assertThat(EXPECTED_BEANS)
-            .as("All checks should be added to the starter")
-            .hasSize(Diagnostic.values().length + ADDITIONAL_BEANS);
-
-        assertThat(getCheckTypes())
-            .hasSize(Diagnostic.values().length);
-    }
 
     @Test
     void withDataSourceAndEmptyConnectionStringAndWithoutDriver() {

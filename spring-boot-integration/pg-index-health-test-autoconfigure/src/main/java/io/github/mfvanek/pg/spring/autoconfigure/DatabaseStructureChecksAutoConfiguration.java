@@ -8,7 +8,7 @@
  * Licensed under the Apache License 2.0
  */
 
-package io.github.mfvanek.pg.spring;
+package io.github.mfvanek.pg.spring.autoconfigure;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.core.checks.common.DatabaseCheckOnHost;
@@ -71,6 +71,7 @@ import org.springframework.beans.factory.BeanRegistrar;
 import org.springframework.beans.factory.BeanRegistry;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
 import org.springframework.util.StringUtils;
@@ -82,12 +83,17 @@ import java.util.List;
  * <p>
  * Beans of the standard checks are registered programmatically by a {@link BeanRegistrar}.
  * Each check bean is named after its class (e.g. {@code duplicatedIndexesCheckOnHost}) and has the concrete check type.
+ * <p>
+ * This autoconfiguration does not depend on a database driver: it runs after the autoconfiguration of a starter
+ * that creates the {@link PgConnection} bean and is active only when such a bean exists
+ * and the {@code pg.index.health.test.enabled} property is {@code true} or absent.
  *
  * @author Ivan Vakhrushev
  * @since 0.13.2
  */
 @SuppressWarnings("PMD.InstantiableUtilityClass") // Spring instantiates the configuration class
-@AutoConfiguration(after = DatabaseStructureHealthAutoConfiguration.class)
+@AutoConfiguration(afterName = "io.github.mfvanek.pg.spring.DatabaseStructureHealthAutoConfiguration")
+@ConditionalOnProperty(name = "pg.index.health.test.enabled", matchIfMissing = true, havingValue = "true")
 @ConditionalOnBean(PgConnection.class)
 @Import(DatabaseStructureChecksAutoConfiguration.StandardChecksRegistrar.class)
 public class DatabaseStructureChecksAutoConfiguration {

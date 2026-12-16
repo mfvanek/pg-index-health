@@ -51,6 +51,11 @@ Using Maven:
 </dependency>
 ```
 
+Starting with version 0.61.0, the checks do not depend on a database driver: they work through the `PgConnection` interface.
+To connect to the database via JDBC, add the `io.github.mfvanek:pg-index-health-jdbc-connection` artifact as well
+(it provides `JdbcPgConnection` and `JdbcPgConnectionFactory`; see the [migration guide](doc/migration/v.0.61.0/connection-module-split.md)).
+The Spring Boot starter brings it transitively.
+
 ## How to use
 
 There are two main scenarios of using **pg-index-health** in your projects:

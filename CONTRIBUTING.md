@@ -107,7 +107,7 @@ Register the new check in the standard check lists so it is included in the defa
 
 ### Further steps
 
-1. Update [Spring Boot starter](spring-boot-integration%2Fpg-index-health-test-starter): add the new check class to `CHECK_TYPES`
+1. Update [Spring Boot autoconfiguration](spring-boot-integration%2Fpg-index-health-test-autoconfigure): add the new check class to `CHECK_TYPES`
    in `DatabaseStructureChecksAutoConfiguration.StandardChecksRegistrar`.
 2. Add sample code to the demo apps ([first](https://github.com/mfvanek/pg-index-health-demo/tree/master/pg-index-health-demo-without-spring), [second](https://github.com/mfvanek/pg-index-health-demo/tree/master/pg-index-health-spring-boot-demo)).
    Use a locally built pg-index-health version and send a draft PR.

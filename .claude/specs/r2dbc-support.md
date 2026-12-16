@@ -1,6 +1,6 @@
 # Спецификация: независимость проверок от драйвера и поддержка R2DBC
 
-Статус: спецификация согласована (2026-12-15). PR 1 смержен (#997), PR 2 смержен (#998). PR 3 в работе (ветка feature/connection-module-split).
+Статус: спецификация согласована (2026-12-15). PR 1 смержен (#997), PR 2 смержен (#998), PR 3 смержен (#999). PR 4 в работе (ветка feature/starter-autoconfigure-module).
 Журнал прогресса — в конце документа (раздел 11); обновлять после каждого PR.
 
 ## 1. Цель
@@ -85,7 +85,7 @@ pg-index-health-core → pg-index-health → pg-index-health-logger
 | `pg-index-health-core` | без изменений | без изменений | `api(connection)` вместо `api(jdbc-connection)` |
 | `pg-index-health`, `pg-index-health-logger` | без изменений | без изменений | `api(connection)` вместо `api(jdbc-connection)` |
 | `pg-index-health-testing` | без изменений | без изменений | остаётся на `jdbc-connection` (тестовая инфраструктура на JDBC) |
-| `spring-boot-integration/pg-index-health-test-autoconfigure` (новый) | Automatic-Module-Name `io.github.mfvanek.pg.spring.autoconfigure` | `spring.autoconfigure` | `api(core)`, Spring Boot |
+| `spring-boot-integration/pg-index-health-test-autoconfigure` (новый) | Automatic-Module-Name `io.github.mfvanek.pg.spring.autoconfigure` | `spring.autoconfigure` | `api(core)`, `implementation(spring-boot-autoconfigure)` |
 | `spring-boot-integration/pg-index-health-test-starter` | `io.github.mfvanek.pg.spring` | `spring` (без изменений) | `api(test-autoconfigure)`, `api(jdbc-connection)` |
 | `spring-boot-integration/pg-index-health-r2dbc-test-starter` (новый, этап 2) | `io.github.mfvanek.pg.spring.r2dbc` | `spring.r2dbc` | `api(test-autoconfigure)`, `api(r2dbc-connection)` |
 
@@ -328,11 +328,13 @@ R2DBC — `R2dbcException#getSqlState()`.
 Объём:
 - Новый модуль `spring-boot-integration/pg-index-health-test-autoconfigure`: `DatabaseStructureChecksAutoConfiguration`
   (с `StandardChecksRegistrar`, `CHECK_TYPES`) в пакете `io.github.mfvanek.pg.spring.autoconfigure`;
-  `@AutoConfiguration(afterName = {<JDBC auto-config FQN>, <R2DBC auto-config FQN>})`, `@ConditionalOnBean(PgConnection.class)`,
-  `@ConditionalOnProperty(pg.index.health.test.enabled)`; свой `AutoConfiguration.imports`.
+  `@AutoConfiguration(afterName = <JDBC auto-config FQN>)` (R2DBC-имя добавляется в PR 6), `@ConditionalOnBean(PgConnection.class)`,
+  `@ConditionalOnProperty(pg.index.health.test.enabled)`; свой `AutoConfiguration.imports`; зависимость `spring-boot-autoconfigure` (не стартер).
 - `pg-index-health-test-starter` оставляет `DatabaseStructureHealthAutoConfiguration`, `DatabaseStructureHealthCondition`,
   `DatabaseStructureHealthProperties` в пакете `io.github.mfvanek.pg.spring` (для пользователей JDBC-стартера не меняется), зависит от autoconfigure-модуля.
-- Перенос тестов (включая `DatabaseStructureHealthAutoConfigurationFilteringTest`) и `ArchitectureTest`; обновить `.claude/rules/spring-boot-integration.md`, `CLAUDE.md` (шаг 6 «Register»).
+- Тесты стартера остаются интеграционными (обе конфигурации) + тест, что `afterName` checks-конфигурации содержит JDBC-автоконфигурацию;
+  в новом модуле — свои тесты на моке `PgConnection` (`beansCompleteness`) и `ArchitectureTest` (D7 + правила `@Bean` с `allowEmptyShould`);
+  обновить `.claude/rules/spring-boot-integration.md`, `CLAUDE.md` (шаг 6 «Register»).
 - Демо-приложения не меняются (зависят от стартера).
 
 Альтернатива для обсуждения на ревью: объединить PR 3 и PR 4, если PR 3 получится небольшим.
@@ -362,6 +364,11 @@ R2DBC — `R2dbcException#getSqlState()`.
   - условие по URL: свойство `spring.r2dbc.url` (имя настраивается) начинается с поддерживаемого R2DBC-префикса; если свойства нет — match (как в JDBC-стартере);
   - свойства `pg.index.health.test.*`: `connection-factory-bean-name` (по умолчанию `connectionFactory`), `r2dbc-url-property-name` (по умолчанию `spring.r2dbc.url`);
   - определение `PgHost`, когда URL нет (например, `@ServiceConnection`): из бина `R2dbcConnectionDetails` (`ConnectionFactoryOptions` HOST/PORT/DATABASE) — проверить API Spring Boot 4 (Q3).
+- **Обязательно:** добавить FQN `DatabaseStructureHealthR2dbcAutoConfiguration` в `afterName` `DatabaseStructureChecksAutoConfiguration`
+  (алфавитная предсортировка ставит `...spring.autoconfigure` раньше `...spring.r2dbc`, без `afterName` бинов проверок не будет)
+  и тест в R2DBC-стартере, что `afterName` его содержит (как в JDBC-стартере).
+- Метаданные свойства `pg.index.health.test.enabled` (и остальных `pg.index.health.test.*`) для R2DBC-стартера: сейчас их объявляет только
+  `DatabaseStructureHealthProperties` JDBC-стартера (configuration-processor).
 - Демо-приложение `spring-boot-integration/r2dbc-demo-app` (WebFlux + R2DBC + Testcontainers, без JDBC в classpath);
   схема — через инициализацию R2DBC Spring Boot (`schema.sql`); стандартный тест из `doc/standard_test.md`.
 - Тест, что в classpath R2DBC-стартера нет `pg-index-health-jdbc-connection`, DBCP2 и `org.postgresql:postgresql`.
@@ -383,7 +390,7 @@ R2DBC — `R2dbcException#getSqlState()`.
 |---|---|---|---|
 | PR 1 | смержен | #997 (b5eec2fd) | `JdbcDbRow` сразу публичный в `connection.jdbc` (jdbc-модуль), а не временный в `core.utils`: нужен для `JdbcClient` (`(rs, n) -> extractor.extractData(JdbcDbRow.of(rs))`); `getNullableString` не добавлен — не понадобился |
 | PR 2 | смержен | #998 (9eea79f9) | `SqlQuery` получил `equals`/`hashCode`/`toString` по тексту; разбор возвращает `ParsedQuery` (record); FINE-логирование переехало в `PgConnectionImpl`; HA-тест мокает `PgConnection.executeQuery`; исключение SpotBugs `SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING` для `PgConnectionImpl`; демо-приложения включают trace-лог для `PgConnectionImpl` вместо `QueryExecutors` |
-| PR 3 | реализован, не закоммичен; код-ревью отдельным агентом пройдено, замечания исправлены; полный build до переноса тестов с БД: всё зелёное, кроме pitest connection-модуля (нестабильный HA-тест `withReplicas`, `atMost` поднят до 2 с); после правок ревью оба connection-модуля зелёные (тесты, JaCoCo, pitest 140/140 и 37/37), полный build не перезапускался | feature/connection-module-split | `PgSqlException(@Nullable message, @Nullable sqlState, cause)`, JDBC-обёртка — package-private `JdbcExceptions.wrap`; `PgConnectionHelper` проверяет логин/пароль через `Validators.notBlank` (`PgConnectionValidators` остаётся package-private в API); testFixtures: `LogsCaptor` → API-модуль (пакет прежний), `PostgresVersionReader` → jdbc-модуль, пакет `connection.jdbc.fixtures.support`; ArchUnit D7 в `model`, `connection`, `core`, `health`, `logger`, `generator` (`DoNotIncludeTests`); `testing` остаётся на `api(jdbc-connection)`; тесты API-модуля без БД (моки `PgConnection`, хелпер `PgConnectionMocks`), сценарии с БД — `*WithJdbcTest` в jdbc-модуле, петли connection(test) → testing → jdbc нет |
-| PR 4 | не начат | | |
+| PR 3 | смержен | #999 (1ef75141) | `PgSqlException(@Nullable message, @Nullable sqlState, cause)`, JDBC-обёртка — package-private `JdbcExceptions.wrap`; `PgConnectionHelper` проверяет логин/пароль через `Validators.notBlank` (`PgConnectionValidators` остаётся package-private в API); testFixtures: `LogsCaptor` → API-модуль (пакет прежний), `PostgresVersionReader` → jdbc-модуль, пакет `connection.jdbc.fixtures.support`; ArchUnit D7 в `model`, `connection`, `core`, `health`, `logger`, `generator` (`DoNotIncludeTests`); `testing` остаётся на `api(jdbc-connection)`; тесты API-модуля без БД (моки `PgConnection`, хелпер `PgConnectionMocks`), сценарии с БД — `*WithJdbcTest` в jdbc-модуле, петли connection(test) → testing → jdbc нет |
+| PR 4 | реализован, не закоммичен | feature/starter-autoconfigure-module | свой `AutoConfiguration.imports` в autoconfigure-модуле; в `afterName` пока только JDBC-автоконфигурация (R2DBC добавить в PR 6); новый `@ConditionalOnProperty(pg.index.health.test.enabled)` на checks-конфигурации; тесты стартера остаются интеграционными, в новом модуле — свои тесты на моке `PgConnection` (`beansCompleteness` переехал туда) и `ArchitectureTest` (D7 + запрет `connection.jdbc..`); README упоминает `pg-index-health-jdbc-connection`; код-ревью отдельным агентом: все 6 замечаний исправлены (тест `afterName` в стартере, правила `@Bean` в `ArchitectureTest` нового модуля, `spring-boot-autoconfigure` вместо стартера, миграционные документы, спека PR 6) |
 | PR 5 | не начат | | |
 | PR 6 | не начат | | |

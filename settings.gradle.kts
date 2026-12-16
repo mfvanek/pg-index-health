@@ -20,6 +20,8 @@ include("pg-index-health-bom")
 include("pg-index-health-logger")
 include("pg-index-health-core")
 
+include("spring-boot-integration:pg-index-health-test-autoconfigure")
+findProject(":spring-boot-integration:pg-index-health-test-autoconfigure")?.name = "pg-index-health-test-autoconfigure"
 include("spring-boot-integration:pg-index-health-test-starter")
 findProject(":spring-boot-integration:pg-index-health-test-starter")?.name = "pg-index-health-test-starter"
 include("spring-boot-integration:h2-demo-app")

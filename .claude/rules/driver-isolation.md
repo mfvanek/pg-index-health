@@ -1,7 +1,8 @@
 # Rules for driver isolation
 
 Applies to: `pg-index-health-model`, `pg-index-health-connection`, `pg-index-health-core`, `pg-index-health`,
-`pg-index-health-logger`, `pg-index-health-generator` (production code in `src/main/java/`)
+`pg-index-health-logger`, `pg-index-health-generator`, `spring-boot-integration/pg-index-health-test-autoconfigure`
+(production code in `src/main/java/`; the autoconfigure module also must not depend on `io.github.mfvanek.pg.connection.jdbc..`)
 
 ## No driver API outside driver modules (CLASSES_SHOULD_NOT_DEPEND_ON_DATABASE_DRIVERS)
 

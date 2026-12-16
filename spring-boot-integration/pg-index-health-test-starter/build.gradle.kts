@@ -18,7 +18,7 @@ description = "pg-index-health-test-starter is a Spring Boot Starter for pg-inde
 dependencies {
     api(project(":pg-index-health-model"))
     api(project(":pg-index-health-jdbc-connection"))
-    api(project(":pg-index-health-core"))
+    api(project(":spring-boot-integration:pg-index-health-test-autoconfigure"))
 
     implementation(libs.spring.boot.v4.starter.root)
 
