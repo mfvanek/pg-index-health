@@ -12,8 +12,8 @@ package io.github.mfvanek.pg.connection.host;
 
 import io.github.mfvanek.pg.model.validation.Validators;
 
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * An implementation of {@link PgUrlParser} for PostgreSQL R2DBC connection URLs.
@@ -37,7 +37,7 @@ final class R2dbcPgUrlParserImpl extends AbstractPgUrlParser {
 
     private R2dbcPgUrlParserImpl() {
         super(
-            List.of(
+            Set.of(
                 R2dbcPgUrlParser.URL_HEADER,
                 R2dbcPgUrlParser.FAILOVER_URL_HEADER,
                 "r2dbc:pool:postgresql://",
@@ -47,8 +47,8 @@ final class R2dbcPgUrlParserImpl extends AbstractPgUrlParser {
                 "r2dbcs:pool:postgresql://",
                 "r2dbcs:pool:postgresql:failover://"
             ),
-            List.of("targetServerType=primary"),
-            List.of("targetServerType=secondary"),
+            Set.of("targetServerType=primary"),
+            Set.of("targetServerType=secondary"),
             Map.ofEntries(
                 Map.entry("targetServerType", "primary"),
                 Map.entry("hostRecheckTime", "2s"),

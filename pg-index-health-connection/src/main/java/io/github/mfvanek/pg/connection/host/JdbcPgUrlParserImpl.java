@@ -10,8 +10,8 @@
 
 package io.github.mfvanek.pg.connection.host;
 
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * An implementation of {@link PgUrlParser} for PostgreSQL JDBC connection URLs.
@@ -29,9 +29,9 @@ final class JdbcPgUrlParserImpl extends AbstractPgUrlParser {
 
     private JdbcPgUrlParserImpl() {
         super(
-            List.of(JdbcPgUrlParser.URL_HEADER),
-            List.of("targetServerType=primary", "targetServerType=master"),
-            List.of("targetServerType=slave", "targetServerType=secondary"),
+            Set.of(JdbcPgUrlParser.URL_HEADER),
+            Set.of("targetServerType=primary", "targetServerType=master"),
+            Set.of("targetServerType=slave", "targetServerType=secondary"),
             Map.ofEntries(
                 Map.entry("targetServerType", "primary"),
                 Map.entry("hostRecheckSeconds", "2"),

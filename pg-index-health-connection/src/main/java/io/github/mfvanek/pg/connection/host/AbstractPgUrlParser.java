@@ -11,13 +11,12 @@
 package io.github.mfvanek.pg.connection.host;
 
 import io.github.mfvanek.pg.model.validation.Validators;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
@@ -39,27 +38,28 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
     private static final String ANY_SERVER_TYPE = "targetServerType=any";
     private static final String MASKED_CREDENTIALS = "*****";
     private static final Pattern HOST_WITH_PORT = Pattern.compile("[^:\\s]+:\\d{1,5}");
+    private static final String PREFIX_END = "://";
 
-    private final List<String> supportedPrefixes;
-    private final List<String> primaryServerTypes;
-    private final List<String> replicaServerTypes;
+    private final Set<String> supportedPrefixes;
+    private final Set<String> primaryServerTypes;
+    private final Set<String> replicaServerTypes;
     private final Map<String, String> defaultUrlParameters;
 
     /**
      * Constructs a parser.
      *
-     * @param supportedPrefixes    prefixes of supported URLs; none of them may be a prefix of another
+     * @param supportedPrefixes    prefixes of supported URLs; each of them ends with {@code ://} and contains it exactly once
      * @param primaryServerTypes   URL parameters that set the primary as the target server type
      * @param replicaServerTypes   URL parameters that set a replica as the target server type
      * @param defaultUrlParameters default parameters of a common URL to the primary
      */
-    AbstractPgUrlParser(final Collection<String> supportedPrefixes,
-                        final Collection<String> primaryServerTypes,
-                        final Collection<String> replicaServerTypes,
+    AbstractPgUrlParser(final Set<String> supportedPrefixes,
+                        final Set<String> primaryServerTypes,
+                        final Set<String> replicaServerTypes,
                         final Map<String, String> defaultUrlParameters) {
-        this.supportedPrefixes = List.copyOf(supportedPrefixes);
-        this.primaryServerTypes = List.copyOf(primaryServerTypes);
-        this.replicaServerTypes = List.copyOf(replicaServerTypes);
+        this.supportedPrefixes = Set.copyOf(supportedPrefixes);
+        this.primaryServerTypes = Set.copyOf(primaryServerTypes);
+        this.replicaServerTypes = Set.copyOf(replicaServerTypes);
         this.defaultUrlParameters = Map.copyOf(defaultUrlParameters);
     }
 
@@ -115,7 +115,7 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
     @Override
     public boolean supports(final String pgUrl) {
         Objects.requireNonNull(pgUrl, "pgUrl cannot be null");
-        return findPrefix(pgUrl).isPresent();
+        return findPrefix(pgUrl) != null;
     }
 
     /**
@@ -232,14 +232,27 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
 
     private String validate(final String pgUrl) {
         Validators.notBlank(pgUrl, "pgUrl");
-        return findPrefix(pgUrl)
-            .orElseThrow(() -> new IllegalArgumentException("pgUrl has invalid format"));
+        final String prefix = findPrefix(pgUrl);
+        if (prefix == null) {
+            throw new IllegalArgumentException("pgUrl has invalid format");
+        }
+        return prefix;
     }
 
-    private Optional<String> findPrefix(final String pgUrl) {
-        return supportedPrefixes.stream()
-            .filter(pgUrl::startsWith)
-            .findFirst();
+    /**
+     * Finds the supported prefix of a URL: the part up to the first {@code ://} inclusive.
+     *
+     * @param pgUrl a PostgreSQL connection URL
+     * @return the supported prefix or {@code null} if the URL has an unsupported format
+     */
+    @Nullable
+    private String findPrefix(final String pgUrl) {
+        final int prefixEnd = pgUrl.indexOf(PREFIX_END);
+        if (prefixEnd == -1) {
+            return null;
+        }
+        final String prefix = pgUrl.substring(0, prefixEnd + PREFIX_END.length());
+        return supportedPrefixes.contains(prefix) ? prefix : null;
     }
 
     /**
