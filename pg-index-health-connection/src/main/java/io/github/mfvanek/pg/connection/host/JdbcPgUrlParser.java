@@ -51,8 +51,8 @@ public final class JdbcPgUrlParser {
     /**
      * Checks if the given URL is a PostgreSQL JDBC URL.
      *
-     * @param pgUrl the PostgreSQL connection URL; must not be null
-     * @return {@code true} if the URL starts with {@link #URL_HEADER}
+     * @param pgUrl the PostgreSQL connection URL
+     * @return {@code true} if the URL starts with {@link #URL_HEADER}; {@code false} for {@code null}
      */
     public static boolean supports(final String pgUrl) {
         return JdbcPgUrlParserImpl.INSTANCE.supports(pgUrl);

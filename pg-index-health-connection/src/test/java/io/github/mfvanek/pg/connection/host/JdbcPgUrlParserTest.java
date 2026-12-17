@@ -39,9 +39,8 @@ class JdbcPgUrlParserTest {
         assertThat(JdbcPgUrlParser.supports("jdbc:tc:postgresql:17:///db_name")).isFalse();
         assertThat(JdbcPgUrlParser.supports("r2dbc:postgresql://host-1:6432/db_name")).isFalse();
         assertThat(JdbcPgUrlParser.supports("")).isFalse();
-        assertThatThrownBy(() -> JdbcPgUrlParser.supports(null))
-            .isInstanceOf(NullPointerException.class)
-            .hasMessage("pgUrl cannot be null");
+        assertThat(JdbcPgUrlParser.supports("   ")).isFalse();
+        assertThat(JdbcPgUrlParser.supports(null)).isFalse();
     }
 
     @Test

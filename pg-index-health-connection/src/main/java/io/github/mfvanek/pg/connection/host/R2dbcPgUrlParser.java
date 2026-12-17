@@ -54,8 +54,8 @@ public final class R2dbcPgUrlParser {
     /**
      * Checks if the given URL is a PostgreSQL R2DBC URL in one of the supported forms.
      *
-     * @param pgUrl the PostgreSQL connection URL; must not be null
-     * @return {@code true} if the URL starts with one of the supported prefixes
+     * @param pgUrl the PostgreSQL connection URL
+     * @return {@code true} if the URL starts with one of the supported prefixes; {@code false} for {@code null}
      */
     public static boolean supports(final String pgUrl) {
         return R2dbcPgUrlParserImpl.INSTANCE.supports(pgUrl);

@@ -113,16 +113,15 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
      * {@inheritDoc}
      */
     @Override
-    public boolean supports(final String pgUrl) {
-        Objects.requireNonNull(pgUrl, "pgUrl cannot be null");
-        return findPrefix(pgUrl) != null;
+    public final boolean supports(final String pgUrl) {
+        return pgUrl != null && findPrefix(pgUrl) != null;
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public List<Map.Entry<String, Integer>> extractHostNames(final String pgUrl) {
+    public final List<Map.Entry<String, Integer>> extractHostNames(final String pgUrl) {
         return parse(pgUrl).hosts().stream()
             .map(h -> {
                 final String[] hostToPort = h.split(":");
@@ -137,7 +136,7 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
      * {@inheritDoc}
      */
     @Override
-    public List<Map.Entry<String, String>> extractNameWithPortAndUrlForEachHost(final String pgUrl) {
+    public final List<Map.Entry<String, String>> extractNameWithPortAndUrlForEachHost(final String pgUrl) {
         // For example, jdbc:postgresql://host-1:6432/db_name?param=value
         final ParsedUrl parsedUrl = parse(pgUrl);
         final String singleHostPrefix = toSingleHostPrefix(parsedUrl.prefix());
@@ -153,7 +152,7 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
      * {@inheritDoc}
      */
     @Override
-    public boolean isReplicaUrl(final String pgUrl) {
+    public final boolean isReplicaUrl(final String pgUrl) {
         final String dbNameWithParams = parse(pgUrl).dbNameWithParams();
         return replicaServerTypes.stream().anyMatch(dbNameWithParams::contains);
     }
@@ -162,8 +161,8 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
      * {@inheritDoc}
      */
     @Override
-    public String buildCommonUrlToPrimary(final Set<String> pgUrls,
-                                          final Map<String, String> urlParameters) {
+    public final String buildCommonUrlToPrimary(final Set<String> pgUrls,
+                                                final Map<String, String> urlParameters) {
         Objects.requireNonNull(pgUrls, "pgUrls cannot be null");
         if (pgUrls.isEmpty()) {
             throw new IllegalArgumentException("pgUrls cannot be empty");
@@ -189,7 +188,7 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
      * {@inheritDoc}
      */
     @Override
-    public String maskCredentials(final String pgUrl) {
+    public final String maskCredentials(final String pgUrl) {
         final String prefix = validate(pgUrl);
         final int credentialsEnd = pgUrl.lastIndexOf('@', findHostsEnd(pgUrl, prefix) - 1);
         if (credentialsEnd < prefix.length()) {

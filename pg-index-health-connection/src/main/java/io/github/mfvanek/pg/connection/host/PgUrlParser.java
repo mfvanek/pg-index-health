@@ -28,8 +28,8 @@ public sealed interface PgUrlParser permits AbstractPgUrlParser {
     /**
      * Checks if the given URL has a format supported by this parser.
      *
-     * @param pgUrl the PostgreSQL connection URL; must not be null
-     * @return {@code true} if the URL starts with one of the prefixes supported by this parser
+     * @param pgUrl the PostgreSQL connection URL
+     * @return {@code true} if the URL starts with one of the prefixes supported by this parser; {@code false} for {@code null}
      * @since 0.61.0
      */
     boolean supports(String pgUrl);

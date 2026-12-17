@@ -57,9 +57,8 @@ class R2dbcPgUrlParserTest {
         assertThat(R2dbcPgUrlParser.supports("r2dbc:mysql://host-1:3306/db_name")).isFalse();
         assertThat(R2dbcPgUrlParser.supports("r2dbc:postgresql:other://host-1:6432/db_name")).isFalse();
         assertThat(R2dbcPgUrlParser.supports("")).isFalse();
-        assertThatThrownBy(() -> R2dbcPgUrlParser.supports(null))
-            .isInstanceOf(NullPointerException.class)
-            .hasMessage("pgUrl cannot be null");
+        assertThat(R2dbcPgUrlParser.supports("   ")).isFalse();
+        assertThat(R2dbcPgUrlParser.supports(null)).isFalse();
     }
 
     @Test
