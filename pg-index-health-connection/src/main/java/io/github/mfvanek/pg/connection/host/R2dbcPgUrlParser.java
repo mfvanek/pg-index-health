@@ -87,27 +87,18 @@ public final class R2dbcPgUrlParser {
 
     /**
      * Constructs a common (joint) PostgreSQL R2DBC URL for a primary server.
+     * <p>
+     * Duplicated URLs are ignored.
      *
      * @param firstPgUrl  a first PostgreSQL R2DBC connection URL
      * @param secondPgUrl a second PostgreSQL R2DBC connection URL
+     * @param otherPgUrls other PostgreSQL R2DBC connection URLs
      * @return the constructed primary connection URL
-     * @see PgUrlParser#buildCommonUrlToPrimary(String, String)
+     * @see PgUrlParser#buildCommonUrlToPrimary(String, String, String...)
+     * @since 0.61.0
      */
-    public static String buildCommonUrlToPrimary(final String firstPgUrl, final String secondPgUrl) {
-        return R2dbcPgUrlParserImpl.INSTANCE.buildCommonUrlToPrimary(firstPgUrl, secondPgUrl);
-    }
-
-    /**
-     * Constructs a common (joint) PostgreSQL R2DBC URL for a primary server.
-     *
-     * @param firstPgUrl    a first PostgreSQL R2DBC connection URL
-     * @param secondPgUrl   a second PostgreSQL R2DBC connection URL
-     * @param urlParameters additional parameters to include in the URL; they override the default ones
-     * @return the constructed primary connection URL
-     * @see PgUrlParser#buildCommonUrlToPrimary(String, String, Map)
-     */
-    public static String buildCommonUrlToPrimary(final String firstPgUrl, final String secondPgUrl, final Map<String, String> urlParameters) {
-        return R2dbcPgUrlParserImpl.INSTANCE.buildCommonUrlToPrimary(firstPgUrl, secondPgUrl, urlParameters);
+    public static String buildCommonUrlToPrimary(final String firstPgUrl, final String secondPgUrl, final String... otherPgUrls) {
+        return R2dbcPgUrlParserImpl.INSTANCE.buildCommonUrlToPrimary(firstPgUrl, secondPgUrl, otherPgUrls);
     }
 
     /**

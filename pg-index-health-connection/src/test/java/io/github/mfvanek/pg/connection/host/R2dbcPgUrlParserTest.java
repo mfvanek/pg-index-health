@@ -218,7 +218,7 @@ class R2dbcPgUrlParserTest {
             .isEqualTo("r2dbc:postgresql:failover://host2:5432,host:5432,host:6432/db1?connectTimeout=1s&hostRecheckTime=PT10S&targetServerType=primary");
         assertThat(R2dbcPgUrlParser.buildCommonUrlToPrimary("r2dbc:pool:postgresql://host:6432/db1", "r2dbc:postgresql://host/db1"))
             .isEqualTo("r2dbc:postgresql:failover://host:5432,host:6432/db1?connectTimeout=1s&hostRecheckTime=2s&targetServerType=primary");
-        assertThat(R2dbcPgUrlParser.buildCommonUrlToPrimary("r2dbc:postgresql://host:6432/db1", "r2dbc:postgresql://host/db1", Map.of("connectTimeout", "5s")))
+        assertThat(R2dbcPgUrlParser.buildCommonUrlToPrimary(Set.of("r2dbc:postgresql://host:6432/db1", "r2dbc:postgresql://host/db1"), Map.of("connectTimeout", "5s")))
             .isEqualTo("r2dbc:postgresql:failover://host:5432,host:6432/db1?connectTimeout=5s&hostRecheckTime=2s&targetServerType=primary");
         assertThat(R2dbcPgUrlParser.buildCommonUrlToPrimary(Set.of("r2dbc:postgresql://host:6432/db1")))
             .isEqualTo("r2dbc:postgresql:failover://host:6432/db1?connectTimeout=1s&hostRecheckTime=2s&targetServerType=primary");

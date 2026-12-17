@@ -19,7 +19,10 @@ The legacy `r2dbc:postgres://` scheme is not supported.
 | `PgUrlParser.URL_HEADER`                                        | `JdbcPgUrlParser.URL_HEADER`                                                       |
 | `PgUrlParser.TESTCONTAINERS_PG_URL_PREFIX`                      | `JdbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX`                                     |
 | `PgUrlParser.extractNameWithPortAndUrlForEachHost(pgUrl)`       | `PgUrlParser.forUrl(pgUrl).extractNameWithPortAndUrlForEachHost(pgUrl)`            |
-| `PgUrlParser.buildCommonUrlToPrimary(...)` (all overloads)      | `JdbcPgUrlParser.buildCommonUrlToPrimary(...)` (the same overloads)                |
+| `PgUrlParser.buildCommonUrlToPrimary(String, String)`           | `JdbcPgUrlParser.buildCommonUrlToPrimary(String, String, String...)`               |
+| `PgUrlParser.buildCommonUrlToPrimary(String, String, Map)`      | `JdbcPgUrlParser.buildCommonUrlToPrimary(Set.of(firstUrl, secondUrl), Map)`        |
+| `PgUrlParser.buildCommonUrlToPrimary(Set)`                      | `JdbcPgUrlParser.buildCommonUrlToPrimary(Set)`                                     |
+| `PgUrlParser.buildCommonUrlToPrimary(Set, Map)`                 | `JdbcPgUrlParser.buildCommonUrlToPrimary(Set, Map)`                                |
 
 New public methods of the interface: `supports`, `extractHostNames`, `isReplicaUrl` (previously package-private) and `maskCredentials`.
 

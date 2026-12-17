@@ -32,5 +32,8 @@ class PgUrlParserTest {
         assertThatThrownBy(() -> PgUrlParser.forUrl(null))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("pgUrl cannot be null");
+        assertThatThrownBy(() -> PgUrlParser.forUrl("   "))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl cannot be blank");
     }
 }

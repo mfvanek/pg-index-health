@@ -60,27 +60,18 @@ public final class JdbcPgUrlParser {
 
     /**
      * Constructs a common (joint) PostgreSQL JDBC URL for a primary server.
+     * <p>
+     * Duplicated URLs are ignored.
      *
      * @param firstPgUrl  a first PostgreSQL JDBC connection URL
      * @param secondPgUrl a second PostgreSQL JDBC connection URL
+     * @param otherPgUrls other PostgreSQL JDBC connection URLs
      * @return the constructed primary connection URL
-     * @see PgUrlParser#buildCommonUrlToPrimary(String, String)
+     * @see PgUrlParser#buildCommonUrlToPrimary(String, String, String...)
+     * @since 0.61.0
      */
-    public static String buildCommonUrlToPrimary(final String firstPgUrl, final String secondPgUrl) {
-        return JdbcPgUrlParserImpl.INSTANCE.buildCommonUrlToPrimary(firstPgUrl, secondPgUrl);
-    }
-
-    /**
-     * Constructs a common (joint) PostgreSQL JDBC URL for a primary server.
-     *
-     * @param firstPgUrl    a first PostgreSQL JDBC connection URL
-     * @param secondPgUrl   a second PostgreSQL JDBC connection URL
-     * @param urlParameters additional parameters to include in the URL; they override the default ones
-     * @return the constructed primary connection URL
-     * @see PgUrlParser#buildCommonUrlToPrimary(String, String, Map)
-     */
-    public static String buildCommonUrlToPrimary(final String firstPgUrl, final String secondPgUrl, final Map<String, String> urlParameters) {
-        return JdbcPgUrlParserImpl.INSTANCE.buildCommonUrlToPrimary(firstPgUrl, secondPgUrl, urlParameters);
+    public static String buildCommonUrlToPrimary(final String firstPgUrl, final String secondPgUrl, final String... otherPgUrls) {
+        return JdbcPgUrlParserImpl.INSTANCE.buildCommonUrlToPrimary(firstPgUrl, secondPgUrl, otherPgUrls);
     }
 
     /**

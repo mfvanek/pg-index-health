@@ -10,9 +10,14 @@
 
 package io.github.mfvanek.pg.connection.host;
 
+import io.github.mfvanek.pg.model.validation.Validators;
+
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * A parser of PostgreSQL connection URLs in the format of a particular driver.
@@ -97,25 +102,19 @@ public sealed interface PgUrlParser permits AbstractPgUrlParser {
 
     /**
      * Constructs a common (joint) PostgreSQL URL for a primary server.
+     * <p>
+     * Duplicated URLs are ignored.
      *
      * @param firstPgUrl  a first PostgreSQL connection URL
      * @param secondPgUrl a second PostgreSQL connection URL
+     * @param otherPgUrls other PostgreSQL connection URLs
      * @return the constructed primary connection URL
+     * @since 0.61.0
      */
-    default String buildCommonUrlToPrimary(final String firstPgUrl, final String secondPgUrl) {
-        return buildCommonUrlToPrimary(Set.of(firstPgUrl, secondPgUrl));
-    }
-
-    /**
-     * Constructs a common (joint) PostgreSQL URL for a primary server.
-     *
-     * @param firstPgUrl    a first PostgreSQL connection URL
-     * @param secondPgUrl   a second PostgreSQL connection URL
-     * @param urlParameters additional parameters to include in the URL; they override the default ones
-     * @return the constructed primary connection URL
-     */
-    default String buildCommonUrlToPrimary(final String firstPgUrl, final String secondPgUrl, final Map<String, String> urlParameters) {
-        return buildCommonUrlToPrimary(Set.of(firstPgUrl, secondPgUrl), urlParameters);
+    default String buildCommonUrlToPrimary(final String firstPgUrl, final String secondPgUrl, final String... otherPgUrls) {
+        final Set<String> pgUrls = Stream.concat(Stream.of(firstPgUrl, secondPgUrl), Arrays.stream(otherPgUrls))
+            .collect(Collectors.toUnmodifiableSet());
+        return buildCommonUrlToPrimary(pgUrls);
     }
 
     /**
@@ -127,8 +126,13 @@ public sealed interface PgUrlParser permits AbstractPgUrlParser {
      * @since 0.61.0
      */
     static PgUrlParser forUrl(final String pgUrl) {
-        PgUrlValidators.pgUrlNotBlankAndValid(pgUrl, "pgUrl");
-        final PgUrlParser jdbcParser = JdbcPgUrlParserImpl.INSTANCE;
-        return jdbcParser.supports(pgUrl) ? jdbcParser : R2dbcPgUrlParserImpl.INSTANCE;
+        Validators.notBlank(pgUrl, "pgUrl");
+        if (JdbcPgUrlParserImpl.INSTANCE.supports(pgUrl)) {
+            return JdbcPgUrlParserImpl.INSTANCE;
+        }
+        if (R2dbcPgUrlParserImpl.INSTANCE.supports(pgUrl)) {
+            return R2dbcPgUrlParserImpl.INSTANCE;
+        }
+        throw new IllegalArgumentException("pgUrl has invalid format");
     }
 }

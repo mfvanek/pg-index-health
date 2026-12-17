@@ -316,17 +316,15 @@ class JdbcPgUrlParserTest {
     void buildCommonUrlToPrimaryWithTwoUrls() {
         assertThat(JdbcPgUrlParser.buildCommonUrlToPrimary("jdbc:postgresql://host:5432/db1", "jdbc:postgresql://host:6432/db1"))
             .isEqualTo("jdbc:postgresql://host:5432,host:6432/db1?connectTimeout=1&hostRecheckSeconds=2&socketTimeout=600&targetServerType=primary");
-
-        assertThat(JdbcPgUrlParser.buildCommonUrlToPrimary("jdbc:postgresql://host:5432/db1", "jdbc:postgresql://host:6432/db1",
-            Map.ofEntries(
-                Map.entry("targetServerType", "secondary"),
-                Map.entry("readOnly", "true"))))
-            .isEqualTo("jdbc:postgresql://host:5432,host:6432/db1?connectTimeout=1&hostRecheckSeconds=2&readOnly=true&socketTimeout=600&targetServerType=secondary");
     }
 
     @Test
     void buildCommonUrlToPrimaryWithSeveralUrls() {
         assertThat(JdbcPgUrlParser.buildCommonUrlToPrimary(Set.of("jdbc:postgresql://host2:5432/db1", "jdbc:postgresql://host:5432/db1", "jdbc:postgresql://host:6432/db1")))
+            .isEqualTo("jdbc:postgresql://host2:5432,host:5432,host:6432/db1?connectTimeout=1&hostRecheckSeconds=2&socketTimeout=600&targetServerType=primary");
+
+        assertThat(JdbcPgUrlParser.buildCommonUrlToPrimary("jdbc:postgresql://host2:5432/db1", "jdbc:postgresql://host:5432/db1", "jdbc:postgresql://host:6432/db1",
+            "jdbc:postgresql://host:5432/db1"))
             .isEqualTo("jdbc:postgresql://host2:5432,host:5432,host:6432/db1?connectTimeout=1&hostRecheckSeconds=2&socketTimeout=600&targetServerType=primary");
 
         assertThat(JdbcPgUrlParser.buildCommonUrlToPrimary(Set.of("jdbc:postgresql://host2:5432/db1", "jdbc:postgresql://host:5432/db1", "jdbc:postgresql://host:6432/db1"),
