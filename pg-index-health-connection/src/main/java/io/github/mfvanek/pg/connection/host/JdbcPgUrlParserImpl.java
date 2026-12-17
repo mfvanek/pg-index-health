@@ -41,16 +41,25 @@ final class JdbcPgUrlParserImpl extends AbstractPgUrlParser {
         );
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     String toSingleHostPrefix(final String prefix) {
         return prefix;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     String toCommonUrlPrefix(final String prefix) {
         return prefix;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     boolean allowsMultipleHosts(final String prefix) {
         return true;
@@ -74,10 +83,5 @@ final class JdbcPgUrlParserImpl extends AbstractPgUrlParser {
     @Override
     String fragmentStart() {
         return "";
-    }
-
-    @Override
-    String normalizeHost(final String hostWithPort) {
-        return hostWithPort;
     }
 }

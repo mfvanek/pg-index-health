@@ -14,10 +14,8 @@ import io.github.mfvanek.pg.connection.HighAvailabilityPgConnection;
 import io.github.mfvanek.pg.connection.HighAvailabilityPgConnectionImpl;
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.PrimaryHostDeterminer;
-import io.github.mfvanek.pg.connection.host.PgUrlParser;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -54,20 +52,12 @@ public class HighAvailabilityPgConnectionFactoryImpl implements HighAvailability
     public HighAvailabilityPgConnection of(final ConnectionCredentials credentials) {
         Objects.requireNonNull(credentials, "credentials cannot be null");
         final Map<String, PgConnection> connectionsToAllHostsInCluster = new LinkedHashMap<>();
-        credentials.getConnectionUrls().forEach(
-            url -> addConnectionsForAllHostsFromUrl(connectionsToAllHostsInCluster, url, credentials));
-        final PgConnection connectionToPrimary = findConnectionToPrimary(connectionsToAllHostsInCluster);
-        return HighAvailabilityPgConnectionImpl.of(connectionToPrimary, connectionsToAllHostsInCluster.values());
-    }
-
-    private void addConnectionsForAllHostsFromUrl(final Map<String, PgConnection> connectionsToAllHostsInCluster,
-                                                  final String anyUrl,
-                                                  final ConnectionCredentials credentials) {
-        final List<Map.Entry<String, String>> allHosts = PgUrlParser.forUrl(anyUrl).extractNameWithPortAndUrlForEachHost(anyUrl);
-        for (final Map.Entry<String, String> host : allHosts) {
+        for (final Map.Entry<String, String> host : credentials.getNameWithPortAndUrlForEachHost()) {
             connectionsToAllHostsInCluster.computeIfAbsent(host.getKey(),
                 h -> pgConnectionFactory.forUrl(host.getValue(), credentials.getUserName(), credentials.getPassword()));
         }
+        final PgConnection connectionToPrimary = findConnectionToPrimary(connectionsToAllHostsInCluster);
+        return HighAvailabilityPgConnectionImpl.of(connectionToPrimary, connectionsToAllHostsInCluster.values());
     }
 
     private PgConnection findConnectionToPrimary(final Map<String, PgConnection> connectionsToAllHostsInCluster) {

@@ -26,18 +26,18 @@ public final class PgHostImpl implements PgHost {
     private final String hostName;
     private final int port;
     private final boolean maybePrimary;
-    private final PgUrlParser pgUrlParser;
+    private final String pgUrlMasked;
 
     private PgHostImpl(final String pgUrl,
                        final String hostName,
                        final int port,
                        final boolean maybePrimary,
-                       final PgUrlParser pgUrlParser) {
-        this.pgUrl = PgUrlValidators.pgUrlNotBlankAndValid(pgUrl);
-        this.hostName = PgUrlValidators.hostNameNotBlank(hostName);
+                       final String pgUrlMasked) {
+        this.pgUrl = pgUrl;
+        this.hostName = hostName;
         this.port = PgUrlValidators.portInAcceptableRange(port);
         this.maybePrimary = maybePrimary;
-        this.pgUrlParser = pgUrlParser;
+        this.pgUrlMasked = pgUrlMasked;
     }
 
     /**
@@ -103,7 +103,7 @@ public final class PgHostImpl implements PgHost {
     @Override
     public String toString() {
         return PgHostImpl.class.getSimpleName() + '{' +
-            "pgUrl='" + pgUrlParser.maskCredentials(pgUrl) + '\'' +
+            "pgUrl='" + pgUrlMasked + '\'' +
             ", hostName=" + hostName +
             ", port=" + port +
             ", maybePrimary=" + maybePrimary +
@@ -126,6 +126,8 @@ public final class PgHostImpl implements PgHost {
         }
 
         final Map.Entry<String, Integer> host = extractHostNames.get(0);
-        return new PgHostImpl(pgUrl, host.getKey(), host.getValue(), !pgUrlParser.isReplicaUrl(pgUrl), pgUrlParser);
+        final boolean maybePrimary = !pgUrlParser.isReplicaUrl(pgUrl);
+        final String pgUrlMasked = pgUrlParser.maskCredentials(pgUrl);
+        return new PgHostImpl(pgUrl, host.getKey(), host.getValue(), maybePrimary, pgUrlMasked);
     }
 }

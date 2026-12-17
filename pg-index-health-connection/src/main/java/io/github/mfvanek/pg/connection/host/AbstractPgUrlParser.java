@@ -24,8 +24,9 @@ import java.util.stream.Collectors;
 
 /**
  * A base implementation of {@link PgUrlParser} for URLs of the form
- * {@code <prefix>[user:password@]host-1:port-1[,host-2:port-2][/database][?param=value]}.
+ * {@code <prefix>[user:password@]host-1[:port-1][,host-2[:port-2]][/database][?param=value]}.
  * <p>
+ * The port of a host is optional and defaults to {@code 5432}, as in the PostgreSQL drivers.
  * The list of hosts ends at the first {@code /} or {@code ?} after the prefix (or {@code #} if the URL may contain a fragment),
  * so query parameters may contain any characters.
  * IPv6 addresses are not supported.
@@ -39,6 +40,7 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
     private static final String MASKED_CREDENTIALS = "*****";
     private static final Pattern HOST_WITH_PORT = Pattern.compile("[^:\\s]+:\\d{1,5}");
     private static final String PREFIX_END = "://";
+    private static final int DEFAULT_PORT = 5432;
 
     private final Set<String> supportedPrefixes;
     private final Set<String> primaryServerTypes;
@@ -100,14 +102,6 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
      * @return {@code "#"} or an empty string if the URL cannot contain a fragment
      */
     abstract String fragmentStart();
-
-    /**
-     * Brings a host from a URL to the {@code host:port} form.
-     *
-     * @param hostWithPort a host with an optional port
-     * @return the host in the {@code host:port} form
-     */
-    abstract String normalizeHost(String hostWithPort);
 
     /**
      * {@inheritDoc}
@@ -229,7 +223,14 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
         return dbName;
     }
 
-    private String validate(final String pgUrl) {
+    /**
+     * Validates that a URL is not blank and has a format supported by this parser.
+     *
+     * @param pgUrl a PostgreSQL connection URL
+     * @return the supported prefix of the URL
+     * @throws IllegalArgumentException if the URL is blank or has an unsupported format
+     */
+    String validate(final String pgUrl) {
         Validators.notBlank(pgUrl, "pgUrl");
         final String prefix = findPrefix(pgUrl);
         if (prefix == null) {
@@ -285,7 +286,7 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
         if (host.isBlank()) {
             throw new IllegalArgumentException("pgUrl cannot contain an empty host");
         }
-        final String hostWithPort = normalizeHost(host);
+        final String hostWithPort = host.indexOf(':') == -1 ? host + ':' + DEFAULT_PORT : host;
         if (!HOST_WITH_PORT.matcher(hostWithPort).matches()) {
             // The host is not printed: it may be a part of credentials with an unencoded '/' or '?'
             throw new IllegalArgumentException("pgUrl contains an invalid host: the expected format is host:port");

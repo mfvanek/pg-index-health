@@ -17,7 +17,7 @@ import java.util.Set;
  * Utility methods for PostgreSQL JDBC connection URLs, for example
  * {@code jdbc:postgresql://host-1:6432,host-2:6432/db_name?targetServerType=primary}.
  * <p>
- * Every host in the URL must have a port. Credentials ({@code user:password@}) in the URL are not supported, as in the PostgreSQL JDBC driver.
+ * The port of a host is optional and defaults to {@code 5432}. Credentials ({@code user:password@}) in the URL are not supported, as in the PostgreSQL JDBC driver.
  * Use {@link PgUrlParser#forUrl(String)} when the format of a URL is not known in advance.
  *
  * @author Ivan Vakhrushev

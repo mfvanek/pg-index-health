@@ -13,11 +13,11 @@ package io.github.mfvanek.pg.connection.r2dbc;
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.connection.host.PgUrlValidators;
 import io.github.mfvanek.pg.connection.host.R2dbcPgUrlParser;
 import io.github.mfvanek.pg.connection.query.BindMarkers;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
-import io.github.mfvanek.pg.model.validation.Validators;
 import io.r2dbc.spi.Connection;
 import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.R2dbcException;
@@ -191,10 +191,7 @@ public final class R2dbcPgConnection implements PgConnection {
      * @see R2dbcPgUrlParser
      */
     public static PgConnection ofUrl(final ConnectionFactory connectionFactory, final String r2dbcUrl) {
-        if (!R2dbcPgUrlParser.supports(Validators.notBlank(r2dbcUrl, "r2dbcUrl"))) {
-            throw new IllegalArgumentException("r2dbcUrl has invalid format");
-        }
-        return of(connectionFactory, PgHostImpl.ofUrl(r2dbcUrl));
+        return of(connectionFactory, PgHostImpl.ofUrl(PgUrlValidators.r2dbcUrlNotBlankAndValid(r2dbcUrl)));
     }
 
     private static Duration validateTimeout(final Duration timeout) {

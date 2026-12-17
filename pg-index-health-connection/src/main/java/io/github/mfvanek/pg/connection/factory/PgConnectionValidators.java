@@ -10,10 +10,10 @@
 
 package io.github.mfvanek.pg.connection.factory;
 
-import io.github.mfvanek.pg.connection.host.PgUrlValidators;
+import io.github.mfvanek.pg.connection.host.PgUrlParser;
 import io.github.mfvanek.pg.model.validation.Validators;
 
-import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -52,16 +52,25 @@ final class PgConnectionValidators {
     }
 
     /**
-     * Validates that a collection of PostgreSQL connection URLs is not empty and that each URL is valid.
+     * Validates that a list of PostgreSQL connection URLs is not empty and that all URLs are valid and have the same format.
+     * <p>
+     * The parser is chosen by the first URL; all other URLs must be supported by the same parser.
      *
-     * @param connectionUrls the collection of connection URLs; must not be null or empty
-     * @throws IllegalArgumentException if the collection is empty or any URL is invalid
+     * @param connectionUrls the list of connection URLs; must not be null or empty
+     * @return the parser that supports all the URLs
+     * @throws IllegalArgumentException if the list is empty, any URL is invalid or the URLs have different formats
      */
-    static void connectionUrlsNotEmptyAndValid(final Collection<String> connectionUrls) {
+    static PgUrlParser connectionUrlsNotEmptyAndValid(final List<String> connectionUrls) {
         Objects.requireNonNull(connectionUrls, "connectionUrls");
         if (connectionUrls.isEmpty()) {
             throw new IllegalArgumentException("connectionUrls have to contain at least one url");
         }
-        connectionUrls.forEach(url -> PgUrlValidators.pgUrlNotBlankAndValid(url, "connectionUrl"));
+        final PgUrlParser pgUrlParser = PgUrlParser.forUrl(connectionUrls.get(0));
+        for (int i = 1; i < connectionUrls.size(); ++i) {
+            if (!pgUrlParser.supports(connectionUrls.get(i))) {
+                throw new IllegalArgumentException("connectionUrl has invalid format");
+            }
+        }
+        return pgUrlParser;
     }
 }

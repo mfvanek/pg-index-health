@@ -138,6 +138,14 @@ class JdbcPgUrlParserTest {
     }
 
     @Test
+    void shouldUseDefaultPortForHostWithoutPort() {
+        assertThat(PARSER.extractHostNames("jdbc:postgresql://host-1,host-2:6432/db_name"))
+            .containsExactly(Map.entry("host-1", 5432), Map.entry("host-2", 6432));
+        assertThat(PARSER.extractNameWithPortAndUrlForEachHost("jdbc:postgresql://host-1/db_name"))
+            .containsExactly(Map.entry("host-1:5432", "jdbc:postgresql://host-1:5432/db_name"));
+    }
+
+    @Test
     void extractHostNamesWithDuplicatesInUrl() {
         assertThat(PARSER.extractHostNames("jdbc:postgresql://host-1:6432,host-1:6432,host-1:6432,host-2:6432"))
             .hasSize(2)
@@ -163,9 +171,6 @@ class JdbcPgUrlParserTest {
         assertThatThrownBy(() -> PARSER.extractHostNames("jdbc:postgresql://host-1:6432,/db_name"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl cannot contain an empty host");
-        assertThatThrownBy(() -> PARSER.extractHostNames("jdbc:postgresql://host-1/db_name"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("pgUrl contains an invalid host: the expected format is host:port");
         assertThatThrownBy(() -> PARSER.extractHostNames("jdbc:postgresql://host-1:/db_name"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl contains an invalid host: the expected format is host:port");

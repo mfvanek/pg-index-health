@@ -142,7 +142,7 @@ class PgHostImplTest {
     @Test
     void equalsHashCodeShouldAdhereContracts() {
         EqualsVerifier.forClass(PgHostImpl.class)
-            .withIgnoredFields("pgUrl", "maybePrimary", "pgUrlParser")
+            .withIgnoredFields("pgUrl", "maybePrimary", "pgUrlMasked")
             .verify();
     }
 }

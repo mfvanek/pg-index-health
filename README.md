@@ -62,7 +62,7 @@ Add one of the connection artifacts below to connect to the database
 * `JdbcPgConnectionFactory` creates a connection with its own single-connection pool (Apache Commons DBCP2) from a URL.
   `JdbcPgConnection.of(...)` and `JdbcPgConnection.ofUrl(...)` wrap your own `javax.sql.DataSource`.
 * URLs to a single host (`jdbc:postgresql://host:5432/db`) and to several hosts (`jdbc:postgresql://host1:5432,host2:5432/db`) are supported.
-  Every host must have a port; credentials (`user:password@`) in the URL are not supported, as in the JDBC driver.
+  The port of a host is optional and defaults to `5432`; credentials (`user:password@`) in the URL are not supported, as in the JDBC driver.
 * For a Testcontainers URL (`jdbc:tc:postgresql:...`), `JdbcPgConnection.ofUrl(...)` takes the real URL from the connection metadata.
 
 ### R2DBC

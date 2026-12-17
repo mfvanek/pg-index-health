@@ -26,15 +26,36 @@ class PgUrlValidatorsTest {
             .isInstanceOf(UnsupportedOperationException.class);
     }
 
+    @SuppressWarnings("DataFlowIssue")
     @Test
-    void pgUrlNotBlankAndValidShouldAcceptJdbcAndR2dbcUrls() {
-        assertThat(PgUrlValidators.pgUrlNotBlankAndValid("jdbc:postgresql://host-1:6432/db_name", "url"))
+    void jdbcUrlNotBlankAndValidShouldAcceptOnlyJdbcUrls() {
+        assertThat(PgUrlValidators.jdbcUrlNotBlankAndValid("jdbc:postgresql://host-1:6432/db_name"))
             .isEqualTo("jdbc:postgresql://host-1:6432/db_name");
-        assertThat(PgUrlValidators.pgUrlNotBlankAndValid("r2dbc:pool:postgresql://host-1:6432/db_name", "url"))
-            .isEqualTo("r2dbc:pool:postgresql://host-1:6432/db_name");
-        assertThatThrownBy(() -> PgUrlValidators.pgUrlNotBlankAndValid("r2dbc:mysql://host-1:3306/db_name", "url"))
+        assertThatThrownBy(() -> PgUrlValidators.jdbcUrlNotBlankAndValid("r2dbc:postgresql://host-1:6432/db_name"))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("url has invalid format");
+            .hasMessage("pgUrl has invalid format");
+        assertThatThrownBy(() -> PgUrlValidators.jdbcUrlNotBlankAndValid("  "))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl cannot be blank");
+        assertThatThrownBy(() -> PgUrlValidators.jdbcUrlNotBlankAndValid(null))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("pgUrl cannot be null");
+    }
+
+    @SuppressWarnings("DataFlowIssue")
+    @Test
+    void r2dbcUrlNotBlankAndValidShouldAcceptOnlyR2dbcUrls() {
+        assertThat(PgUrlValidators.r2dbcUrlNotBlankAndValid("r2dbc:pool:postgresql://host-1:6432/db_name"))
+            .isEqualTo("r2dbc:pool:postgresql://host-1:6432/db_name");
+        assertThatThrownBy(() -> PgUrlValidators.r2dbcUrlNotBlankAndValid("jdbc:postgresql://host-1:6432/db_name"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl has invalid format");
+        assertThatThrownBy(() -> PgUrlValidators.r2dbcUrlNotBlankAndValid("  "))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl cannot be blank");
+        assertThatThrownBy(() -> PgUrlValidators.r2dbcUrlNotBlankAndValid(null))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("pgUrl cannot be null");
     }
 
     @Test
@@ -49,21 +70,5 @@ class PgUrlValidatorsTest {
             .isEqualTo(1024);
         assertThat(PgUrlValidators.portInAcceptableRange(65_535))
             .isEqualTo(65_535);
-    }
-
-    @SuppressWarnings("DataFlowIssue")
-    @Test
-    void hostNameNotBlank() {
-        assertThatThrownBy(() -> PgUrlValidators.hostNameNotBlank(null))
-            .isInstanceOf(NullPointerException.class)
-            .hasMessage("hostName cannot be null");
-        assertThatThrownBy(() -> PgUrlValidators.hostNameNotBlank(""))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("hostName cannot be blank");
-        assertThatThrownBy(() -> PgUrlValidators.hostNameNotBlank("  "))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("hostName cannot be blank");
-        assertThat(PgUrlValidators.hostNameNotBlank("localhost"))
-            .isEqualTo("localhost");
     }
 }

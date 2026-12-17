@@ -102,6 +102,7 @@ class ConnectionCredentialsTest {
     @Test
     void equalsHashCodeShouldAdhereContracts() {
         EqualsVerifier.forClass(ConnectionCredentials.class)
+            .withIgnoredFields("allExtractedNames")
             .verify();
     }
 
@@ -136,7 +137,7 @@ class ConnectionCredentialsTest {
             .hasMessage("writeUrl cannot be blank");
         assertThatThrownBy(() -> ConnectionCredentials.ofUrl("url", "u", "p"))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("writeUrl has invalid format");
+            .hasMessage("pgUrl has invalid format");
         assertThatThrownBy(() -> ConnectionCredentials.ofUrl(DEFAULT_URL, "", "p"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("userName cannot be blank");

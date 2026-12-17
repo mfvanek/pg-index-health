@@ -10,8 +10,6 @@
 
 package io.github.mfvanek.pg.connection.host;
 
-import io.github.mfvanek.pg.model.validation.Validators;
-
 import java.util.Map;
 import java.util.Set;
 
@@ -33,7 +31,6 @@ final class R2dbcPgUrlParserImpl extends AbstractPgUrlParser {
     private static final String POOL_DRIVER = "pool:";
     private static final String SSL_SCHEME = "r2dbcs:";
     private static final String SSL_FAILOVER_URL_HEADER = "r2dbcs:postgresql:failover://";
-    private static final int DEFAULT_PORT = 5432;
 
     private R2dbcPgUrlParserImpl() {
         super(
@@ -77,11 +74,17 @@ final class R2dbcPgUrlParserImpl extends AbstractPgUrlParser {
         return prefix.startsWith(SSL_SCHEME) ? SSL_FAILOVER_URL_HEADER : R2dbcPgUrlParser.FAILOVER_URL_HEADER;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     boolean allowsMultipleHosts(final String prefix) {
         return prefix.contains(FAILOVER_PROTOCOL);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     boolean allowsCredentials() {
         return true;
@@ -97,11 +100,6 @@ final class R2dbcPgUrlParserImpl extends AbstractPgUrlParser {
         return "#";
     }
 
-    @Override
-    String normalizeHost(final String hostWithPort) {
-        return hostWithPort.contains(":") ? hostWithPort : hostWithPort + ":" + DEFAULT_PORT;
-    }
-
     /**
      * Removes the connection pool from a supported URL.
      *
@@ -111,10 +109,8 @@ final class R2dbcPgUrlParserImpl extends AbstractPgUrlParser {
      * @see R2dbcPgUrlParser#withoutConnectionPool(String)
      */
     String withoutConnectionPool(final String pgUrl) {
-        if (!supports(Validators.notBlank(pgUrl, "pgUrl"))) {
-            throw new IllegalArgumentException("pgUrl has invalid format");
-        }
-        return removePool(pgUrl);
+        final String prefix = validate(pgUrl);
+        return removePool(prefix) + pgUrl.substring(prefix.length());
     }
 
     private static String removePool(final String pgUrlOrPrefix) {

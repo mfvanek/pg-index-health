@@ -14,6 +14,7 @@ import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.factory.PgConnectionFactory;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.connection.host.PgUrlValidators;
 import io.github.mfvanek.pg.connection.host.R2dbcPgUrlParser;
 import io.github.mfvanek.pg.connection.r2dbc.R2dbcPgConnection;
 import io.github.mfvanek.pg.model.validation.Validators;
@@ -101,7 +102,7 @@ public class R2dbcPgConnectionFactory implements PgConnectionFactory {
     public PgConnection forUrl(final String pgUrl,
                                final String userName,
                                final String password) {
-        final PgHost host = PgHostImpl.ofUrl(validatePgUrl(pgUrl));
+        final PgHost host = PgHostImpl.ofUrl(PgUrlValidators.r2dbcUrlNotBlankAndValid(pgUrl));
         LOGGER.fine(() -> String.format(Locale.ROOT, "Creating %s with pgUrl = %s, userName = %s, password = %s",
             PgConnection.class.getSimpleName(), R2dbcPgUrlParser.maskCredentials(pgUrl), userName, "*****"));
         final ConnectionFactory connectionFactory = connectionFactoryFor(pgUrl, userName, password);
@@ -143,12 +144,5 @@ public class R2dbcPgConnectionFactory implements PgConnectionFactory {
             .maxValidationTime(MAX_VALIDATION_TIME)
             .build();
         return new ConnectionPool(poolConfiguration);
-    }
-
-    private static String validatePgUrl(final String pgUrl) {
-        if (!R2dbcPgUrlParser.supports(Validators.notBlank(pgUrl, "pgUrl"))) {
-            throw new IllegalArgumentException("pgUrl has invalid format");
-        }
-        return pgUrl;
     }
 }

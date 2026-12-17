@@ -14,6 +14,7 @@ import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.connection.host.PgUrlValidators;
 import io.github.mfvanek.pg.connection.query.BindMarkers;
 import io.github.mfvanek.pg.connection.query.DbRow;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
@@ -156,10 +157,7 @@ public final class JdbcPgConnection implements PgConnection {
                 throw JdbcExceptions.wrap(ex);
             }
         } else {
-            host = PgHostImpl.ofUrl(databaseUrl);
-            if (!JdbcPgUrlParser.supports(databaseUrl)) {
-                throw new IllegalArgumentException("pgUrl has invalid format");
-            }
+            host = PgHostImpl.ofUrl(PgUrlValidators.jdbcUrlNotBlankAndValid(databaseUrl));
         }
         return new JdbcPgConnection(dataSource, host);
     }

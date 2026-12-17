@@ -56,7 +56,8 @@ IPv6 addresses (`[::1]:5432`) are not supported by either parser.
 
 - `PgHostImpl.ofUrl(...)`, `ConnectionCredentials` and `HighAvailabilityPgConnectionFactory.ofUrl(...)` accept R2DBC URLs as well;
   to connect via R2DBC, use `R2dbcPgConnectionFactory` from `pg-index-health-r2dbc-connection`.
-  `PgUrlValidators.pgUrlNotBlankAndValid(...)` accepts both kinds of URLs.
+- `PgUrlValidators.pgUrlNotBlankAndValid(...)` is removed: use `PgUrlValidators.jdbcUrlNotBlankAndValid(...)` or
+  `PgUrlValidators.r2dbcUrlNotBlankAndValid(...)` when the format of a URL is known, and `PgUrlParser.forUrl(...)` otherwise.
 - `JdbcPgConnectionFactory` and `JdbcPgConnection.ofUrl(...)` still accept only JDBC URLs:
   an R2DBC URL fails with `IllegalArgumentException("pgUrl has invalid format")`.
 - `PgHostImpl.toString()` masks the user name and password given before the host (`r2dbc:postgresql://*****@host:5432/db`).
