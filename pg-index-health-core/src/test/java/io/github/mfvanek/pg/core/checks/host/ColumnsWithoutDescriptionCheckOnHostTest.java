@@ -27,7 +27,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class ColumnsWithoutDescriptionCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Column> check = new ColumnsWithoutDescriptionCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Column> check = new ColumnsWithoutDescriptionCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

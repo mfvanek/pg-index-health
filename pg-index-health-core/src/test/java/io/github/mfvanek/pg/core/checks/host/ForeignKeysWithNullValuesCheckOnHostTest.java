@@ -27,7 +27,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class ForeignKeysWithNullValuesCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull ForeignKey> check = new ForeignKeysWithNullValuesCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull ForeignKey> check = new ForeignKeysWithNullValuesCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

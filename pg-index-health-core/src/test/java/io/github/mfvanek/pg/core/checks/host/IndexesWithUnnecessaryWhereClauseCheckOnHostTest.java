@@ -27,7 +27,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class IndexesWithUnnecessaryWhereClauseCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull IndexWithColumns> check = new IndexesWithUnnecessaryWhereClauseCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull IndexWithColumns> check = new IndexesWithUnnecessaryWhereClauseCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

@@ -25,7 +25,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class TablesWherePrimaryKeyColumnsNotFirstCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Table> check = new TablesWherePrimaryKeyColumnsNotFirstCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Table> check = new TablesWherePrimaryKeyColumnsNotFirstCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

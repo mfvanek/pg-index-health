@@ -29,7 +29,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class IndexesWithBooleanCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull IndexWithColumns> check = new IndexesWithBooleanCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull IndexWithColumns> check = new IndexesWithBooleanCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

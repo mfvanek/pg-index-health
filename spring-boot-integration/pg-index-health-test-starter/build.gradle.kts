@@ -26,8 +26,9 @@ dependencies {
     annotationProcessor(libs.spring.boot.v4.configuration.processor)
 
     testImplementation(libs.spring.boot.v4.starter.test)
-    testImplementation(libs.postgresql)
     testImplementation(libs.arch.unit)
+
+    testRuntimeOnly(libs.jdbc.postgresql)
 }
 
 tasks {

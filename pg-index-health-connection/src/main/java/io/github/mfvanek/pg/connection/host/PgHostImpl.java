@@ -26,15 +26,18 @@ public final class PgHostImpl implements PgHost {
     private final String hostName;
     private final int port;
     private final boolean maybePrimary;
+    private final PgUrlParser pgUrlParser;
 
     private PgHostImpl(final String pgUrl,
                        final String hostName,
                        final int port,
-                       final boolean maybePrimary) {
+                       final boolean maybePrimary,
+                       final PgUrlParser pgUrlParser) {
         this.pgUrl = PgUrlValidators.pgUrlNotBlankAndValid(pgUrl);
         this.hostName = PgUrlValidators.hostNameNotBlank(hostName);
         this.port = PgUrlValidators.portInAcceptableRange(port);
         this.maybePrimary = maybePrimary;
+        this.pgUrlParser = pgUrlParser;
     }
 
     /**
@@ -100,7 +103,7 @@ public final class PgHostImpl implements PgHost {
     @Override
     public String toString() {
         return PgHostImpl.class.getSimpleName() + '{' +
-            "pgUrl='" + pgUrl + '\'' +
+            "pgUrl='" + pgUrlParser.maskCredentials(pgUrl) + '\'' +
             ", hostName=" + hostName +
             ", port=" + port +
             ", maybePrimary=" + maybePrimary +
@@ -108,18 +111,21 @@ public final class PgHostImpl implements PgHost {
     }
 
     /**
-     * Constructs a {@code PgHost} object from given JDBC connection string.
+     * Constructs a {@code PgHost} object from given connection string.
      *
-     * @param pgUrl connection string to a database in JDBC format
+     * @param pgUrl connection string to a database with a single host in JDBC or R2DBC format
      * @return {@code PgHost}
+     * @see JdbcPgUrlParser
+     * @see R2dbcPgUrlParser
      */
     public static PgHost ofUrl(final String pgUrl) {
-        final List<Map.Entry<String, Integer>> extractHostNames = PgUrlParser.extractHostNames(pgUrl);
+        final PgUrlParser pgUrlParser = PgUrlParser.forUrl(pgUrl);
+        final List<Map.Entry<String, Integer>> extractHostNames = pgUrlParser.extractHostNames(pgUrl);
         if (extractHostNames.size() > 1) {
             throw new IllegalArgumentException("pgUrl couldn't contain multiple hosts");
         }
 
         final Map.Entry<String, Integer> host = extractHostNames.get(0);
-        return new PgHostImpl(pgUrl, host.getKey(), host.getValue(), !PgUrlParser.isReplicaUrl(pgUrl));
+        return new PgHostImpl(pgUrl, host.getKey(), host.getValue(), !pgUrlParser.isReplicaUrl(pgUrl), pgUrlParser);
     }
 }

@@ -47,6 +47,20 @@ class PgHostImplTest {
         assertThat(host.cannotBePrimary()).isTrue();
     }
 
+    @Test
+    void ofR2dbcUrl() {
+        final PgHost host = PgHostImpl.ofUrl("r2dbc:pool:postgresql://user:password@host-1/db_name?targetServerType=secondary");
+        assertThat(host.getName()).isEqualTo("host-1");
+        assertThat(host.getPort()).isEqualTo(5432);
+        assertThat(host.getPgUrl()).isEqualTo("r2dbc:pool:postgresql://user:password@host-1/db_name?targetServerType=secondary");
+        assertThat(host.canBePrimary()).isFalse();
+        assertThat(host)
+            .hasToString("PgHostImpl{pgUrl='r2dbc:pool:postgresql://*****@host-1/db_name?targetServerType=secondary', hostName=host-1, port=5432, maybePrimary=false}");
+        assertThatThrownBy(() -> PgHostImpl.ofUrl("r2dbc:postgresql:failover://host-1,host-2/db_name"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl couldn't contain multiple hosts");
+    }
+
     @SuppressWarnings("ConstantConditions")
     @Test
     void withInvalidValues() {
@@ -61,7 +75,7 @@ class PgHostImplTest {
             .hasMessage("pgUrl has invalid format");
         assertThatThrownBy(() -> PgHostImpl.ofUrl("jdbc:postgresql://:6432"))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("hostName cannot be blank");
+            .hasMessage("pgUrl contains an invalid host: the expected format is host:port");
         assertThatThrownBy(() -> PgHostImpl.ofUrl("jdbc:postgresql://localhost:1023"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("the port number must be in the range from 1024 to 65535");
@@ -128,7 +142,7 @@ class PgHostImplTest {
     @Test
     void equalsHashCodeShouldAdhereContracts() {
         EqualsVerifier.forClass(PgHostImpl.class)
-            .withIgnoredFields("pgUrl", "maybePrimary")
+            .withIgnoredFields("pgUrl", "maybePrimary", "pgUrlParser")
             .verify();
     }
 }

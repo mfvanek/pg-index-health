@@ -28,7 +28,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class DuplicatedIndexesCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull DuplicatedIndexes> check = new DuplicatedIndexesCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull DuplicatedIndexes> check = new DuplicatedIndexesCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

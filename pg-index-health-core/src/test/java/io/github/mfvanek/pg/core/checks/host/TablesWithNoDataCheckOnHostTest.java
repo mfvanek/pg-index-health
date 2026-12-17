@@ -25,7 +25,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class TablesWithNoDataCheckOnHostTest extends StatisticsAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Table> check = new TablesWithNoDataCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Table> check = new TablesWithNoDataCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

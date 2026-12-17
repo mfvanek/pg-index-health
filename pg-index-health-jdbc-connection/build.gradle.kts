@@ -28,7 +28,7 @@ dependencies {
     testImplementation(libs.equalsverifier)
     testImplementation(libs.awaitility)
 
-    testRuntimeOnly(libs.postgresql)
+    testRuntimeOnly(libs.jdbc.postgresql)
 
     testFixturesImplementation(libs.jspecify)
 }

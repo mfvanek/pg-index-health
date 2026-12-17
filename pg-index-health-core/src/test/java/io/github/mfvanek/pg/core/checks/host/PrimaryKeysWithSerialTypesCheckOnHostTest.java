@@ -27,7 +27,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class PrimaryKeysWithSerialTypesCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull ColumnWithSerialType> check = new PrimaryKeysWithSerialTypesCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull ColumnWithSerialType> check = new PrimaryKeysWithSerialTypesCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

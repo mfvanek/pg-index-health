@@ -1,6 +1,6 @@
 # Спецификация: независимость проверок от драйвера и поддержка R2DBC
 
-Статус: спецификация согласована (2026-12-15). PR 1 смержен (#997), PR 2 смержен (#998), PR 3 смержен (#999). PR 4 в работе (ветка feature/starter-autoconfigure-module).
+Статус: спецификация согласована (2026-12-15). PR 1 смержен (#997), PR 2 смержен (#998), PR 3 смержен (#999), PR 4 смержен (#1000). PR 5 в работе (ветка feature/adding-r2dbc-support).
 Журнал прогресса — в конце документа (раздел 11); обновлять после каждого PR.
 
 ## 1. Цель
@@ -81,7 +81,7 @@ pg-index-health-core → pg-index-health → pg-index-health-logger
 |---|---|---|---|
 | `pg-index-health-connection` (новый) | `io.github.mfvanek.pg.connection` (имя переезжает из jdbc-модуля) | `connection`, `connection.host`, `connection.exception`, `connection.factory`, `connection.query` (новый) | `api(model)` |
 | `pg-index-health-jdbc-connection` | `io.github.mfvanek.pg.connection.jdbc` | `connection.jdbc`, `connection.jdbc.factory` | `api(connection)`, `implementation(dbcp2)` |
-| `pg-index-health-r2dbc-connection` (новый, этап 2) | `io.github.mfvanek.pg.connection.r2dbc` | `connection.r2dbc`, `connection.r2dbc.factory` | `api(connection)`, `api(r2dbc-spi)`, `implementation(r2dbc-postgresql, r2dbc-pool, reactor-core)` |
+| `pg-index-health-r2dbc-connection` (новый, этап 2) | `io.github.mfvanek.pg.connection.r2dbc` | `connection.r2dbc`, `connection.r2dbc.factory` | `api(connection)`, `api(r2dbc-spi)`, `implementation(r2dbc-pool, reactor-core)`; драйвер `r2dbc-postgresql` подключает пользователь (в модуле — `testRuntimeOnly`) |
 | `pg-index-health-core` | без изменений | без изменений | `api(connection)` вместо `api(jdbc-connection)` |
 | `pg-index-health`, `pg-index-health-logger` | без изменений | без изменений | `api(connection)` вместо `api(jdbc-connection)` |
 | `pg-index-health-testing` | без изменений | без изменений | остаётся на `jdbc-connection` (тестовая инфраструктура на JDBC) |
@@ -153,15 +153,15 @@ ArchUnit-правило `ALL_EXTRACTORS_SHOULD_BE_FINAL` переносится 
 ```java
 public final class SqlQuery {
     public static SqlQuery of(String sqlWithNamedParameters);
-    public String getOriginalSql();
-    public List<String> getParameterNames();          // уникальные имена в порядке первого появления
-    public String render(BindMarkers markers);        // JDBC: "?" на каждое вхождение; R2DBC: "$k" по индексу имени
-    public List<String> getParameterOccurrences();    // имена в порядке вхождений (для JDBC-биндинга)
+    public String getSql();                                          // исходный текст с именованными параметрами
+    public List<String> getParameterNames();                         // имена в порядке вхождений (имя повторяется столько раз, сколько встречается)
+    public String render(BindMarkers markers);                       // маркер на каждое вхождение: "?" или "$1", "$2", ...
+    public List<Object> resolveParameterValues(Map<String, ?> values); // значения в порядке вхождений
 }
 ```
 
-`BindMarkers` — маленький enum/стратегия (`QUESTION_MARK`, `DOLLAR_INDEXED`) в том же пакете.
-Рендеринг кэшируется (не пересчитывать на каждый вызов).
+`BindMarkers` — enum (`QUESTION_MARK`, `DOLLAR_NUMBERED`) в том же пакете.
+Текст разбивается на сегменты один раз в `of`; `render` склеивает сегменты с маркерами.
 
 Связывание параметров: `Map<String, Object>`; допустимые типы значений — `String`, `Long`, `Integer`, `Double`, `Boolean`.
 Если запрос использует параметр, которого нет в карте, — `IllegalArgumentException` **до** обращения к БД.
@@ -181,10 +181,10 @@ public interface PgConnection extends HostAware {
 }
 ```
 
-- `JdbcPgConnection`: `connection.prepareStatement(query.render(QUESTION_MARK))`, биндинг по `getParameterOccurrences()`,
+- `JdbcPgConnection`: `connection.prepareStatement(query.render(QUESTION_MARK))`, биндинг по `resolveParameterValues(parameters)`,
   итерация `ResultSet` с `JdbcDbRow`. Логика переносится из `QueryExecutors` (включая логирование `FINE`).
-- `R2dbcPgConnection` (этап 2): `Flux.usingWhen(connectionFactory.create(), c -> execute, Connection::close)`, маркеры `$k`,
-  `bind(index, value)`, `result.map((row, meta) -> extractor.extractData(new R2dbcDbRow(row)))`, `collectList().block(timeout)`.
+- `R2dbcPgConnection` (этап 2): `Flux.usingWhen(connectionFactory.create(), c -> execute, Connection::close)`,
+  `render(DOLLAR_NUMBERED)` (`$n` на каждое вхождение), `bind(index, value)` по `resolveParameterValues(parameters)`, `result.map((row, meta) -> extractor.extractData(new R2dbcDbRow(row)))`, `collectList().block(timeout)`.
 - `equals`/`hashCode` по `PgHost`, как сейчас у `PgConnectionImpl`.
 
 #### `PgSqlException` (`connection.exception`)
@@ -217,7 +217,7 @@ R2DBC — `R2dbcException#getSqlState()`.
 
 | Аспект | JDBC | R2DBC |
 |---|---|---|
-| Маркеры параметров | `?` на каждое вхождение | `$k` по индексу уникального имени |
+| Маркеры параметров | `?` на каждое вхождение | `$n` на каждое вхождение (повторное имя получает новый номер и связывается ещё раз) |
 | `getLong`/`getDouble` | `ResultSet#getLong/getDouble` | `row.get(name, Number.class)` → `longValue()/doubleValue()`; `null` → 0 |
 | `getBoolean` | `ResultSet#getBoolean` | `row.get(name, Boolean.class)`; `null` → `false` |
 | `getStringArray` | `(String[]) rs.getArray(name).getArray()` | `row.get(name, String[].class)` |
@@ -231,11 +231,45 @@ R2DBC — `R2dbcException#getSqlState()`.
 ### 5.4. URL и `PgHost` для R2DBC
 
 - `PgHostImpl` равен по `hostName + port`, поэтому хосты JDBC и R2DBC для одного сервера равны — это желательно.
-- `PgUrlParser`/`PgUrlValidators` обобщаются на набор поддерживаемых префиксов:
-  `jdbc:postgresql://`, `jdbc:tc:postgresql:`, `r2dbc:postgresql://`, `r2dbc:pool:postgresql://`, `r2dbc:tc:postgresql:`.
-  Это строковые константы, зависимости от R2DBC в API-модуле не появляется. `PgHost#getPgUrl()` хранит исходный URL.
-- Многохостовые URL R2DBC (`r2dbc:postgresql:failover://h1,h2/db?targetServerType=...` и т. п.): поддерживаем те формы, которые нужны
-  `HighAvailabilityPgConnectionFactoryImpl` для разбиения на URL отдельных хостов. Точный перечень — открытый вопрос Q2.
+- `PgUrlParser` — sealed-интерфейс в API-модуле (`connection.host`) с двумя package-private реализациями `JdbcPgUrlParserImpl`
+  и `R2dbcPgUrlParserImpl` на общей основе `AbstractPgUrlParser`; единственные экземпляры — `INSTANCE`.
+  Это работа со строками, зависимости от R2DBC в API-модуле не появляется. `PgUrlParser.forUrl(url)` выбирает реализацию по префиксу —
+  для кода, где вид URL заранее неизвестен: `PgHostImpl.ofUrl`, `ConnectionCredentials`, `HighAvailabilityPgConnectionFactoryImpl`.
+- Когда вид URL известен, используются публичные утилитные классы со статическими методами (по ревью пользователя: без `of()`):
+  `JdbcPgUrlParser` (`supports`, `buildCommonUrlToPrimary`, константы `URL_HEADER`, `TESTCONTAINERS_PG_URL_PREFIX`) и
+  `R2dbcPgUrlParser` (`supports`, `buildCommonUrlToPrimary`, `maskCredentials`, `withoutConnectionPool`, константы `URL_HEADER`, `FAILOVER_URL_HEADER`);
+  они делегируют реализациям. `PgUrlValidators` проверяет URL через `JdbcPgUrlParser.supports` и `R2dbcPgUrlParser.supports`.
+- `PgHostImpl` хранит парсер, выбранный в `ofUrl`, и использует его в `toString()` (не ищет парсер заново).
+  `PgHost#getPgUrl()` хранит исходный URL.
+
+| | `JdbcPgUrlParser` | `R2dbcPgUrlParser` |
+|---|---|---|
+| Префиксы | `jdbc:postgresql://` (`jdbc:tc:postgresql:` обрабатывает `JdbcPgConnection`) | `r2dbc`/`r2dbcs` × с `pool:` и без × с `:failover` и без (8 форм); устаревшая схема `r2dbc:postgres://` не поддерживается |
+| Несколько хостов | через запятую | только с `:failover` (без него драйвер считает строку одним хостом) |
+| Порт | обязателен | необязателен, по умолчанию 5432 |
+| Логин и пароль в URL | отвергаются (`pgUrl cannot contain credentials`; pgjdbc их тоже не поддерживает) | `user:pass@` пропускается при разборе и не переносится в URL отдельных хостов |
+| Primary / replica (с учётом регистра) | `primary`, `master` / `secondary`, `slave` | `primary` / `secondary` |
+| Общий URL к primary | `jdbc:postgresql://h1,h2/db?connectTimeout=1&hostRecheckSeconds=2&socketTimeout=600&targetServerType=primary` | `r2dbc:postgresql:failover://h1,h2/db?connectTimeout=1s&hostRecheckTime=2s&targetServerType=primary`; `r2dbcs`, если все URL `r2dbcs` (смесь отвергается) |
+
+- Список хостов заканчивается на первом `/` или `?` после префикса, `@` ищется только в нём: параметры могут содержать `/` и `@`.
+  В R2DBC-URL `#` начинает фрагмент (r2dbc-spi его отбрасывает) и тоже завершает хосты и имя базы; в JDBC-URL `#` — часть имени базы,
+  как в pgjdbc (`/db#x` — база `db#x`), поэтому `JdbcPgUrlParser` его не обрезает.
+  Пустой список хостов, пустой хост и хост не в форме `host:port` (после подстановки порта по умолчанию) дают `IllegalArgumentException`.
+  IPv6-адреса не поддерживаются.
+- URL отдельного хоста получает префикс без `:failover` и без `pool:` (`r2dbcs` сохраняется), а `targetServerType=primary` в нём заменяется на `any`.
+- `PgUrlParser.maskCredentials(url)` маскирует `user:pass@`; им пользуются `PgHostImpl.toString()`, лог `R2dbcPgConnectionFactory.forUrl`
+  и сообщения об ошибках разбора. Пароль в параметре `?password=` (JDBC) не маскируется.
+- Согласованность с драйвером проверяет `R2dbcPgUrlParserConsistencyTest`: хосты, порты, база, драйвер и SSL совпадают
+  с разбором `ConnectionFactoryOptions.parse`, а `ConnectionFactories.get` принимает все формы.
+- `R2dbcPgConnectionFactory` заменяет `pool:` из URL своим пулом (`R2dbcPgUrlParser.withoutConnectionPool`) и задаёт
+  `statementTimeout` равным своему таймауту, если его нет в URL: иначе запрос после таймаута `block` продолжался бы на сервере
+  и занимал единственное соединение пула. Драйвер передаёт `statementTimeout` стартовым параметром соединения, поэтому его можно отключить
+  конструктором `R2dbcPgConnectionFactory(Duration, boolean)` (PgBouncer без `statement_timeout` в `ignore_startup_parameters` отвергает соединение).
+  Пул проверяет соединение на сервере перед выдачей (`validationDepth(REMOTE)`, `maxValidationTime` 5 с), как JDBC-реализация через `select 1`.
+- `R2dbcPgConnection.ofUrl` с пользовательской `ConnectionFactory` принимает все 8 форм, но только с одним хостом (как и `PgHostImpl.ofUrl`).
+  `JdbcPgConnectionFactory` и `JdbcPgConnection.ofUrl` принимают только JDBC-URL.
+- Пулы, созданные `R2dbcPgConnectionFactory`, не освобождаются (как и DBCP2 в JDBC); управление жизненным циклом — в PR 6.
+- Ломающее изменение (статические методы и константы `PgUrlParser`) описано в `doc/migration/v.0.61.0/pg-url-parser.md`.
 
 ## 6. Стратегия тестирования
 
@@ -245,7 +279,8 @@ R2DBC — `R2dbcException#getSqlState()`.
   (`int2/int4/int8/numeric/real/double precision`).
 - Тесты `SqlQuery`: перенос существующих тестов `NamedParametersParser` + рендеринг обоих стилей маркеров + повторяющееся имя параметра + отсутствующий параметр.
 - Существующие ~110 тестов проверок работают через JDBC и меняются только механически (импорты, тип экстрактора).
-- **Тест эквивалентности** (этап 2, модуль `pg-index-health-r2dbc-connection`, `testImplementation(core)` + `testFixtures(core)`):
+- **Тест эквивалентности** (этап 2, `JdbcAndR2dbcEquivalenceTest` в тестах `pg-index-health-core`, `testImplementation(r2dbc-connection)`;
+  драйверные модули не зависят от core даже в тестах, чтобы связи между модулями шли в одну сторону):
   - один тест на статические проверки: фикстура, объединяющая методы `DatabasePopulator`, на которых проверки дают непустые результаты;
     для каждой проверки из `StandardChecksOnHost` результат через R2DBC совпадает с результатом через JDBC
     (`usingRecursiveFieldByFieldElementComparator`, порядок важен), и не меньше N проверок вернули непустой результат (защита от пустого равенства);
@@ -348,7 +383,8 @@ R2DBC — `R2dbcException#getSqlState()`.
   `R2dbcDbRow`, маппинг ошибок, таймаут `block`.
 - `R2dbcPgConnectionFactory implements PgConnectionFactory` (r2dbc-pool), совместимая с `HighAvailabilityPgConnectionFactoryImpl`.
 - Обобщение `PgUrlParser`/`PgUrlValidators` на префиксы R2DBC (раздел 5.4) в API-модуле.
-- Зависимости в `gradle/libs.versions.toml`: `org.postgresql:r2dbc-postgresql`, `io.r2dbc:r2dbc-pool`, `io.r2dbc:r2dbc-spi`, `reactor-core` (BOM).
+- Зависимости в `gradle/libs.versions.toml` (версии Spring Boot 4.0.10): `io.r2dbc:r2dbc-spi` 1.0.0.RELEASE (`api`), `io.r2dbc:r2dbc-pool` 1.0.2.RELEASE
+  и `io.projectreactor:reactor-core` 3.8.9 без BOM (`implementation`), `org.postgresql:r2dbc-postgresql` 1.1.3.RELEASE (`testRuntimeOnly`).
   Проверить JPMS-имена (`r2dbc.spi`, `r2dbc.postgresql`, `r2dbc.pool`, `reactor.core`) и совместимость с Java 17.
 - `pg-index-health-testing`: метод получения R2DBC-URL у `PostgreSqlContainerWrapper`/`PostgreSqlClusterWrapper` (строка, без зависимости от R2DBC).
 - Тест эквивалентности (раздел 6), тесты HA, тесты адаптера.
@@ -364,6 +400,13 @@ R2DBC — `R2dbcException#getSqlState()`.
   - условие по URL: свойство `spring.r2dbc.url` (имя настраивается) начинается с поддерживаемого R2DBC-префикса; если свойства нет — match (как в JDBC-стартере);
   - свойства `pg.index.health.test.*`: `connection-factory-bean-name` (по умолчанию `connectionFactory`), `r2dbc-url-property-name` (по умолчанию `spring.r2dbc.url`);
   - определение `PgHost`, когда URL нет (например, `@ServiceConnection`): из бина `R2dbcConnectionDetails` (`ConnectionFactoryOptions` HOST/PORT/DATABASE) — проверить API Spring Boot 4 (Q3).
+- **Testcontainers-URL `r2dbc:tc:postgresql:///db?TC_IMAGE_TAG=...`** (решено пользователем 2026-12-17: делать в PR 6, не в PR 5):
+  - `R2dbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX = "r2dbc:tc:postgresql:"` (аналог `JdbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX`),
+    поддержка в `PgUrlValidators`, условии R2DBC-стартера и `R2dbcPgConnection.ofUrl`;
+  - сложность — хост: у JDBC настоящий URL берётся из `connection.getMetaData().getURL()`, у R2DBC такого нет.
+    Варианты: `R2dbcConnectionDetails` в стартере (Q3) или запрос `select inet_server_addr(), inet_server_port()`
+    (даёт адрес внутри Docker, а не `localhost:<проброшенный порт>`) — выбрать в PR 6;
+  - тесты с `org.testcontainers:testcontainers-r2dbc` (test-зависимость), README (сейчас там «not supported yet»).
 - **Обязательно:** добавить FQN `DatabaseStructureHealthR2dbcAutoConfiguration` в `afterName` `DatabaseStructureChecksAutoConfiguration`
   (алфавитная предсортировка ставит `...spring.autoconfigure` раньше `...spring.r2dbc`, без `afterName` бинов проверок не будет)
   и тест в R2DBC-стартере, что `afterName` его содержит (как в JDBC-стартере).
@@ -379,7 +422,7 @@ R2DBC — `R2dbcException#getSqlState()`.
 | № | Вопрос | Когда решить |
 |---|---|---|
 | Q1 | Отвергать ли в `SqlQuery` голый `?` вне литералов (подсказка мигрирующим пользователям, которые передают уже разобранный SQL) — ценой запрета jsonb-операторов `?`, `?\|`, `?&` в пользовательских запросах. Решено в PR 2: **не отвергать** — удалённый `NamedParametersParser` и так даёт ошибку компиляции, а jsonb-операторы продолжают работать. | PR 2 |
-| Q2 | Какие многохостовые формы URL r2dbc-postgresql поддерживать в `PgUrlParser`. | PR 5 |
+| Q2 | Какие многохостовые формы URL r2dbc-postgresql поддерживать в `PgUrlParser`. Решено в PR 5: **все формы драйвера** — `r2dbc`/`r2dbcs`, с `pool:` и без, однохостовые и `:failover` (раздел 5.4); `r2dbc:tc:` перенесён в PR 6 (Q3); подтверждено пользователем на ревью PR 5, план — в разделе PR 6. | PR 5 |
 | Q3 | Как получить хост/порт в R2DBC-стартере без URL: `R2dbcConnectionDetails` в Spring Boot 4 (имя класса и пакет), fallback-запрос к БД или ошибка с подсказкой. | PR 6 |
 | Q4 | Сливать ли `ofBloat`/`ofRemainingPercentage` с `ofRuntime` после перехода на именованные параметры. Решено в PR 2: **слить**. | PR 2 |
 | Q5 | Объединять ли PR 3 и PR 4. Решено: **не объединять**. | после PR 3 |
@@ -391,6 +434,6 @@ R2DBC — `R2dbcException#getSqlState()`.
 | PR 1 | смержен | #997 (b5eec2fd) | `JdbcDbRow` сразу публичный в `connection.jdbc` (jdbc-модуль), а не временный в `core.utils`: нужен для `JdbcClient` (`(rs, n) -> extractor.extractData(JdbcDbRow.of(rs))`); `getNullableString` не добавлен — не понадобился |
 | PR 2 | смержен | #998 (9eea79f9) | `SqlQuery` получил `equals`/`hashCode`/`toString` по тексту; разбор возвращает `ParsedQuery` (record); FINE-логирование переехало в `PgConnectionImpl`; HA-тест мокает `PgConnection.executeQuery`; исключение SpotBugs `SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING` для `PgConnectionImpl`; демо-приложения включают trace-лог для `PgConnectionImpl` вместо `QueryExecutors` |
 | PR 3 | смержен | #999 (1ef75141) | `PgSqlException(@Nullable message, @Nullable sqlState, cause)`, JDBC-обёртка — package-private `JdbcExceptions.wrap`; `PgConnectionHelper` проверяет логин/пароль через `Validators.notBlank` (`PgConnectionValidators` остаётся package-private в API); testFixtures: `LogsCaptor` → API-модуль (пакет прежний), `PostgresVersionReader` → jdbc-модуль, пакет `connection.jdbc.fixtures.support`; ArchUnit D7 в `model`, `connection`, `core`, `health`, `logger`, `generator` (`DoNotIncludeTests`); `testing` остаётся на `api(jdbc-connection)`; тесты API-модуля без БД (моки `PgConnection`, хелпер `PgConnectionMocks`), сценарии с БД — `*WithJdbcTest` в jdbc-модуле, петли connection(test) → testing → jdbc нет |
-| PR 4 | реализован, не закоммичен | feature/starter-autoconfigure-module | свой `AutoConfiguration.imports` в autoconfigure-модуле; в `afterName` пока только JDBC-автоконфигурация (R2DBC добавить в PR 6); новый `@ConditionalOnProperty(pg.index.health.test.enabled)` на checks-конфигурации; тесты стартера остаются интеграционными, в новом модуле — свои тесты на моке `PgConnection` (`beansCompleteness` переехал туда) и `ArchitectureTest` (D7 + запрет `connection.jdbc..`); README упоминает `pg-index-health-jdbc-connection`; код-ревью отдельным агентом: все 6 замечаний исправлены (тест `afterName` в стартере, правила `@Bean` в `ArchitectureTest` нового модуля, `spring-boot-autoconfigure` вместо стартера, миграционные документы, спека PR 6) |
-| PR 5 | не начат | | |
+| PR 4 | смержен | #1000 (e55431b3) | свой `AutoConfiguration.imports` в autoconfigure-модуле; в `afterName` пока только JDBC-автоконфигурация (R2DBC добавить в PR 6); новый `@ConditionalOnProperty(pg.index.health.test.enabled)` на checks-конфигурации; тесты стартера остаются интеграционными, в новом модуле — свои тесты на моке `PgConnection` (`beansCompleteness` переехал туда) и `ArchitectureTest` (D7 + запрет `connection.jdbc..`); README упоминает `pg-index-health-jdbc-connection`; код-ревью отдельным агентом: все 6 замечаний исправлены (тест `afterName` в стартере, правила `@Bean` в `ArchitectureTest` нового модуля, `spring-boot-autoconfigure` вместо стартера, миграционные документы, спека PR 6) |
+| PR 5 | реализован, не закоммичен | feature/adding-r2dbc-support | `PgUrlParser` — интерфейс с `JdbcPgUrlParser`/`R2dbcPgUrlParser` в API-модуле (раздел 5.4), поддержаны все многохостовые формы R2DBC; `R2dbcPgConnection` блокирует с таймаутом (по умолчанию 10 мин), на неблокирующем потоке падает с `IllegalStateException` от Reactor; `R2dbcPgConnectionFactory` — r2dbc-pool с `maxSize=1`; `R2dbcDbRow`: неизвестная колонка даёт `NoSuchElementException` драйвера (не оборачивается); тест эквивалентности JDBC/R2DBC по всем проверкам `StandardChecksOnHost` (статика на обычных и секционированных таблицах, runtime со статистикой), HA-тест на кластере через `failover`-URL, тест согласованности разбора URL с r2dbc-spi; код-ревью отдельным агентом: исправлены разбор URL (`/` и `@` в параметрах, явные ошибки для пустых и неверных хостов), HA с `pool:`-URL, потеря SSL в общем URL, утечки пароля в лог и сообщения, `statementTimeout`, порядок проверок в `forUrl`; `PgUrlParser` стал sealed; IPv6 и освобождение пулов отложены; второй раунд ревью (2 агента, 14 замечаний + A/B/C): JDBC-URL с `user:pass@` отвергаются, сообщение о неверном хосте без значения, `JdbcPgConnection.ofUrl` отвергает не-JDBC URL, проверка неблокирующего потока до подписки, `OffsetDateTime` в UTC, `R2dbcDbRow.of(Readable)`, флаг `statementTimeout` в конструкторе фабрики (A), валидация соединения пулом (B), `r2dbc:postgres://` не поддерживается (C); `#` — фрагмент только в R2DBC-URL (в JDBC — часть имени базы, как в pgjdbc); по ревью пользователя: тест эквивалентности перенесён в core (r2dbc-connection больше не зависит от core в тестах), алиас `jdbc-postgresql` и драйверы в `testRuntimeOnly`, `getJdbcPgConnection()` в тестовых базах, README с подразделами JDBC/R2DBC, `requires r2dbc.spi` без `transitive` (r2dbc-spi — автоматический модуль), статические методы `JdbcPgUrlParser`/`R2dbcPgUrlParser` поверх package-private `*Impl`, парсер хранится в `PgHostImpl`, `r2dbc:tc:` — в PR 6; пройдены тесты и pitest модулей connection, jdbc-connection, r2dbc-connection, тесты testing, тесты и pitest стартера, javadoc; полная сборка не запускалась |
 | PR 6 | не начат | | |

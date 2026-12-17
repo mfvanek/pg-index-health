@@ -10,7 +10,7 @@
 
 package io.github.mfvanek.pg.spring;
 
-import io.github.mfvanek.pg.connection.host.PgUrlParser;
+import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionMessage;
 import org.springframework.boot.autoconfigure.condition.ConditionOutcome;
@@ -40,7 +40,7 @@ public class DatabaseStructureHealthCondition extends SpringBootCondition {
         final String datasourceUrlPropertyName = getDatasourceUrlPropertyName(context);
         final String jdbcUrl = getJdbcUrl(context, datasourceUrlPropertyName);
         if (jdbcUrl != null && !jdbcUrl.isBlank()) {
-            if (jdbcUrl.startsWith(PgUrlParser.URL_HEADER) || jdbcUrl.startsWith(PgUrlParser.TESTCONTAINERS_PG_URL_PREFIX)) {
+            if (jdbcUrl.startsWith(JdbcPgUrlParser.URL_HEADER) || jdbcUrl.startsWith(JdbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX)) {
                 return ConditionOutcome.match(message.foundExactly("found PostgreSQL connection " + jdbcUrl));
             }
             return ConditionOutcome.noMatch(message.notAvailable("not PostgreSQL connection"));

@@ -29,6 +29,8 @@ class PostgreSqlContainerWrapperTest {
                         .isInstanceOf(BasicDataSource.class);
                     assertThat(c.getPort())
                         .isPositive();
+                    assertThat(c.getR2dbcUrl())
+                        .matches("^r2dbc:postgresql://[^/]+:[0-9]{4,6}/test$");
                     assertThat(c.getUrl())
                         .startsWith("jdbc:postgresql://");
                     assertThat(c.getUsername())

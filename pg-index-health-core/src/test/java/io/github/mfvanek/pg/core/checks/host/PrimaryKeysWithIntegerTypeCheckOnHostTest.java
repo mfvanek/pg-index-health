@@ -25,7 +25,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class PrimaryKeysWithIntegerTypeCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Column> check = new PrimaryKeysWithIntegerTypeCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Column> check = new PrimaryKeysWithIntegerTypeCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

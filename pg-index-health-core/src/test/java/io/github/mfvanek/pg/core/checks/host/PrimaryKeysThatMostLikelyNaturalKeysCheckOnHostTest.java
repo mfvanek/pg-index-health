@@ -27,7 +27,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class PrimaryKeysThatMostLikelyNaturalKeysCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull IndexWithColumns> check = new PrimaryKeysThatMostLikelyNaturalKeysCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull IndexWithColumns> check = new PrimaryKeysThatMostLikelyNaturalKeysCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

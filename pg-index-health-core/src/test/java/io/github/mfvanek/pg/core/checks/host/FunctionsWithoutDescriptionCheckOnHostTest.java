@@ -26,7 +26,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class FunctionsWithoutDescriptionCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull StoredFunction> check = new FunctionsWithoutDescriptionCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull StoredFunction> check = new FunctionsWithoutDescriptionCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

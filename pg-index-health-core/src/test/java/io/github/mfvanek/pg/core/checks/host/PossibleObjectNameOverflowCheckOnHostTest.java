@@ -30,7 +30,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class PossibleObjectNameOverflowCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull AnyObject> check = new PossibleObjectNameOverflowCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull AnyObject> check = new PossibleObjectNameOverflowCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

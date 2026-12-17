@@ -10,7 +10,7 @@
 
 package io.github.mfvanek.pg.connection.jdbc.factory;
 
-import io.github.mfvanek.pg.connection.host.PgUrlValidators;
+import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
 import io.github.mfvanek.pg.model.validation.Validators;
 import org.apache.commons.dbcp2.BasicDataSource;
 
@@ -25,7 +25,9 @@ final class PgConnectionHelper {
     static DataSource createDataSource(final String pgUrl,
                                        final String userName,
                                        final String password) {
-        PgUrlValidators.pgUrlNotBlankAndValid(pgUrl, "pgUrl");
+        if (!JdbcPgUrlParser.supports(Validators.notBlank(pgUrl, "pgUrl"))) {
+            throw new IllegalArgumentException("pgUrl has invalid format");
+        }
         Validators.notBlank(userName, "userName");
         Validators.notBlank(password, "password");
         final BasicDataSource dataSource = new BasicDataSource();

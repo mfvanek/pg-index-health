@@ -27,7 +27,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class IndexesWithTimestampInTheMiddleCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull IndexWithColumns> check = new IndexesWithTimestampInTheMiddleCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull IndexWithColumns> check = new IndexesWithTimestampInTheMiddleCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

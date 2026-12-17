@@ -63,7 +63,7 @@ public class HighAvailabilityPgConnectionFactoryImpl implements HighAvailability
     private void addConnectionsForAllHostsFromUrl(final Map<String, PgConnection> connectionsToAllHostsInCluster,
                                                   final String anyUrl,
                                                   final ConnectionCredentials credentials) {
-        final List<Map.Entry<String, String>> allHosts = PgUrlParser.extractNameWithPortAndUrlForEachHost(anyUrl);
+        final List<Map.Entry<String, String>> allHosts = PgUrlParser.forUrl(anyUrl).extractNameWithPortAndUrlForEachHost(anyUrl);
         for (final Map.Entry<String, String> host : allHosts) {
             connectionsToAllHostsInCluster.computeIfAbsent(host.getKey(),
                 h -> pgConnectionFactory.forUrl(host.getValue(), credentials.getUserName(), credentials.getPassword()));

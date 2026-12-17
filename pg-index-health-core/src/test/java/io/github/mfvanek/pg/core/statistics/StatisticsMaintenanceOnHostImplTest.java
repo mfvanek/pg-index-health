@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class StatisticsMaintenanceOnHostImplTest extends StatisticsAwareTestBase {
 
-    private final StatisticsMaintenanceOnHost statisticsMaintenance = new StatisticsMaintenanceOnHostImpl(getPgConnection());
+    private final StatisticsMaintenanceOnHost statisticsMaintenance = new StatisticsMaintenanceOnHostImpl(getJdbcPgConnection());
 
     @Test
     void resetStatisticsOnEmptyDatabaseShouldExecuteCorrectly() {

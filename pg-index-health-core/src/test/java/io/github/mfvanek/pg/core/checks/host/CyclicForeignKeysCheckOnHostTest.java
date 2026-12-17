@@ -29,7 +29,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class CyclicForeignKeysCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull ForeignKeyCycle> check = new CyclicForeignKeysCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull ForeignKeyCycle> check = new CyclicForeignKeysCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

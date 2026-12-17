@@ -27,6 +27,17 @@ class PgUrlValidatorsTest {
     }
 
     @Test
+    void pgUrlNotBlankAndValidShouldAcceptJdbcAndR2dbcUrls() {
+        assertThat(PgUrlValidators.pgUrlNotBlankAndValid("jdbc:postgresql://host-1:6432/db_name", "url"))
+            .isEqualTo("jdbc:postgresql://host-1:6432/db_name");
+        assertThat(PgUrlValidators.pgUrlNotBlankAndValid("r2dbc:pool:postgresql://host-1:6432/db_name", "url"))
+            .isEqualTo("r2dbc:pool:postgresql://host-1:6432/db_name");
+        assertThatThrownBy(() -> PgUrlValidators.pgUrlNotBlankAndValid("r2dbc:mysql://host-1:3306/db_name", "url"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("url has invalid format");
+    }
+
+    @Test
     void portInAcceptableRange() {
         assertThatThrownBy(() -> PgUrlValidators.portInAcceptableRange(1023))
             .isInstanceOf(IllegalArgumentException.class)

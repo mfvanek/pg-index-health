@@ -30,7 +30,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class ObjectsNotFollowingNamingConventionCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull AnyObject> check = new ObjectsNotFollowingNamingConventionCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull AnyObject> check = new ObjectsNotFollowingNamingConventionCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

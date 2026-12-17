@@ -41,6 +41,13 @@ class PostgreSqlClusterWrapperTest {
                 .startsWith("jdbc:postgresql://")
                 .containsPattern("^.+/localhost:[0-9]{4,6},localhost:[0-9]{4,6}/.+$")
                 .endsWith("/customdatabase?connectTimeout=1&hostRecheckSeconds=2&socketTimeout=600&targetServerType=primary");
+            assertThat(cluster.getFirstContainerR2dbcUrl())
+                .matches("^r2dbc:postgresql://[^/]+:[0-9]{4,6}/customdatabase$");
+            assertThat(cluster.getSecondContainerR2dbcUrl())
+                .matches("^r2dbc:postgresql://[^/]+:[0-9]{4,6}/customdatabase$")
+                .isNotEqualTo(cluster.getFirstContainerR2dbcUrl());
+            assertThat(cluster.getCommonR2dbcUrlToPrimary())
+                .matches("^r2dbc:postgresql:failover://[^/]+:[0-9]{4,6},[^/]+:[0-9]{4,6}/customdatabase\\?connectTimeout=1s&hostRecheckTime=2s&targetServerType=primary$");
         }
     }
 

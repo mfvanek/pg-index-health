@@ -27,7 +27,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class TablesWithIncrementingColumnsCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull TableWithColumns> check = new TablesWithIncrementingColumnsCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull TableWithColumns> check = new TablesWithIncrementingColumnsCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

@@ -29,11 +29,12 @@ public final class PgUrlValidators {
      * @param pgUrl        the PostgreSQL URL to validate; must not be null or blank
      * @param argumentName the name of the argument being validated, for use in error messages
      * @return the validated PostgreSQL URL
-     * @throws IllegalArgumentException if the URL is blank or does not start with the expected header
+     * @throws IllegalArgumentException if the URL is blank or is supported neither by {@link JdbcPgUrlParser} nor by {@link R2dbcPgUrlParser}
      */
     public static String pgUrlNotBlankAndValid(final String pgUrl, final String argumentName) {
         Validators.notBlank(pgUrl, argumentName);
-        if (!Objects.requireNonNull(pgUrl).startsWith(PgUrlParser.URL_HEADER)) {
+        final String nonNullPgUrl = Objects.requireNonNull(pgUrl);
+        if (!JdbcPgUrlParser.supports(nonNullPgUrl) && !R2dbcPgUrlParser.supports(nonNullPgUrl)) {
             throw new IllegalArgumentException(argumentName + " has invalid format");
         }
         return pgUrl;

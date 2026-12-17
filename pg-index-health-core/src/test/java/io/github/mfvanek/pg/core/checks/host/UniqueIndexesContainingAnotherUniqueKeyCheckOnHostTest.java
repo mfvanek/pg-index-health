@@ -29,7 +29,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class UniqueIndexesContainingAnotherUniqueKeyCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull DuplicatedIndexes> check = new UniqueIndexesContainingAnotherUniqueKeyCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull DuplicatedIndexes> check = new UniqueIndexesContainingAnotherUniqueKeyCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

@@ -27,7 +27,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class DuplicatedForeignKeysCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull DuplicatedForeignKeys> check = new DuplicatedForeignKeysCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull DuplicatedForeignKeys> check = new DuplicatedForeignKeysCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

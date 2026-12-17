@@ -1,0 +1,258 @@
+/*
+ * Copyright (c) 2019-2026. Ivan Vakhrushev and others.
+ * https://github.com/mfvanek/pg-index-health
+ *
+ * This file is a part of "pg-index-health" - an embeddable schema linter for PostgreSQL
+ * that detects common anti-patterns and promotes best practices.
+ *
+ * Licensed under the Apache License 2.0
+ */
+
+package io.github.mfvanek.pg.connection.r2dbc;
+
+import io.github.mfvanek.pg.connection.PgConnection;
+import io.github.mfvanek.pg.connection.exception.PgSqlException;
+import io.github.mfvanek.pg.connection.factory.ConnectionCredentials;
+import io.github.mfvanek.pg.connection.fixtures.support.LogsCaptor;
+import io.github.mfvanek.pg.connection.host.PgHost;
+import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.connection.query.DbRowExtractor;
+import io.github.mfvanek.pg.connection.query.SqlQuery;
+import io.github.mfvanek.pg.connection.r2dbc.factory.R2dbcPgConnectionFactory;
+import io.github.mfvanek.pg.connection.r2dbc.support.R2dbcAwareTestBase;
+import io.r2dbc.spi.ConnectionFactory;
+import io.r2dbc.spi.R2dbcException;
+import nl.jqno.equalsverifier.EqualsVerifier;
+import org.junit.jupiter.api.Test;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
+
+    @Test
+    void getHostShouldReturnHostOfConnection() {
+        assertThat(getR2dbcPgConnection().getHost())
+            .isEqualTo(getHost())
+            .isEqualTo(getHost());
+    }
+
+    @SuppressWarnings("ConstantConditions")
+    @Test
+    void withInvalidArguments() {
+        final PgHost host = getHost();
+        assertThatThrownBy(() -> R2dbcPgConnection.of(null, host))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("connectionFactory cannot be null");
+
+        final ConnectionFactory connectionFactory = getConnectionFactory();
+        assertThatThrownBy(() -> R2dbcPgConnection.of(connectionFactory, null))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("host cannot be null");
+        assertThatThrownBy(() -> R2dbcPgConnection.of(connectionFactory, host, null))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("timeout cannot be null");
+        final Duration zero = Duration.ZERO;
+        assertThatThrownBy(() -> R2dbcPgConnection.of(connectionFactory, host, zero))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("timeout must be positive");
+        final Duration negative = Duration.ofMillis(-1L);
+        assertThatThrownBy(() -> R2dbcPgConnection.of(connectionFactory, host, negative))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("timeout must be positive");
+
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactory, null))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("r2dbcUrl cannot be null");
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactory, " "))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("r2dbcUrl cannot be blank");
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactory, "jdbc:postgresql://localhost:5432/postgres"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("r2dbcUrl has invalid format");
+    }
+
+    @Test
+    void ofUrlShouldParseHost() {
+        final PgConnection connection = R2dbcPgConnection.ofUrl(getConnectionFactory(), "r2dbc:pool:postgresql://user:password@primary/postgres");
+        assertThat(connection.getHost())
+            .isEqualTo(PgHostImpl.ofUrl("jdbc:postgresql://primary:5432"));
+    }
+
+    @Test
+    void executeQueryShouldBindNamedParametersByOccurrence() {
+        final SqlQuery query = SqlQuery.of("""
+            select :name::text as name, :count::bigint as count, :name::text || '_' || g::text as label
+            from generate_series(1, :count::int) g
+            order by g""");
+        final Map<String, Object> parameters = Map.of("name", "row", "count", 3L, "unused", "ignored");
+        try (LogsCaptor logsCaptor = new LogsCaptor(R2dbcPgConnection.class, Level.FINEST)) {
+            final List<String> result = getR2dbcPgConnection().executeQuery(query, parameters,
+                row -> row.getString("label") + ':' + row.getString("name") + ':' + row.getLong("count"));
+            assertThat(result)
+                .containsExactly("row_1:row:3", "row_2:row:3", "row_3:row:3");
+            assertThat(logsCaptor.getLogs())
+                .extracting(LogRecord::getMessage)
+                .satisfiesExactly(
+                    m -> assertThat(m).contains("with parameters [row, 3, row, 3]").contains("from generate_series(1, $4::int) g"),
+                    m -> assertThat(m).isEqualTo("Query completed with result [row_1:row:3, row_2:row:3, row_3:row:3]"));
+        }
+    }
+
+    @Test
+    void executeQueryWithoutParametersShouldWork() {
+        final PgConnection connection = getR2dbcPgConnection();
+        final List<Boolean> result = connection.executeQuery(SqlQuery.of("select true as flag"), row -> row.getBoolean("flag"));
+        assertThat(result)
+            .containsExactly(Boolean.TRUE);
+
+        final List<Long> empty = connection.executeQuery(SqlQuery.of("select 1::bigint as n where false"), row -> row.getLong("n"));
+        assertThat(empty)
+            .isEmpty();
+    }
+
+    @Test
+    void executeInvalidQueryShouldThrowPgSqlException() {
+        final PgConnection connection = getR2dbcPgConnection();
+        final SqlQuery query = SqlQuery.of("select unknown_field from unknown_table where schema = :schema_name_param::text");
+        final Map<String, Object> parameters = Map.of("schema_name_param", "s");
+        final DbRowExtractor<String> extractor = row -> row.getString("unknown_field");
+        assertThatThrownBy(() -> connection.executeQuery(query, parameters, extractor))
+            .isInstanceOf(PgSqlException.class)
+            .hasCauseInstanceOf(R2dbcException.class)
+            .hasMessageContaining("unknown_table")
+            .hasFieldOrPropertyWithValue("sqlState", "42P01");
+        assertThat(connection.executeQuery(SqlQuery.of("select 1 as n"), row -> row.getLong("n")))
+            .as("the connection must be returned to the pool after an error")
+            .containsExactly(1L);
+    }
+
+    @Test
+    void executeQueryShouldFailOnTimeout() {
+        final ConnectionCredentials credentials = getConnectionCredentials();
+        // A single pooled connection with a statement timeout greater than the timeout of the first query
+        final ConnectionFactory connectionFactory = new R2dbcPgConnectionFactory()
+            .connectionFactoryFor(getR2dbcUrl() + "?statementTimeout=1500ms", credentials.getUserName(), credentials.getPassword());
+        final PgConnection impatientConnection = R2dbcPgConnection.of(connectionFactory, getHost(), Duration.ofMillis(500L));
+        final SqlQuery query = SqlQuery.of("select pg_sleep(5)::text as s");
+        final DbRowExtractor<String> extractor = row -> row.getString("s");
+        assertThatThrownBy(() -> impatientConnection.executeQuery(query, extractor))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageStartingWith("Timeout on blocking read");
+
+        // The database cancels the timed out query by statement_timeout, so the single pooled connection is free again
+        final PgConnection patientConnection = R2dbcPgConnection.of(connectionFactory, getHost(), Duration.ofSeconds(10L));
+        assertThat(patientConnection.executeQuery(SqlQuery.of("select 1 as n"), row -> row.getLong("n")))
+            .containsExactly(1L);
+    }
+
+    @Test
+    void executeQueryShouldFailOnNonBlockingThread() {
+        final ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
+        final PgConnection connectionWithMock = R2dbcPgConnection.of(connectionFactoryMock, getHost());
+        final SqlQuery query = SqlQuery.of("select 1 as n");
+        final Mono<List<Long>> nonBlockingCall = Mono.fromCallable(() -> connectionWithMock.executeQuery(query, row -> row.getLong("n")))
+            .subscribeOn(Schedulers.parallel());
+        assertThatThrownBy(nonBlockingCall::block)
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageStartingWith("executeQuery() is blocking, which is not supported in thread parallel-");
+        // The query must not be sent to the database at all
+        verifyNoInteractions(connectionFactoryMock);
+
+        final PgConnection connection = getR2dbcPgConnection();
+        final Mono<List<Long>> boundedElasticCall = Mono.fromCallable(() -> connection.executeQuery(query, row -> row.getLong("n")))
+            .subscribeOn(Schedulers.boundedElastic());
+        assertThat(boundedElasticCall.block())
+            .containsExactly(1L);
+    }
+
+    @Test
+    void executeQueryShouldFailWhenParameterIsNotSpecified() {
+        final ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
+        final PgConnection connection = R2dbcPgConnection.of(connectionFactoryMock, getHost());
+        final SqlQuery query = SqlQuery.of("select :schema_name_param::text as s");
+        final Map<String, Object> parameters = Map.of();
+        final DbRowExtractor<String> extractor = row -> row.getString("s");
+        assertThatThrownBy(() -> connection.executeQuery(query, parameters, extractor))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("Parameter 'schema_name_param' is not specified");
+        verifyNoInteractions(connectionFactoryMock);
+    }
+
+    @SuppressWarnings("ConstantConditions")
+    @Test
+    void executeQueryWithInvalidArguments() {
+        final PgConnection connection = getR2dbcPgConnection();
+        final SqlQuery query = SqlQuery.of("select 1");
+        final DbRowExtractor<String> extractor = row -> "";
+        assertThatThrownBy(() -> connection.executeQuery(null, Map.of(), extractor))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("query cannot be null");
+        assertThatThrownBy(() -> connection.executeQuery(query, null, extractor))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("parameters cannot be null");
+        assertThatThrownBy(() -> connection.executeQuery(query, Map.of(), null))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("extractor cannot be null");
+    }
+
+    @SuppressWarnings("ConstantConditions")
+    @Test
+    void equalsAndHashCode() {
+        final ConnectionFactory connectionFactory = getConnectionFactory();
+        final PgConnection first = R2dbcPgConnection.of(connectionFactory, PgHostImpl.ofUrl("r2dbc:postgresql://first:6432"));
+        final PgConnection theSame = R2dbcPgConnection.ofUrl(connectionFactory, "r2dbc:postgresql://first:6432/db");
+        final PgConnection second = R2dbcPgConnection.of(connectionFactory, PgHostImpl.ofUrl("r2dbc:postgresql://second:5432"));
+
+        assertThat(first.equals(null)).isFalse();
+        //noinspection EqualsBetweenInconvertibleTypes
+        assertThat(first.equals(Integer.MAX_VALUE)).isFalse();
+
+        // self
+        assertThat(first)
+            .isEqualTo(first)
+            .hasSameHashCodeAs(first);
+
+        // the same
+        assertThat(theSame)
+            .isEqualTo(first)
+            .hasSameHashCodeAs(first);
+
+        // others
+        assertThat(second)
+            .isNotEqualTo(first)
+            .doesNotHaveSameHashCodeAs(first);
+
+        // another implementation of PgConnection
+        final PgConnection connectionMock = mock(PgConnection.class);
+        when(connectionMock.getHost())
+            .thenReturn(PgHostImpl.ofUrl("jdbc:postgresql://first:6432"));
+        assertThat(first).isEqualTo(connectionMock);
+    }
+
+    @Test
+    void equalsHashCodeShouldAdhereContracts() {
+        EqualsVerifier.forClass(R2dbcPgConnection.class)
+            .withIgnoredFields("connectionFactory", "timeout")
+            .verify();
+    }
+
+    @Test
+    void toStringTest() {
+        final PgConnection connection = R2dbcPgConnection.of(getConnectionFactory(), PgHostImpl.ofUrl("r2dbc:postgresql://user:password@primary:5432"));
+        assertThat(connection)
+            .hasToString("R2dbcPgConnection{host=PgHostImpl{pgUrl='r2dbc:postgresql://*****@primary:5432', hostName=primary, port=5432, maybePrimary=true}, " +
+                "timeout=PT10M}");
+    }
+}

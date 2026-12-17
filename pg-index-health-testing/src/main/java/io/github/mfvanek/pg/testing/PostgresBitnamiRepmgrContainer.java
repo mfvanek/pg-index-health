@@ -10,7 +10,8 @@
 
 package io.github.mfvanek.pg.testing;
 
-import io.github.mfvanek.pg.connection.host.PgUrlParser;
+import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
+import io.github.mfvanek.pg.connection.host.R2dbcPgUrlParser;
 import org.testcontainers.containers.JdbcDatabaseContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -59,13 +60,28 @@ class PostgresBitnamiRepmgrContainer extends JdbcDatabaseContainer<PostgresBitna
     @Override
     public String getJdbcUrl() {
         final String additionalUrlParams = constructUrlParameters("?", "&");
-        return PgUrlParser.URL_HEADER +
+        return JdbcPgUrlParser.URL_HEADER +
             getHost() +
             ":" +
             getMappedPort(POSTGRESQL_PORT) +
             "/" +
             envVars.getOrDefault("POSTGRESQL_DATABASE", "postgres") +
             additionalUrlParams;
+    }
+
+    /**
+     * Retrieves the R2DBC URL of the container.
+     *
+     * @return the R2DBC URL as a {@code String}
+     * @since 0.61.0
+     */
+    String getR2dbcUrl() {
+        return R2dbcPgUrlParser.URL_HEADER +
+            getHost() +
+            ":" +
+            getMappedPort(POSTGRESQL_PORT) +
+            "/" +
+            envVars.getOrDefault("POSTGRESQL_DATABASE", "postgres");
     }
 
     /**

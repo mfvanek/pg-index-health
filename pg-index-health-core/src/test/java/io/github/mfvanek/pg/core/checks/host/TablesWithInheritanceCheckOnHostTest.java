@@ -26,7 +26,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class TablesWithInheritanceCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Table> check = new TablesWithInheritanceCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Table> check = new TablesWithInheritanceCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

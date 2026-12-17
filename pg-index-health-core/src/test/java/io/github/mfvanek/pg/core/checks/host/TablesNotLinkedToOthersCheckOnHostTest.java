@@ -25,7 +25,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class TablesNotLinkedToOthersCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Table> check = new TablesNotLinkedToOthersCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Table> check = new TablesNotLinkedToOthersCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

@@ -29,7 +29,7 @@ dependencies {
     testImplementation(testFixtures(project(":pg-index-health-connection")))
     testImplementation(testFixtures(project(":pg-index-health-jdbc-connection")))
     testImplementation("org.mockito:mockito-core")
-    testRuntimeOnly(libs.postgresql)
+    testRuntimeOnly(libs.jdbc.postgresql)
 }
 
 tasks {

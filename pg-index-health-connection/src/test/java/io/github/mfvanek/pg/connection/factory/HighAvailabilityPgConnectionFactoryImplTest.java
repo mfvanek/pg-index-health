@@ -74,6 +74,26 @@ class HighAvailabilityPgConnectionFactoryImplTest {
     }
 
     @Test
+    void writeAndReadR2dbcUrls() {
+        doAnswer(invocation -> {
+            final PgConnection connection = invocation.getArgument(0, PgConnection.class);
+            return "host-2".equals(connection.getHost().getName());
+        }).when(primaryHostDeterminer).isPrimary(any(PgConnection.class));
+        try (HighAvailabilityPgConnection haPgConnection = connectionFactory.ofUrls(
+            List.of("r2dbc:postgresql:failover://user:password@host-1:6432,host-2/db_name?targetServerType=primary",
+                "r2dbc:postgresql://host-2:5432/db_name", "r2dbc:pool:postgresql://host-3/db_name"),
+            "postgres", "postgres")) {
+            assertThat(haPgConnection.getConnectionsToAllHostsInCluster())
+                .extracting(c -> c.getHost().getPgUrl())
+                .containsExactlyInAnyOrder(
+                    "r2dbc:postgresql://host-1:6432/db_name?targetServerType=any",
+                    "r2dbc:postgresql://host-2:5432/db_name",
+                    "r2dbc:postgresql://host-3:5432/db_name");
+            checkPrimary(haPgConnection);
+        }
+    }
+
+    @Test
     void asyncReplica() {
         doAnswer(invocation -> {
             final PgConnection connection = invocation.getArgument(0, PgConnection.class);

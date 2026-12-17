@@ -27,7 +27,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class TablesWithMissingIndexesCheckOnHostTest extends StatisticsAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull TableWithMissingIndex> check = new TablesWithMissingIndexesCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull TableWithMissingIndex> check = new TablesWithMissingIndexesCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {
