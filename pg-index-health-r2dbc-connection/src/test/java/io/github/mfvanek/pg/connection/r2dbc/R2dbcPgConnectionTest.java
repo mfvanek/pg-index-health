@@ -74,13 +74,13 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
 
         assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactory, null))
             .isInstanceOf(NullPointerException.class)
-            .hasMessage("r2dbcUrl cannot be null");
+            .hasMessage("pgUrl cannot be null");
         assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactory, " "))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("r2dbcUrl cannot be blank");
+            .hasMessage("pgUrl cannot be blank");
         assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactory, "jdbc:postgresql://localhost:5432/postgres"))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("r2dbcUrl has invalid format");
+            .hasMessage("pgUrl has invalid format");
     }
 
     @Test
