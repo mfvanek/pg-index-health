@@ -28,7 +28,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class BtreeIndexesOnArrayColumnsCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull IndexWithColumns> check = new BtreeIndexesOnArrayColumnsCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull IndexWithColumns> check = new BtreeIndexesOnArrayColumnsCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

@@ -25,7 +25,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class ColumnsWithEnumTypeCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Column> check = new ColumnsWithEnumTypeCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Column> check = new ColumnsWithEnumTypeCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

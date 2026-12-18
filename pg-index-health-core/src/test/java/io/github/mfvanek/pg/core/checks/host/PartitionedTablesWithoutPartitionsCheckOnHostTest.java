@@ -25,7 +25,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class PartitionedTablesWithoutPartitionsCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Table> check = new PartitionedTablesWithoutPartitionsCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Table> check = new PartitionedTablesWithoutPartitionsCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

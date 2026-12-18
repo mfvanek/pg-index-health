@@ -127,7 +127,8 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
             try {
                 if (primaryHostDeterminer.isPrimary(pgConnection)) {
                     cachedConnectionToPrimary.set(pgConnection);
-                    LOGGER.fine(() -> "Current primary is " + pgConnection.getHost().getPgUrl());
+                    // Log the host, not its URL: an R2DBC URL may contain credentials, and PgHost.toString() masks them
+                    LOGGER.fine(() -> "Current primary is " + pgConnection.getHost());
                 }
             } catch (Exception e) {
                 LOGGER.log(Level.WARNING, e, () -> "Exception during primary detection for host " + pgConnection.getHost());

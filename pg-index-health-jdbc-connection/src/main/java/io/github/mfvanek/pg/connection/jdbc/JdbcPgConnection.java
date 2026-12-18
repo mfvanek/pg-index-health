@@ -11,9 +11,10 @@
 package io.github.mfvanek.pg.connection.jdbc;
 
 import io.github.mfvanek.pg.connection.PgConnection;
+import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
-import io.github.mfvanek.pg.connection.host.PgUrlParser;
+import io.github.mfvanek.pg.connection.host.PgUrlValidators;
 import io.github.mfvanek.pg.connection.query.BindMarkers;
 import io.github.mfvanek.pg.connection.query.DbRow;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
@@ -156,7 +157,7 @@ public final class JdbcPgConnection implements PgConnection {
                 throw JdbcExceptions.wrap(ex);
             }
         } else {
-            host = PgHostImpl.ofUrl(databaseUrl);
+            host = PgHostImpl.ofUrl(PgUrlValidators.jdbcUrlNotBlankAndValid(databaseUrl));
         }
         return new JdbcPgConnection(dataSource, host);
     }
@@ -167,6 +168,6 @@ public final class JdbcPgConnection implements PgConnection {
 
     private static boolean needToGetUrlFromMetaData(final String databaseUrl) {
         return databaseUrl.isBlank() ||
-            databaseUrl.startsWith(PgUrlParser.TESTCONTAINERS_PG_URL_PREFIX);
+            databaseUrl.startsWith(JdbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX);
     }
 }

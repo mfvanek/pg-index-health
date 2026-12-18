@@ -26,7 +26,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class UnloggedTablesCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Table> check = new UnloggedTablesCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Table> check = new UnloggedTablesCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

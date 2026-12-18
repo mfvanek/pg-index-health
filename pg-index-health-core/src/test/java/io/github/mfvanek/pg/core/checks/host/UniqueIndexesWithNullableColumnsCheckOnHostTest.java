@@ -28,7 +28,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class UniqueIndexesWithNullableColumnsCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull IndexWithColumns> check = new UniqueIndexesWithNullableColumnsCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull IndexWithColumns> check = new UniqueIndexesWithNullableColumnsCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

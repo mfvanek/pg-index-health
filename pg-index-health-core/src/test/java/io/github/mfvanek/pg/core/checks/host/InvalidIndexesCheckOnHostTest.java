@@ -27,7 +27,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class InvalidIndexesCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Index> check = new InvalidIndexesCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Index> check = new InvalidIndexesCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

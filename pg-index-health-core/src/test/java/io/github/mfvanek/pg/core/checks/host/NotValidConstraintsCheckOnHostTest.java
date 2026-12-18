@@ -31,7 +31,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class NotValidConstraintsCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Constraint> check = new NotValidConstraintsCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Constraint> check = new NotValidConstraintsCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

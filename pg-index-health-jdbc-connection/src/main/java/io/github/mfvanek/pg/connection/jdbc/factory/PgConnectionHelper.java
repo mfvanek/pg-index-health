@@ -25,7 +25,7 @@ final class PgConnectionHelper {
     static DataSource createDataSource(final String pgUrl,
                                        final String userName,
                                        final String password) {
-        PgUrlValidators.pgUrlNotBlankAndValid(pgUrl, "pgUrl");
+        PgUrlValidators.jdbcUrlNotBlankAndValid(pgUrl);
         Validators.notBlank(userName, "userName");
         Validators.notBlank(password, "password");
         final BasicDataSource dataSource = new BasicDataSource();

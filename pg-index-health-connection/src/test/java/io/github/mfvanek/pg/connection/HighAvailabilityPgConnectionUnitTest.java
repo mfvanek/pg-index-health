@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
+import java.util.logging.LogRecord;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -108,6 +109,31 @@ class HighAvailabilityPgConnectionUnitTest {
                 assertThat(logsCaptor.getLogs())
                     .hasSizeGreaterThanOrEqualTo(10)
                     .allMatch(l -> l.getMessage().contains("Exception during primary detection for host"));
+            }
+        }
+    }
+
+    @Test
+    void updateConnectionToPrimaryShouldLogHostWithMaskedCredentials() {
+        try (LogsCaptor logsCaptor = new LogsCaptor(HighAvailabilityPgConnectionImpl.class, Level.FINE)) {
+            initMocks(firstConnectionMocks, true);
+            initMocks(secondConnectionMocks, false);
+            when(firstConnectionMocks.pgConnection.getHost())
+                .thenReturn(PgHostImpl.ofUrl("r2dbc:postgresql://user:secret@localhost-1:5432/db"));
+            when(secondConnectionMocks.pgConnection.getHost())
+                .thenReturn(PgHostImpl.ofUrl("r2dbc:postgresql://user:secret@localhost-2:5432/db"));
+
+            final List<PgConnection> pgConnections = List.of(firstConnectionMocks.pgConnection, secondConnectionMocks.pgConnection);
+            try (HighAvailabilityPgConnection ignored = HighAvailabilityPgConnectionImpl.of(pgConnections.get(0), pgConnections, 10L)) {
+                Awaitility
+                    .await()
+                    .atMost(Duration.ofSeconds(2L))
+                    .until(() -> !logsCaptor.getLogs().isEmpty());
+
+                assertThat(logsCaptor.getLogs())
+                    .extracting(LogRecord::getMessage)
+                    .containsOnly("Current primary is PgHostImpl{pgUrl='r2dbc:postgresql://*****@localhost-1:5432/db', " +
+                        "hostName=localhost-1, port=5432, maybePrimary=true}");
             }
         }
     }

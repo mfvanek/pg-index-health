@@ -37,11 +37,11 @@ public abstract class DatabaseAwareTestBase {
     }
 
     /**
-     * Retrieves a connection to the PostgreSQL database.
+     * Retrieves a JDBC connection to the PostgreSQL database.
      *
      * @return a {@link PgConnection} instance
      */
-    protected static PgConnection getPgConnection() {
+    protected static PgConnection getJdbcPgConnection() {
         return JdbcPgConnection.of(getDataSource(), getHost());
     }
 
@@ -60,7 +60,7 @@ public abstract class DatabaseAwareTestBase {
      * @return a {@link HighAvailabilityPgConnection} instance
      */
     protected static HighAvailabilityPgConnection getHaPgConnection() {
-        return HighAvailabilityPgConnectionImpl.of(getPgConnection());
+        return HighAvailabilityPgConnectionImpl.of(getJdbcPgConnection());
     }
 
     /**
@@ -70,6 +70,15 @@ public abstract class DatabaseAwareTestBase {
      */
     protected static ConnectionCredentials getConnectionCredentials() {
         return ConnectionCredentials.ofUrl(POSTGRES.getUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+    }
+
+    /**
+     * Retrieves the R2DBC URL of the PostgreSQL database.
+     *
+     * @return the R2DBC URL
+     */
+    protected static String getR2dbcUrl() {
+        return POSTGRES.getR2dbcUrl();
     }
 
     /**

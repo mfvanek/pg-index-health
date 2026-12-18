@@ -26,7 +26,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class ColumnsWithFixedLengthVarcharCheckTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Column> check = new ColumnsWithFixedLengthVarcharCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Column> check = new ColumnsWithFixedLengthVarcharCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

@@ -28,7 +28,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class UnusedIndexesCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull UnusedIndex> check = new UnusedIndexesCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull UnusedIndex> check = new UnusedIndexesCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

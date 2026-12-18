@@ -10,12 +10,12 @@
 
 package io.github.mfvanek.pg.testing;
 
-import io.github.mfvanek.pg.connection.host.PgUrlParser;
+import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
+import io.github.mfvanek.pg.connection.host.R2dbcPgUrlParser;
 import io.github.mfvanek.pg.model.annotations.ExcludeFromJacocoGeneratedReport;
 import io.github.mfvanek.pg.model.units.MemoryUnit;
 import org.apache.commons.dbcp2.BasicDataSource;
 import org.awaitility.Awaitility;
-import org.testcontainers.containers.JdbcDatabaseContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.WaitStrategy;
 import org.testcontainers.utility.DockerImageName;
@@ -48,8 +48,8 @@ public final class PostgreSqlClusterWrapper implements AutoCloseable {
     private final String postgresVersion;
     private final String dockerImageName;
     private final Network network;
-    private final JdbcDatabaseContainer<PostgresBitnamiRepmgrContainer> containerForPrimary;
-    private final JdbcDatabaseContainer<PostgresBitnamiRepmgrContainer> containerForStandBy;
+    private final PostgresBitnamiRepmgrContainer containerForPrimary;
+    private final PostgresBitnamiRepmgrContainer containerForStandBy;
     private final BasicDataSource dataSourceForPrimary;
     private final BasicDataSource dataSourceForStandBy;
 
@@ -148,7 +148,37 @@ public final class PostgreSqlClusterWrapper implements AutoCloseable {
      * @return a string representing the common JDBC URL for the primary PostgreSQL node
      */
     public String getCommonUrlToPrimary() {
-        return PgUrlParser.buildCommonUrlToPrimary(containerForPrimary.getJdbcUrl(), containerForStandBy.getJdbcUrl());
+        return JdbcPgUrlParser.buildCommonUrlToPrimary(containerForPrimary.getJdbcUrl(), containerForStandBy.getJdbcUrl());
+    }
+
+    /**
+     * Retrieves the R2DBC URL for the first (usually primary) PostgreSQL node in the cluster.
+     *
+     * @return the R2DBC URL of the primary container as a string
+     * @since 0.61.0
+     */
+    public String getFirstContainerR2dbcUrl() {
+        return containerForPrimary.getR2dbcUrl();
+    }
+
+    /**
+     * Retrieves the R2DBC URL for the second (usually standby) PostgreSQL node in the cluster.
+     *
+     * @return the R2DBC URL of the standby container as a string
+     * @since 0.61.0
+     */
+    public String getSecondContainerR2dbcUrl() {
+        return containerForStandBy.getR2dbcUrl();
+    }
+
+    /**
+     * Builds and retrieves a common R2DBC URL with the failover protocol suitable for connecting to the primary PostgreSQL node in the cluster.
+     *
+     * @return a string representing the common R2DBC URL for the primary PostgreSQL node
+     * @since 0.61.0
+     */
+    public String getCommonR2dbcUrlToPrimary() {
+        return R2dbcPgUrlParser.buildCommonUrlToPrimary(containerForPrimary.getR2dbcUrl(), containerForStandBy.getR2dbcUrl());
     }
 
     /**

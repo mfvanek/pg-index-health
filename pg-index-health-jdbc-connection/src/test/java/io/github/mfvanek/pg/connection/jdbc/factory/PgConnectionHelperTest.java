@@ -50,6 +50,16 @@ class PgConnectionHelperTest {
             });
     }
 
+    @Test
+    void createDataSourceShouldRejectNonJdbcUrls() {
+        assertThatThrownBy(() -> PgConnectionHelper.createDataSource("r2dbc:postgresql://localhost:6432/postgres", "postgres_user", "postgres_pwd"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl has invalid format");
+        assertThatThrownBy(() -> PgConnectionHelper.createDataSource(" ", "postgres_user", "postgres_pwd"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl cannot be blank");
+    }
+
     @NonNull
     private String getWriteUrl() {
         return String.format(Locale.ROOT, "jdbc:postgresql://localhost:%d/postgres?prepareThreshold=0&preparedStatementCacheQueries=0", 6432);

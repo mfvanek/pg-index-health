@@ -24,10 +24,12 @@ dependencies {
     testImplementation(project(":pg-index-health-jdbc-connection"))
     testImplementation(testFixtures(project(":pg-index-health-core")))
     testImplementation("org.mockito:mockito-core")
-    testImplementation(libs.postgresql)
     testImplementation(libs.slf4j.simple)
     testImplementation(libs.slf4j.jul)
     testImplementation(libs.arch.unit)
+
+
+    testRuntimeOnly(libs.jdbc.postgresql)
 
     testCompileOnly(libs.forbiddenapis)
 }

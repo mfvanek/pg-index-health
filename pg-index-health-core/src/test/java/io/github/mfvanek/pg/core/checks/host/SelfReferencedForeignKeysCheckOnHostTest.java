@@ -26,7 +26,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class SelfReferencedForeignKeysCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull ForeignKey> check = new SelfReferencedForeignKeysCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull ForeignKey> check = new SelfReferencedForeignKeysCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

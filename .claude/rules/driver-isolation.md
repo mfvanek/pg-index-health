@@ -12,6 +12,8 @@ rows are read through `DbRow`, driver errors are wrapped into `PgSqlException` (
 
 - Their `module-info.java` must not contain `requires java.sql`.
 - JDBC code belongs to `pg-index-health-jdbc-connection` (packages `io.github.mfvanek.pg.connection.jdbc*`).
+- R2DBC code belongs to `pg-index-health-r2dbc-connection` (packages `io.github.mfvanek.pg.connection.r2dbc*`).
+- URL parsing is driver-agnostic string handling and stays in `pg-index-health-connection` (`PgUrlParser` with `JdbcPgUrlParser` and `R2dbcPgUrlParser`).
 - Test code and test fixtures (`..fixtures..` packages) may use JDBC: the test infrastructure stays on JDBC.
 
 The rule is checked by `ArchitectureTest` in each of these modules (imported with `ImportOption.DoNotIncludeTests`).
@@ -21,3 +23,8 @@ also check production classes only; a rule that must cover test classes needs a 
 Tests of `pg-index-health-connection` must not depend on `pg-index-health-testing` or `pg-index-health-jdbc-connection`
 (that would create a dependency loop): they use mocks of `PgConnection`. Scenarios that need a real database
 live in `pg-index-health-jdbc-connection` (e.g. `HighAvailabilityPgConnectionWithJdbcTest`).
+
+Driver modules must not depend on `pg-index-health-core` or its test fixtures, even in tests: dependencies between modules go one way,
+from checks to connections. Tests of a driver module use their own base class with a container (e.g. `R2dbcAwareTestBase`).
+Tests that need both checks and a driver live in `pg-index-health-core`: the JDBC/R2DBC equivalence test
+`JdbcAndR2dbcEquivalenceTest` (all `StandardChecksOnHost` checks through both drivers) uses `testImplementation(r2dbc-connection)` there.

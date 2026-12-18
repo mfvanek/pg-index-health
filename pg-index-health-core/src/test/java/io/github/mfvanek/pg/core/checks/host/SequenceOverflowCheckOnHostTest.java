@@ -26,7 +26,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class SequenceOverflowCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull SequenceState> check = new SequenceOverflowCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull SequenceState> check = new SequenceOverflowCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

@@ -10,10 +10,6 @@
 
 package io.github.mfvanek.pg.connection.host;
 
-import io.github.mfvanek.pg.model.validation.Validators;
-
-import java.util.Objects;
-
 /**
  * Utility class providing validation methods for PostgreSQL connection string (URL).
  */
@@ -24,41 +20,29 @@ public final class PgUrlValidators {
     }
 
     /**
-     * Validates that a PostgreSQL URL is not blank and has a valid format.
+     * Validates that a PostgreSQL JDBC URL is not blank and has a valid format.
      *
-     * @param pgUrl        the PostgreSQL URL to validate; must not be null or blank
-     * @param argumentName the name of the argument being validated, for use in error messages
-     * @return the validated PostgreSQL URL
-     * @throws IllegalArgumentException if the URL is blank or does not start with the expected header
+     * @param pgUrl the PostgreSQL JDBC URL to validate; must not be null or blank
+     * @return the validated PostgreSQL JDBC URL
+     * @throws IllegalArgumentException if the URL is blank or is not supported by {@link JdbcPgUrlParser}
+     * @since 0.61.0
      */
-    public static String pgUrlNotBlankAndValid(final String pgUrl, final String argumentName) {
-        Validators.notBlank(pgUrl, argumentName);
-        if (!Objects.requireNonNull(pgUrl).startsWith(PgUrlParser.URL_HEADER)) {
-            throw new IllegalArgumentException(argumentName + " has invalid format");
-        }
+    public static String jdbcUrlNotBlankAndValid(final String pgUrl) {
+        JdbcPgUrlParserImpl.INSTANCE.validate(pgUrl);
         return pgUrl;
     }
 
     /**
-     * Validates that a PostgreSQL URL is not blank and has a valid format.
+     * Validates that a PostgreSQL R2DBC URL is not blank and has a valid format.
      *
-     * @param pgUrl the PostgreSQL URL to validate; must not be null or blank
-     * @return the validated PostgreSQL URL
+     * @param pgUrl the PostgreSQL R2DBC URL to validate; must not be null or blank
+     * @return the validated PostgreSQL R2DBC URL
+     * @throws IllegalArgumentException if the URL is blank or is not supported by {@link R2dbcPgUrlParser}
+     * @since 0.61.0
      */
-    static String pgUrlNotBlankAndValid(final String pgUrl) {
-        return pgUrlNotBlankAndValid(pgUrl, "pgUrl");
-    }
-
-    /**
-     * Validates that a hostname is not blank.
-     *
-     * @param hostName the hostname to validate; must not be null or blank
-     * @return the validated hostname
-     * @throws IllegalArgumentException if the hostname is blank
-     */
-    static String hostNameNotBlank(final String hostName) {
-        Validators.notBlank(hostName, "hostName");
-        return hostName;
+    public static String r2dbcUrlNotBlankAndValid(final String pgUrl) {
+        R2dbcPgUrlParserImpl.INSTANCE.validate(pgUrl);
+        return pgUrl;
     }
 
     /**

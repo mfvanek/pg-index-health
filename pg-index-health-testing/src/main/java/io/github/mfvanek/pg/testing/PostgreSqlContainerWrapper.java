@@ -10,6 +10,7 @@
 
 package io.github.mfvanek.pg.testing;
 
+import io.github.mfvanek.pg.connection.host.R2dbcPgUrlParser;
 import io.github.mfvanek.pg.model.annotations.ExcludeFromJacocoGeneratedReport;
 import io.github.mfvanek.pg.model.settings.ImportantParam;
 import io.github.mfvanek.pg.model.units.MemoryUnit;
@@ -111,6 +112,16 @@ public final class PostgreSqlContainerWrapper implements AutoCloseable, Postgres
      */
     public String getUrl() {
         return container.getJdbcUrl();
+    }
+
+    /**
+     * Retrieves the R2DBC URL of the underlying PostgreSQL container.
+     *
+     * @return the R2DBC URL as a {@code String}
+     * @since 0.61.0
+     */
+    public String getR2dbcUrl() {
+        return R2dbcPgUrlParser.URL_HEADER + container.getHost() + ":" + container.getFirstMappedPort() + "/" + container.getDatabaseName();
     }
 
     /**

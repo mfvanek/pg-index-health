@@ -30,7 +30,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class IntersectedIndexesCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull DuplicatedIndexes> check = new IntersectedIndexesCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull DuplicatedIndexes> check = new IntersectedIndexesCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

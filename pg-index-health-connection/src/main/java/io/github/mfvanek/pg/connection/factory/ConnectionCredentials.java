@@ -10,12 +10,13 @@
 
 package io.github.mfvanek.pg.connection.factory;
 
-import io.github.mfvanek.pg.connection.host.PgUrlValidators;
+import io.github.mfvanek.pg.connection.host.PgUrlParser;
+import io.github.mfvanek.pg.model.validation.Validators;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.SortedSet;
@@ -31,15 +32,26 @@ public final class ConnectionCredentials {
     private final SortedSet<String> connectionUrls;
     private final String userName;
     private final String password;
+    private final List<Map.Entry<String, String>> allExtractedNames;
+    private final List<String> maskedConnectionUrls;
 
     private ConnectionCredentials(final Collection<String> connectionUrls,
                                   final String userName,
                                   final String password) {
-        final List<String> defensiveCopy = new ArrayList<>(Objects.requireNonNull(connectionUrls, "connectionUrls cannot be null"));
-        PgConnectionValidators.connectionUrlsNotEmptyAndValid(defensiveCopy);
+        final List<String> defensiveCopy = Objects.requireNonNull(connectionUrls, "connectionUrls cannot be null").stream()
+            .map(url -> Validators.notBlank(url, "connectionUrl"))
+            .toList();
+        final PgUrlParser pgUrlParser = PgConnectionValidators.connectionUrlsNotEmptyAndValid(defensiveCopy);
         this.connectionUrls = Collections.unmodifiableSortedSet(new TreeSet<>(defensiveCopy));
         this.userName = PgConnectionValidators.userNameNotBlank(userName);
         this.password = PgConnectionValidators.passwordNotBlank(password);
+        this.allExtractedNames = this.connectionUrls.stream()
+            .flatMap(url -> pgUrlParser.extractNameWithPortAndUrlForEachHost(url).stream())
+            .toList();
+        // An R2DBC URL may contain credentials: toString() prints only the masked URLs
+        this.maskedConnectionUrls = this.connectionUrls.stream()
+            .map(pgUrlParser::maskCredentials)
+            .toList();
     }
 
     /**
@@ -67,6 +79,16 @@ public final class ConnectionCredentials {
      */
     public String getPassword() {
         return password;
+    }
+
+    /**
+     * Extracts host-port pairs and builds connection URLs to each host from all connection URLs.
+     *
+     * @return host-port pairs and corresponding URLs to a single host; a host may occur several times
+     * @see PgUrlParser#extractNameWithPortAndUrlForEachHost(String)
+     */
+    List<Map.Entry<String, String>> getNameWithPortAndUrlForEachHost() {
+        return allExtractedNames;
     }
 
     /**
@@ -101,9 +123,9 @@ public final class ConnectionCredentials {
     @Override
     public String toString() {
         return ConnectionCredentials.class.getSimpleName() + '{' +
-            "connectionUrls=" + connectionUrls +
+            "connectionUrls=" + maskedConnectionUrls +
             ", userName='" + userName + '\'' +
-            ", password='" + password + '\'' +
+            ", password='*****'" +
             '}';
     }
 
@@ -132,7 +154,7 @@ public final class ConnectionCredentials {
     public static ConnectionCredentials ofUrl(final String writeUrl,
                                               final String userName,
                                               final String password) {
-        final Set<String> connectionUrls = Set.of(PgUrlValidators.pgUrlNotBlankAndValid(writeUrl, "writeUrl"));
+        final Set<String> connectionUrls = Set.of(Validators.notBlank(writeUrl, "writeUrl"));
         return new ConnectionCredentials(connectionUrls, userName, password);
     }
 }

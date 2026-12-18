@@ -26,7 +26,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class ColumnsNotFollowingNamingConventionCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Column> check = new ColumnsNotFollowingNamingConventionCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Column> check = new ColumnsNotFollowingNamingConventionCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

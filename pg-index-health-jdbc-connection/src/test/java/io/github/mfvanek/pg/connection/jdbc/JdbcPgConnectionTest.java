@@ -40,7 +40,7 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
 
     @Test
     void getHostShouldReturnHostOfConnection() {
-        final PgConnection connection = getPgConnection();
+        final PgConnection connection = getJdbcPgConnection();
         assertThat(connection.getHost())
             .isEqualTo(getHost());
     }
@@ -70,6 +70,10 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
         assertThatThrownBy(() -> JdbcPgConnection.ofUrl(null, null))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("dataSource cannot be null");
+
+        assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSource, "r2dbc:postgresql://localhost:5432/postgres"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl has invalid format");
     }
 
     @Test
@@ -80,7 +84,7 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
             order by g""");
         final Map<String, Object> parameters = Map.of("name", "row", "count", 3L, "unused", "ignored");
         try (LogsCaptor logsCaptor = new LogsCaptor(JdbcPgConnection.class, Level.FINEST)) {
-            final List<String> result = getPgConnection().executeQuery(query, parameters,
+            final List<String> result = getJdbcPgConnection().executeQuery(query, parameters,
                 row -> row.getString("label") + ':' + row.getString("name") + ':' + row.getLong("count"));
             assertThat(result)
                 .containsExactly("row_1:row:3", "row_2:row:3", "row_3:row:3");
@@ -94,18 +98,18 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
 
     @Test
     void executeQueryWithoutParametersShouldWork() {
-        final List<Boolean> result = getPgConnection().executeQuery(SqlQuery.of("select true as flag"), row -> row.getBoolean("flag"));
+        final List<Boolean> result = getJdbcPgConnection().executeQuery(SqlQuery.of("select true as flag"), row -> row.getBoolean("flag"));
         assertThat(result)
             .containsExactly(Boolean.TRUE);
 
-        final List<Long> empty = getPgConnection().executeQuery(SqlQuery.of("select 1::bigint as n where false"), row -> row.getLong("n"));
+        final List<Long> empty = getJdbcPgConnection().executeQuery(SqlQuery.of("select 1::bigint as n where false"), row -> row.getLong("n"));
         assertThat(empty)
             .isEmpty();
     }
 
     @Test
     void executeInvalidQueryShouldThrowPgSqlException() {
-        final PgConnection connection = getPgConnection();
+        final PgConnection connection = getJdbcPgConnection();
         final SqlQuery query = SqlQuery.of("select unknown_field from unknown_table where schema = :schema_name_param::text");
         final Map<String, Object> parameters = Map.of("schema_name_param", "s");
         final DbRowExtractor<String> extractor = row -> row.getString("unknown_field");
@@ -132,7 +136,7 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
     @SuppressWarnings("ConstantConditions")
     @Test
     void executeQueryWithInvalidArguments() {
-        final PgConnection connection = getPgConnection();
+        final PgConnection connection = getJdbcPgConnection();
         final SqlQuery query = SqlQuery.of("select 1");
         final DbRowExtractor<String> extractor = row -> "";
         assertThatThrownBy(() -> connection.executeQuery(null, Map.of(), extractor))

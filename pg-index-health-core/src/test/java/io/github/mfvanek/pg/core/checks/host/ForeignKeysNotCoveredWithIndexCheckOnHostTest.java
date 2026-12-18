@@ -28,7 +28,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class ForeignKeysNotCoveredWithIndexCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull ForeignKey> check = new ForeignKeysNotCoveredWithIndexCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull ForeignKey> check = new ForeignKeysNotCoveredWithIndexCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

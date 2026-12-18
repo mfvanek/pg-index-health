@@ -22,7 +22,7 @@ class DatabaseStructureHealthAutoConfigurationFilteringTest extends AutoConfigur
         assertWithTestConfig()
             .withPropertyValues("spring.datasource.url=")
             .withInitializer(AutoConfigurationTestBase::initialize)
-            .withClassLoader(new FilteredClassLoader(org.postgresql.Driver.class))
+            .withClassLoader(new FilteredClassLoader("org.postgresql.Driver"::equals))
             .run(context -> {
                 assertThat(context.getBeansOfType(DatabaseStructureHealthProperties.class))
                     .isEmpty();

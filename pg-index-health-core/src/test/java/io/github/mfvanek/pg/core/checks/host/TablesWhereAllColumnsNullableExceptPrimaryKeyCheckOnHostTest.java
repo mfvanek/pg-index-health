@@ -25,7 +25,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class TablesWhereAllColumnsNullableExceptPrimaryKeyCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull Table> check = new TablesWhereAllColumnsNullableExceptPrimaryKeyCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull Table> check = new TablesWhereAllColumnsNullableExceptPrimaryKeyCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

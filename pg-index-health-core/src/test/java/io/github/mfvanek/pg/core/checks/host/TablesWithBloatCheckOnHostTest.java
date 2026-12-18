@@ -30,7 +30,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class TablesWithBloatCheckOnHostTest extends StatisticsAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull TableWithBloat> check = new TablesWithBloatCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull TableWithBloat> check = new TablesWithBloatCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

@@ -28,7 +28,7 @@ dependencies {
     implementation(libs.liquibase.core)
     implementation(libs.liquibase.sessionlock)
 
-    runtimeOnly(libs.postgresql)
+    runtimeOnly(libs.jdbc.postgresql)
 
     testImplementation(libs.spring.boot.v4.starter.jdbc.test)
     testImplementation(project(":spring-boot-integration:pg-index-health-test-starter"))

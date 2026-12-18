@@ -26,7 +26,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class TablesWithZeroOrOneColumnCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull TableWithColumns> check = new TablesWithZeroOrOneColumnCheckOnHost(getPgConnection());
+    private final DatabaseCheckOnHost<@NonNull TableWithColumns> check = new TablesWithZeroOrOneColumnCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

@@ -24,7 +24,7 @@ public abstract class DatabaseAwareTestBase {
     private static final PostgreSqlContainerWrapper POSTGRES = PostgreSqlContainerWrapper.withDefaultVersion();
 
     @NonNull
-    protected static PgConnection getPgConnection() {
+    protected static PgConnection getJdbcPgConnection() {
         return JdbcPgConnection.of(getDataSource(), getHost());
     }
 

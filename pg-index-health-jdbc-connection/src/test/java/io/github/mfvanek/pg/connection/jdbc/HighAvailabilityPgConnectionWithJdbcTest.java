@@ -30,7 +30,7 @@ class HighAvailabilityPgConnectionWithJdbcTest extends DatabaseAwareTestBase {
     @Test
     void withReplicas() {
         try (LogsCaptor ignored = new LogsCaptor(HighAvailabilityPgConnectionImpl.class, Level.FINEST)) {
-            final PgConnection primary = getPgConnection();
+            final PgConnection primary = getJdbcPgConnection();
             final PgConnection replica = JdbcPgConnection.of(getDataSource(), PgHostImpl.ofUrl("jdbc:postgresql://replica:5432"));
             try (HighAvailabilityPgConnection haPgConnection = HighAvailabilityPgConnectionImpl.of(primary, List.of(primary, replica), 5L)) {
                 assertThat(haPgConnection)
