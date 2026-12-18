@@ -44,7 +44,6 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     @Test
     void getHostShouldReturnHostOfConnection() {
         assertThat(getR2dbcPgConnection().getHost())
-            .isEqualTo(getHost())
             .isEqualTo(getHost());
     }
 
