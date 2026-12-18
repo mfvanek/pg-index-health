@@ -79,7 +79,9 @@ Add one of the connection artifacts below to connect to the database
   not greater than the timeout of `R2dbcPgConnection` or use a separate connection factory.
 * URLs to a single host (`r2dbc:postgresql://host:5432/db`) and to several hosts (`r2dbc:postgresql:failover://host1:5432,host2:5432/db`)
   are supported, as well as the `r2dbcs:` and `r2dbc:pool:` forms; the port defaults to 5432.
-  The legacy `r2dbc:postgres://` scheme is not supported; Testcontainers URLs (`r2dbc:tc:`) are not supported yet.
+  The legacy `r2dbc:postgres://` scheme is not supported.
+* When the URL has no real host (`null`, blank or a Testcontainers URL `r2dbc:tc:postgresql:...`), `R2dbcPgConnection.ofUrl(...)` obtains the host
+  from the database (`inet_server_addr()` and `inet_server_port()`): for a container it is the address inside the Docker network.
 * Checks are blocking calls: do not run them on a non-blocking thread (e.g. a Netty event loop); use `Schedulers.boundedElastic()` instead.
 * In a modular application that passes its own `ConnectionFactory`, declare `requires r2dbc.spi` in your `module-info.java`.
 
@@ -117,6 +119,23 @@ Using Maven:
     <scope>test</scope>
 </dependency>
 ```
+
+### R2DBC starter
+
+For an application on R2DBC use [pg-index-health-r2dbc-test-starter](spring-boot-integration%2Fpg-index-health-r2dbc-test-starter) instead
+(since 0.61.0). It needs no JDBC driver: it creates the `PgConnection` bean from the `io.r2dbc.spi.ConnectionFactory` bean
+with the R2DBC driver `org.postgresql:r2dbc-postgresql` on the classpath.
+
+```kotlin
+testImplementation("io.github.mfvanek:pg-index-health-r2dbc-test-starter:0.61.0")
+```
+
+* The host is taken from the `spring.r2dbc.url` property; without a real host in it (no property, `@ServiceConnection`, a Testcontainers URL `r2dbc:tc:`),
+  from the `R2dbcConnectionDetails` bean of Spring Boot, and then from the database.
+* Properties: `pg.index.health.test.enabled`, `pg.index.health.test.connection-factory-bean-name` (default `connectionFactory`)
+  and `pg.index.health.test.r2dbc-url-property-name` (default `spring.r2dbc.url`).
+* Checks are blocking calls: call them from a test thread or move them to `Schedulers.boundedElastic()` in reactive code
+  (see [the standard test](doc/standard_test.md#standard-test-with-r2dbc)).
 
 ### Standard test
 

@@ -22,6 +22,7 @@ import io.r2dbc.spi.Connection;
 import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.R2dbcException;
 import io.r2dbc.spi.Statement;
+import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
 
@@ -61,6 +62,11 @@ public final class R2dbcPgConnection implements PgConnection {
     public static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(10L);
 
     private static final Logger LOGGER = Logger.getLogger(R2dbcPgConnection.class.getName());
+    private static final String SERVER_ADDRESS_QUERY = """
+        select
+            case family(inet_server_addr()) when 4 then host(inet_server_addr()) else 'localhost' end as host_name,
+            coalesce(inet_server_port(), 5432)::bigint as port,
+            current_database()::text as database_name""";
 
     private final ConnectionFactory connectionFactory;
     private final PgHost host;
@@ -93,13 +99,27 @@ public final class R2dbcPgConnection implements PgConnection {
                                     final DbRowExtractor<T> extractor) {
         Objects.requireNonNull(query, "query cannot be null");
         Objects.requireNonNull(extractor, "extractor cannot be null");
-        if (Schedulers.isInNonBlockingThread()) {
-            // Checked before subscribing: Reactor checks it in block() only after the query has been sent
-            throw new IllegalStateException("executeQuery() is blocking, which is not supported in thread " + Thread.currentThread().getName());
-        }
+        checkBlockingIsAllowed("executeQuery()");
         final List<Object> values = query.resolveParameterValues(parameters);
         final String sql = query.render(BindMarkers.DOLLAR_NUMBERED);
         LOGGER.fine(() -> String.format(Locale.ROOT, "Executing query on host %s with parameters %s: %s", host.getName(), values, sql));
+        final List<T> executionResult = select(connectionFactory, timeout, sql, values, extractor);
+        LOGGER.fine(() -> "Query completed with result " + executionResult);
+        return executionResult;
+    }
+
+    private static void checkBlockingIsAllowed(final String methodName) {
+        if (Schedulers.isInNonBlockingThread()) {
+            // Checked before subscribing: Reactor checks it in block() only after the query has been sent
+            throw new IllegalStateException(methodName + " is blocking, which is not supported in thread " + Thread.currentThread().getName());
+        }
+    }
+
+    private static <T> List<T> select(final ConnectionFactory connectionFactory,
+                                      final Duration timeout,
+                                      final String sql,
+                                      final List<Object> values,
+                                      final DbRowExtractor<T> extractor) {
         final List<T> executionResult = Flux.usingWhen(
                 connectionFactory.create(),
                 connection -> execute(connection, sql, values, extractor),
@@ -107,7 +127,6 @@ public final class R2dbcPgConnection implements PgConnection {
             .onErrorMap(R2dbcException.class, R2dbcExceptions::wrap)
             .collectList()
             .block(timeout);
-        LOGGER.fine(() -> "Query completed with result " + executionResult);
         return Objects.requireNonNull(executionResult);
     }
 
@@ -184,14 +203,40 @@ public final class R2dbcPgConnection implements PgConnection {
 
     /**
      * Constructs a {@code PgConnection} object with given connection factory, connection string and the default timeout.
+     * <p>
+     * When the connection string does not contain a real host ({@code null}, blank or a Testcontainers URL
+     * {@code r2dbc:tc:postgresql:...}), the host is obtained from the database: {@code inet_server_addr()} and {@code inet_server_port()}.
+     * It is the address on the server side of the connection (e.g. the address of a container inside the Docker network),
+     * {@code localhost} for a connection via a Unix-domain socket or IPv6. In that case a query is executed, so the method
+     * must not be called on a non-blocking thread.
      *
      * @param connectionFactory a factory for connections to the physical database; must not be null
-     * @param r2dbcUrl          a connection string to the physical database in R2DBC format with a single host; must not be null or blank
+     * @param r2dbcUrl          a connection string to the physical database in R2DBC format with a single host; can be null
      * @return {@code PgConnection}
+     * @throws IllegalStateException if the host is obtained from the database and the method is called on a non-blocking thread
      * @see R2dbcPgUrlParser
      */
-    public static PgConnection ofUrl(final ConnectionFactory connectionFactory, final String r2dbcUrl) {
-        return of(connectionFactory, PgHostImpl.ofUrl(PgUrlValidators.r2dbcUrlNotBlankAndValid(r2dbcUrl)));
+    public static PgConnection ofUrl(final ConnectionFactory connectionFactory, @Nullable final String r2dbcUrl) {
+        Objects.requireNonNull(connectionFactory, "connectionFactory cannot be null");
+        final String pgUrl;
+        if (r2dbcUrl == null || needToGetUrlFromDatabase(r2dbcUrl)) {
+            pgUrl = getUrlFromDatabase(connectionFactory);
+        } else {
+            pgUrl = PgUrlValidators.r2dbcUrlNotBlankAndValid(r2dbcUrl);
+        }
+        return of(connectionFactory, PgHostImpl.ofUrl(pgUrl));
+    }
+
+    private static boolean needToGetUrlFromDatabase(final String r2dbcUrl) {
+        return r2dbcUrl.isBlank() ||
+            r2dbcUrl.startsWith(R2dbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX);
+    }
+
+    private static String getUrlFromDatabase(final ConnectionFactory connectionFactory) {
+        checkBlockingIsAllowed("ofUrl()");
+        final List<String> urls = select(connectionFactory, DEFAULT_TIMEOUT, SERVER_ADDRESS_QUERY, List.of(), row ->
+            R2dbcPgUrlParser.URL_HEADER + row.getString("host_name") + ':' + row.getLong("port") + '/' + row.getString("database_name"));
+        return urls.get(0);
     }
 
     private static Duration validateTimeout(final Duration timeout) {

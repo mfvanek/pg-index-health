@@ -103,6 +103,34 @@ internal class DatabaseStructureStaticAnalysisTest {
 }
 ```
 
+### Standard test with R2DBC
+
+With [pg-index-health-r2dbc-test-starter](../spring-boot-integration/pg-index-health-r2dbc-test-starter) the standard test above stays the same:
+the checks are executed synchronously on the test thread through the `io.r2dbc.spi.ConnectionFactory` bean of your application.
+
+The checks are blocking calls, so they must not be called on a non-blocking thread (e.g. a Netty event loop thread of WebFlux):
+`R2dbcPgConnection` throws `IllegalStateException` there. In reactive code, move the call to a thread that allows blocking:
+
+```java
+import io.github.mfvanek.pg.core.checks.common.DatabaseCheckOnHost;
+import io.github.mfvanek.pg.model.dbobject.DbObject;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
+
+import java.util.List;
+
+public final class ReactiveChecks {
+
+    private ReactiveChecks() {
+    }
+
+    public static <T extends DbObject> Mono<List<T>> check(final DatabaseCheckOnHost<T> check) {
+        return Mono.fromCallable(check::check)
+            .subscribeOn(Schedulers.boundedElastic());
+    }
+}
+```
+
 ### Recording deviations in the database structure
 
 All deviations in the database structure found during checks can be recorded in the code and fixed later.

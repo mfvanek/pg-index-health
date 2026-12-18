@@ -53,7 +53,7 @@ class R2dbcPgUrlParserTest {
     @Test
     void supports() {
         assertThat(R2dbcPgUrlParser.supports("jdbc:postgresql://host-1:6432/db_name")).isFalse();
-        assertThat(R2dbcPgUrlParser.supports("r2dbc:tc:postgresql:///db_name?TC_IMAGE_TAG=17")).isFalse();
+        assertThat(R2dbcPgUrlParser.supports(R2dbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX + "///db_name?TC_IMAGE_TAG=17")).isFalse();
         assertThat(R2dbcPgUrlParser.supports("r2dbc:mysql://host-1:3306/db_name")).isFalse();
         assertThat(R2dbcPgUrlParser.supports("r2dbc:postgresql:other://host-1:6432/db_name")).isFalse();
         assertThat(R2dbcPgUrlParser.supports("")).isFalse();

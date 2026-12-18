@@ -11,6 +11,7 @@
 plugins {
     id("pg-index-health.java-library")
     id("pg-index-health.pitest")
+    // TODO try to add mandatory javadoc
 }
 
 description = "pg-index-health-test-starter is a Spring Boot Starter for pg-index-health-core library"

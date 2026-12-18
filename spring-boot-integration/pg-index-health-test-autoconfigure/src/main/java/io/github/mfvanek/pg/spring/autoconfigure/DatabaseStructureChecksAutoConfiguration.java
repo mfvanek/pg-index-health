@@ -92,7 +92,10 @@ import java.util.List;
  * @since 0.13.2
  */
 @SuppressWarnings("PMD.InstantiableUtilityClass") // Spring instantiates the configuration class
-@AutoConfiguration(afterName = "io.github.mfvanek.pg.spring.DatabaseStructureHealthAutoConfiguration")
+@AutoConfiguration(afterName = {
+    "io.github.mfvanek.pg.spring.DatabaseStructureHealthAutoConfiguration",
+    "io.github.mfvanek.pg.spring.r2dbc.DatabaseStructureHealthR2dbcAutoConfiguration"
+})
 @ConditionalOnProperty(name = "pg.index.health.test.enabled", matchIfMissing = true, havingValue = "true")
 @ConditionalOnBean(PgConnection.class)
 @Import(DatabaseStructureChecksAutoConfiguration.StandardChecksRegistrar.class)

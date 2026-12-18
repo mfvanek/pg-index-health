@@ -1,0 +1,107 @@
+/*
+ * Copyright (c) 2019-2026. Ivan Vakhrushev and others.
+ * https://github.com/mfvanek/pg-index-health
+ *
+ * This file is a part of "pg-index-health" - an embeddable schema linter for PostgreSQL
+ * that detects common anti-patterns and promotes best practices.
+ *
+ * Licensed under the Apache License 2.0
+ */
+
+package io.github.mfvanek.pg.spring.r2dbc;
+
+import io.github.mfvanek.pg.connection.PgConnection;
+import io.github.mfvanek.pg.connection.host.R2dbcPgUrlParser;
+import io.github.mfvanek.pg.connection.r2dbc.R2dbcPgConnection;
+import io.r2dbc.spi.ConnectionFactory;
+import org.springframework.beans.factory.BeanFactory;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Conditional;
+import org.springframework.core.env.Environment;
+import org.springframework.core.io.ResourceLoader;
+import org.springframework.util.ClassUtils;
+
+/**
+ * Autoconfiguration for using pg-index-health with R2DBC in component/integration tests.
+ * <p>
+ * The host of the {@link PgConnection} bean is determined in the following order:
+ * <ol>
+ *     <li>from the R2DBC URL property ({@code spring.r2dbc.url} by default) when it contains a real host;</li>
+ *     <li>from the {@code R2dbcConnectionDetails} bean of Spring Boot (e.g. created by {@code @ServiceConnection});</li>
+ *     <li>from the database itself (e.g. for a Testcontainers URL {@code r2dbc:tc:postgresql:...}),
+ *     see {@link R2dbcPgConnection#ofUrl(ConnectionFactory, String)}.</li>
+ * </ol>
+ *
+ * @author Ivan Vakhrushev
+ * @since 0.61.0
+ */
+@AutoConfiguration(afterName = {
+    "org.springframework.boot.r2dbc.autoconfigure.R2dbcAutoConfiguration",
+    "org.springframework.boot.r2dbc.autoconfigure.R2dbcInitializationAutoConfiguration"
+})
+@EnableConfigurationProperties(DatabaseStructureHealthR2dbcProperties.class)
+@ConditionalOnClass(value = ConnectionFactory.class, name = "io.r2dbc.postgresql.PostgresqlConnectionFactory")
+@Conditional(DatabaseStructureHealthR2dbcCondition.class)
+@ConditionalOnProperty(name = "pg.index.health.test.enabled", matchIfMissing = true, havingValue = "true")
+public class DatabaseStructureHealthR2dbcAutoConfiguration {
+
+    /**
+     * Configuration properties for the database structure health check.
+     */
+    private final DatabaseStructureHealthR2dbcProperties properties;
+
+    /**
+     * Constructs a new instance of {@code DatabaseStructureHealthR2dbcAutoConfiguration}.
+     *
+     * @param properties the {@link DatabaseStructureHealthR2dbcProperties} containing
+     *                   the configuration for this autoconfiguration (must not be null)
+     */
+    public DatabaseStructureHealthR2dbcAutoConfiguration(final DatabaseStructureHealthR2dbcProperties properties) {
+        this.properties = properties;
+    }
+
+    /**
+     * Creates and configures a {@link PgConnection} bean.
+     * <p>
+     * This bean is created only if:
+     * <ul>
+     * <li>A {@link ConnectionFactory} bean is available in the application context.</li>
+     * <li>No other {@link PgConnection} bean is already defined.</li>
+     * </ul>
+     * The {@link ConnectionFactory} bean and R2DBC URL property are resolved dynamically
+     * based on the configured {@link DatabaseStructureHealthR2dbcProperties}.
+     *
+     * @param beanFactory    the {@link BeanFactory} instance used to retrieve the {@link ConnectionFactory} bean
+     * @param environment    the {@link Environment} instance used to resolve the R2DBC URL property
+     * @param resourceLoader the {@link ResourceLoader} instance used to check whether Spring Boot R2DBC support is present
+     * @return a configured {@link PgConnection} instance
+     */
+    @Bean
+    @ConditionalOnBean(ConnectionFactory.class)
+    @ConditionalOnMissingBean
+    public PgConnection pgConnection(final BeanFactory beanFactory,
+                                     final Environment environment,
+                                     final ResourceLoader resourceLoader) { // TODO try to remove resourceLoader
+        final ConnectionFactory connectionFactory = beanFactory.getBean(properties.getConnectionFactoryBeanName(), ConnectionFactory.class);
+        final String r2dbcUrl = environment.getProperty(properties.getR2dbcUrlPropertyName(), "");
+        return R2dbcPgConnection.ofUrl(connectionFactory, resolveR2dbcUrl(r2dbcUrl, beanFactory, resourceLoader));
+    }
+
+    private static String resolveR2dbcUrl(final String r2dbcUrl,
+                                          final BeanFactory beanFactory,
+                                          final ResourceLoader resourceLoader) {
+        if (R2dbcPgUrlParser.supports(r2dbcUrl) ||
+            !ClassUtils.isPresent(ConnectionDetailsUrlResolver.CONNECTION_DETAILS_CLASS_NAME, resourceLoader.getClassLoader())) {
+            return r2dbcUrl;
+        }
+        // Without a real host in the URL and in the connection details, the host is obtained from the database
+        return ConnectionDetailsUrlResolver.resolve(beanFactory)
+            .orElse(r2dbcUrl);
+    }
+}

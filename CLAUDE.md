@@ -67,7 +67,8 @@ git submodule foreach --recursive git pull origin master
 | `jackson-integration/pg-index-health-model-jackson3-module` | Jackson 3 serializers/deserializers (Spring Boot 4 default). |
 | `spring-boot-integration/pg-index-health-test-autoconfigure` | Driver-agnostic auto-configuration shared by the starters (`DatabaseStructureChecksAutoConfiguration` with `StandardChecksRegistrar`, package `io.github.mfvanek.pg.spring.autoconfigure`). No JDBC. |
 | `spring-boot-integration/pg-index-health-test-starter` | JDBC Spring Boot starter (`DatabaseStructureHealthAutoConfiguration` creates `PgConnection` from a `DataSource`); depends on `pg-index-health-test-autoconfigure`. |
-| `spring-boot-integration/*-demo-app` | Demo applications (Java and Kotlin) that use the starter; not published, excluded from coverage aggregation. |
+| `spring-boot-integration/pg-index-health-r2dbc-test-starter` | R2DBC Spring Boot starter, package `io.github.mfvanek.pg.spring.r2dbc` (`DatabaseStructureHealthR2dbcAutoConfiguration` creates `PgConnection` from a `ConnectionFactory`); depends on `pg-index-health-test-autoconfigure`. No JDBC; `spring-boot-r2dbc` is `compileOnly`. |
+| `spring-boot-integration/*-demo-app` | Demo applications (Java and Kotlin) that use the starters (`postgres-r2dbc-*` use the R2DBC starter without JDBC); not published, excluded from coverage aggregation. |
 
 SQL queries live in a **git submodule** — the `pg-index-health-sql` repository mounted at `pg-index-health-core/src/main/resources`
 (queries are in its `sql/` folder, one `<check_name>.sql` per check). Clone with `--recursive`.
@@ -125,7 +126,7 @@ which `PgConnection.executeQuery` binds from `QueryParameters.of(PgContext)`.
 The build enforces:
 - **100% coverage** (JaCoCo) — zero missed classes, methods and lines, 100% instruction and branch coverage — no exceptions; add tests rather than exclusions.
 - **100% mutation score** (PiTest) in the modules that apply the `pg-index-health.pitest` plugin: `pg-index-health-model`, `pg-index-health-generator`,
-  `pg-index-health-connection`, `pg-index-health-jdbc-connection`, `pg-index-health-r2dbc-connection`, both Jackson modules, `pg-index-health-test-autoconfigure` and `pg-index-health-test-starter`. Every conditional there must be meaningfully tested.
+  `pg-index-health-connection`, `pg-index-health-jdbc-connection`, `pg-index-health-r2dbc-connection`, both Jackson modules, `pg-index-health-test-autoconfigure`, `pg-index-health-test-starter` and `pg-index-health-r2dbc-test-starter`. Every conditional there must be meaningfully tested.
 - **Checkstyle** (`config/checkstyle/checkstyle.xml`) — 199-char line limit; every Java file must start with the project copyright header
   (copy it from any existing file, e.g. `settings.gradle.kts` uses the same text).
 - **PMD** (`config/pmd/pmd.xml`) and **SpotBugs** (`config/spotbugs/exclude.xml`), zero warnings allowed.

@@ -25,6 +25,8 @@ include("spring-boot-integration:pg-index-health-test-autoconfigure")
 findProject(":spring-boot-integration:pg-index-health-test-autoconfigure")?.name = "pg-index-health-test-autoconfigure"
 include("spring-boot-integration:pg-index-health-test-starter")
 findProject(":spring-boot-integration:pg-index-health-test-starter")?.name = "pg-index-health-test-starter"
+include("spring-boot-integration:pg-index-health-r2dbc-test-starter")
+findProject(":spring-boot-integration:pg-index-health-r2dbc-test-starter")?.name = "pg-index-health-r2dbc-test-starter"
 include("spring-boot-integration:h2-demo-app")
 findProject(":spring-boot-integration:h2-demo-app")?.name = "h2-demo-app"
 include("spring-boot-integration:console-demo-app")
@@ -35,6 +37,10 @@ include("spring-boot-integration:kotlin-demo-app")
 findProject(":spring-boot-integration:kotlin-demo-app")?.name = "kotlin-demo-app"
 include("spring-boot-integration:postgres-tc-url-demo-app")
 findProject(":spring-boot-integration:postgres-tc-url-demo-app")?.name = "postgres-tc-url-demo-app"
+include("spring-boot-integration:postgres-r2dbc-demo-app")
+findProject(":spring-boot-integration:postgres-r2dbc-demo-app")?.name = "postgres-r2dbc-demo-app"
+include("spring-boot-integration:postgres-r2dbc-tc-url-demo-app")
+findProject(":spring-boot-integration:postgres-r2dbc-tc-url-demo-app")?.name = "postgres-r2dbc-tc-url-demo-app"
 include("spring-boot-integration:kotlin-custom-ds-demo-app")
 findProject(":spring-boot-integration:kotlin-custom-ds-demo-app")?.name = "kotlin-custom-ds-demo-app"
 include("spring-boot-integration:postgres-demo-app-with-custom-user")

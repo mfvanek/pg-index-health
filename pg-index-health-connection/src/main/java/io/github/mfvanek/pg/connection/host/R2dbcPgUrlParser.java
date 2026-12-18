@@ -47,6 +47,16 @@ public final class R2dbcPgUrlParser {
      */
     public static final String FAILOVER_URL_HEADER = "r2dbc:postgresql:failover://";
 
+    /**
+     * The URL prefix used in Testcontainers to initialize PostgreSQL containers via R2DBC.
+     * <p>
+     * Such a URL does not contain a real host, so it is not supported by this parser:
+     * {@link #supports(String)} returns {@code false} for it.
+     *
+     * @see <a href="https://java.testcontainers.org/modules/databases/r2dbc/">Testcontainers R2DBC support</a>
+     */
+    public static final String TESTCONTAINERS_PG_URL_PREFIX = "r2dbc:tc:postgresql:";
+
     private R2dbcPgUrlParser() {
         throw new UnsupportedOperationException();
     }
