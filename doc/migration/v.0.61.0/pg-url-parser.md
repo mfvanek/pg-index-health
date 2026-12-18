@@ -32,7 +32,7 @@ The results for URLs with hosts, ports and a database name stay the same, includ
 (`targetServerType=primary`, `hostRecheckSeconds=2`, `connectTimeout=1`, `socketTimeout=600`).
 Other URLs were often parsed incorrectly. Now the hosts end at the first `/` or `?` after the prefix, and invalid URLs
 are rejected with `IllegalArgumentException` instead of producing a wrong result or an unexpected exception.
-All methods require a port for each host of a JDBC URL; previously only `extractHostNames` and `PgHostImpl.ofUrl` failed without it.
+A host without a port gets the default port `5432` in all methods (as in pgjdbc); previously `extractHostNames` and `PgHostImpl.ofUrl` failed on it.
 
 | URL                                                     | Before                                                            | After                                                         |
 |---------------------------------------------------------|-------------------------------------------------------------------|---------------------------------------------------------------|
@@ -40,7 +40,8 @@ All methods require a port for each host of a JDBC URL; previously only `extract
 | Parameters without a database: `jdbc:postgresql://h1:5432?ssl=true` | `NumberFormatException` from `extractHostNames` and `PgHostImpl.ofUrl` | the host `h1:5432` is extracted                    |
 | No hosts: `jdbc:postgresql://`, `jdbc:postgresql:///db` | an empty list of hosts                                            | `pgUrl must contain at least one host`                        |
 | An empty host: `jdbc:postgresql://h1:5432,,h2:5432/db`  | skipped by `extractHostNames`, a URL without a host from `extractNameWithPortAndUrlForEachHost` | `pgUrl cannot contain an empty host` |
-| A host without a valid port: `jdbc:postgresql://h1/db`  | `ArrayIndexOutOfBoundsException` or `NumberFormatException` from `extractHostNames` and `PgHostImpl.ofUrl`; a URL without a port from `extractNameWithPortAndUrlForEachHost` | `pgUrl contains an invalid host: the expected format is host:port` (the host is not printed) |
+| A host without a port: `jdbc:postgresql://h1/db`        | `ArrayIndexOutOfBoundsException` or `NumberFormatException` from `extractHostNames` and `PgHostImpl.ofUrl`; a URL without a port from `extractNameWithPortAndUrlForEachHost` | the default port is used: the host `h1:5432` and the URL `jdbc:postgresql://h1:5432/db` |
+| A host with an invalid port: `jdbc:postgresql://h1:abc/db` | `NumberFormatException` from `extractHostNames` and `PgHostImpl.ofUrl` | `pgUrl contains an invalid host: the expected format is host:port` (the host is not printed) |
 | Credentials: `jdbc:postgresql://user:pw@h1:5432/db`     | `NumberFormatException` from `extractHostNames`; the credentials became a part of the host in `extractNameWithPortAndUrlForEachHost` | `pgUrl cannot contain credentials` (pgjdbc does not support them either) |
 | No database: `jdbc:postgresql://h1:5432,h2:5432`        | per-host URLs `jdbc:postgresql://h1:5432/h1:5432,h2:5432`         | per-host URLs `jdbc:postgresql://h1:5432`                     |
 | `buildCommonUrlToPrimary` with URLs without a database  | the last host became the database name                            | `pgUrls contains a connection string without a database name: ...` |

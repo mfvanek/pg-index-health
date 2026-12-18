@@ -46,9 +46,10 @@ public class JdbcPgConnectionFactory implements PgConnectionFactory {
     public PgConnection forUrl(final String pgUrl,
                                final String userName,
                                final String password) {
+        final DataSource dataSource = dataSourceFor(pgUrl, userName, password);
+        // Log only after validation: a valid JDBC URL cannot contain credentials, while an invalid one (e.g. an R2DBC URL) may
         LOGGER.fine(() -> String.format(Locale.ROOT, "Creating %s with pgUrl = %s, userName = %s, password = %s",
             PgConnection.class.getSimpleName(), pgUrl, userName, "*****"));
-        final DataSource dataSource = dataSourceFor(pgUrl, userName, password);
         return JdbcPgConnection.of(dataSource, PgHostImpl.ofUrl(pgUrl));
     }
 

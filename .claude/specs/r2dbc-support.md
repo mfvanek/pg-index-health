@@ -239,14 +239,14 @@ R2DBC — `R2dbcException#getSqlState()`.
   `JdbcPgUrlParser` (`supports`, `buildCommonUrlToPrimary`, константы `URL_HEADER`, `TESTCONTAINERS_PG_URL_PREFIX`) и
   `R2dbcPgUrlParser` (`supports`, `buildCommonUrlToPrimary`, `maskCredentials`, `withoutConnectionPool`, константы `URL_HEADER`, `FAILOVER_URL_HEADER`);
   они делегируют реализациям. `PgUrlValidators` проверяет URL через `JdbcPgUrlParser.supports` и `R2dbcPgUrlParser.supports`.
-- `PgHostImpl` хранит парсер, выбранный в `ofUrl`, и использует его в `toString()` (не ищет парсер заново).
+- `PgHostImpl` хранит URL с замаскированными учётными данными, вычисленный в `ofUrl` парсером этого URL, и выводит его в `toString()`.
   `PgHost#getPgUrl()` хранит исходный URL.
 
 | | `JdbcPgUrlParser` | `R2dbcPgUrlParser` |
 |---|---|---|
 | Префиксы | `jdbc:postgresql://` (`jdbc:tc:postgresql:` обрабатывает `JdbcPgConnection`) | `r2dbc`/`r2dbcs` × с `pool:` и без × с `:failover` и без (8 форм); устаревшая схема `r2dbc:postgres://` не поддерживается |
 | Несколько хостов | через запятую | только с `:failover` (без него драйвер считает строку одним хостом) |
-| Порт | обязателен | необязателен, по умолчанию 5432 |
+| Порт | необязателен, по умолчанию 5432 (как в pgjdbc) | необязателен, по умолчанию 5432 |
 | Логин и пароль в URL | отвергаются (`pgUrl cannot contain credentials`; pgjdbc их тоже не поддерживает) | `user:pass@` пропускается при разборе и не переносится в URL отдельных хостов |
 | Primary / replica (с учётом регистра) | `primary`, `master` / `secondary`, `slave` | `primary` / `secondary` |
 | Общий URL к primary | `jdbc:postgresql://h1,h2/db?connectTimeout=1&hostRecheckSeconds=2&socketTimeout=600&targetServerType=primary` | `r2dbc:postgresql:failover://h1,h2/db?connectTimeout=1s&hostRecheckTime=2s&targetServerType=primary`; `r2dbcs`, если все URL `r2dbcs` (смесь отвергается) |
@@ -257,14 +257,17 @@ R2DBC — `R2dbcException#getSqlState()`.
   Пустой список хостов, пустой хост и хост не в форме `host:port` (после подстановки порта по умолчанию) дают `IllegalArgumentException`.
   IPv6-адреса не поддерживаются.
 - URL отдельного хоста получает префикс без `:failover` и без `pool:` (`r2dbcs` сохраняется), а `targetServerType=primary` в нём заменяется на `any`.
-- `PgUrlParser.maskCredentials(url)` маскирует `user:pass@`; им пользуются `PgHostImpl.toString()`, лог `R2dbcPgConnectionFactory.forUrl`
-  и сообщения об ошибках разбора. Пароль в параметре `?password=` (JDBC) не маскируется.
+- `PgUrlParser.maskCredentials(url)` маскирует `user:pass@`; им пользуются `PgHostImpl.toString()`, `ConnectionCredentials.toString()` (пароль там тоже скрыт),
+  лог `R2dbcPgConnectionFactory.forUrl` и сообщения об ошибках разбора. В лог пишется `PgHost`, а не `getPgUrl()`
+  (`HighAvailabilityPgConnectionImpl`); `JdbcPgConnectionFactory.forUrl` пишет URL в лог только после проверки, что это JDBC-URL. Пароль в параметре `?password=` (JDBC) не маскируется.
 - Согласованность с драйвером проверяет `R2dbcPgUrlParserConsistencyTest`: хосты, порты, база, драйвер и SSL совпадают
   с разбором `ConnectionFactoryOptions.parse`, а `ConnectionFactories.get` принимает все формы.
 - `R2dbcPgConnectionFactory` заменяет `pool:` из URL своим пулом (`R2dbcPgUrlParser.withoutConnectionPool`) и задаёт
   `statementTimeout` равным своему таймауту, если его нет в URL: иначе запрос после таймаута `block` продолжался бы на сервере
   и занимал единственное соединение пула. Драйвер передаёт `statementTimeout` стартовым параметром соединения, поэтому его можно отключить
   конструктором `R2dbcPgConnectionFactory(Duration, boolean)` (PgBouncer без `statement_timeout` в `ignore_startup_parameters` отвергает соединение).
+  Драйвер передаёт значение в целых миллисекундах, а PostgreSQL хранит `statement_timeout` как `int`, поэтому при включённом
+  `statementTimeout` конструктор принимает таймаут только от 1 до `Integer.MAX_VALUE` мс (меньший стал бы 0 — без таймаута, больший сервер отвергает).
   Пул проверяет соединение на сервере перед выдачей (`validationDepth(REMOTE)`, `maxValidationTime` 5 с), как JDBC-реализация через `select 1`.
 - `R2dbcPgConnection.ofUrl` с пользовательской `ConnectionFactory` принимает все 8 форм, но только с одним хостом (как и `PgHostImpl.ofUrl`).
   `JdbcPgConnectionFactory` и `JdbcPgConnection.ofUrl` принимают только JDBC-URL.

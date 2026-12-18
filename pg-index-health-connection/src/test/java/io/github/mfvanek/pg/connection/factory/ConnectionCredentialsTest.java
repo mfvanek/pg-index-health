@@ -102,7 +102,7 @@ class ConnectionCredentialsTest {
     @Test
     void equalsHashCodeShouldAdhereContracts() {
         EqualsVerifier.forClass(ConnectionCredentials.class)
-            .withIgnoredFields("allExtractedNames")
+            .withIgnoredFields("allExtractedNames", "maskedConnectionUrls")
             .verify();
     }
 
@@ -110,11 +110,15 @@ class ConnectionCredentialsTest {
     void testToString() {
         ConnectionCredentials credentials = ConnectionCredentials.ofUrl(DEFAULT_URL, "user", "pswrd");
         assertThat(credentials)
-            .hasToString("ConnectionCredentials{connectionUrls=[jdbc:postgresql://localhost/postgres], userName='user', password='pswrd'}");
+            .hasToString("ConnectionCredentials{connectionUrls=[jdbc:postgresql://localhost/postgres], userName='user', password='*****'}");
 
         credentials = ConnectionCredentials.of(List.of(DEFAULT_URL, "jdbc:postgresql://host1:5432/postgres"), "user", "pswrd");
         assertThat(credentials)
-            .hasToString("ConnectionCredentials{connectionUrls=[jdbc:postgresql://host1:5432/postgres, jdbc:postgresql://localhost/postgres], userName='user', password='pswrd'}");
+            .hasToString("ConnectionCredentials{connectionUrls=[jdbc:postgresql://host1:5432/postgres, jdbc:postgresql://localhost/postgres], userName='user', password='*****'}");
+
+        credentials = ConnectionCredentials.of(List.of("r2dbc:postgresql://other:secret@host1:5432/postgres", "r2dbc:postgresql://host2:5432/postgres"), "user", "pswrd");
+        assertThat(credentials)
+            .hasToString("ConnectionCredentials{connectionUrls=[r2dbc:postgresql://host2:5432/postgres, r2dbc:postgresql://*****@host1:5432/postgres], userName='user', password='*****'}");
     }
 
     @SuppressWarnings("ConstantConditions")
@@ -165,5 +169,15 @@ class ConnectionCredentialsTest {
         assertThatThrownBy(() -> ConnectionCredentials.of(emptyList, "u", "p"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("connectionUrls have to contain at least one url");
+        final List<String> urlsWithNull = new ArrayList<>();
+        urlsWithNull.add(DEFAULT_URL);
+        urlsWithNull.add(null);
+        assertThatThrownBy(() -> ConnectionCredentials.of(urlsWithNull, "u", "p"))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("connectionUrl cannot be null");
+        final List<String> urlsWithBlank = List.of(DEFAULT_URL, "  ");
+        assertThatThrownBy(() -> ConnectionCredentials.of(urlsWithBlank, "u", "p"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("connectionUrl cannot be blank");
     }
 }

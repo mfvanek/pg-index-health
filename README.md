@@ -70,7 +70,8 @@ Add one of the connection artifacts below to connect to the database
 * Add the `io.github.mfvanek:pg-index-health-r2dbc-connection` artifact and the R2DBC driver `org.postgresql:r2dbc-postgresql`
   (the driver is not brought transitively).
 * `R2dbcPgConnectionFactory` creates a connection with its own single-connection pool (r2dbc-pool) from a URL; a `pool:` in the URL is replaced with it.
-  The factory sets `statementTimeout` equal to its timeout unless the URL sets it. The driver sends this option as a startup parameter:
+  The factory sets `statementTimeout` equal to its timeout unless the URL sets it, so the timeout must be from 1 millisecond to about 24.8 days
+  (`Integer.MAX_VALUE` milliseconds, the limit of `statement_timeout` in PostgreSQL). The driver sends this option as a startup parameter:
   if a connection pooler rejects it (e.g. PgBouncer without `statement_timeout` in `ignore_startup_parameters`),
   disable it with `new R2dbcPgConnectionFactory(timeout, false)`.
 * `R2dbcPgConnection.of(...)` wraps your own `io.r2dbc.spi.ConnectionFactory`. When a query times out, the database keeps executing it

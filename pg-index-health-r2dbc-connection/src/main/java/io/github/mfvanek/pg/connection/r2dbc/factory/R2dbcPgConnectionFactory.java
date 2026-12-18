@@ -52,6 +52,8 @@ public class R2dbcPgConnectionFactory implements PgConnectionFactory {
 
     private static final Logger LOGGER = Logger.getLogger(R2dbcPgConnectionFactory.class.getName());
     private static final Duration MAX_VALIDATION_TIME = Duration.ofSeconds(5L);
+    private static final Duration MIN_STATEMENT_TIMEOUT = Duration.ofMillis(1L);
+    private static final Duration MAX_STATEMENT_TIMEOUT = Duration.ofMillis(Integer.MAX_VALUE);
 
     private final Duration timeout;
     private final boolean statementTimeoutEnabled;
@@ -70,7 +72,8 @@ public class R2dbcPgConnectionFactory implements PgConnectionFactory {
      * Constructs a new instance of {@code R2dbcPgConnectionFactory} creating connections with the given timeout
      * and the same statement timeout.
      *
-     * @param timeout the maximum time to wait for a query result; must be positive
+     * @param timeout the maximum time to wait for a query result; must be from 1 to {@link Integer#MAX_VALUE} milliseconds
+     *                (about 24.8 days), the range of {@code statement_timeout} in PostgreSQL
      */
     public R2dbcPgConnectionFactory(final Duration timeout) {
         this(timeout, true);
@@ -79,7 +82,9 @@ public class R2dbcPgConnectionFactory implements PgConnectionFactory {
     /**
      * Constructs a new instance of {@code R2dbcPgConnectionFactory} creating connections with the given timeout.
      *
-     * @param timeout                 the maximum time to wait for a query result; must be positive
+     * @param timeout                 the maximum time to wait for a query result; must be positive.
+     *                                If the statement timeout is enabled, it must be from 1 to {@link Integer#MAX_VALUE} milliseconds
+     *                                (about 24.8 days), the range of {@code statement_timeout} in PostgreSQL
      * @param statementTimeoutEnabled whether to set the {@code statementTimeout} option equal to the timeout
      *                                when the URL does not set it
      */
@@ -87,6 +92,11 @@ public class R2dbcPgConnectionFactory implements PgConnectionFactory {
         Objects.requireNonNull(timeout, "timeout cannot be null");
         if (timeout.isNegative() || timeout.isZero()) {
             throw new IllegalArgumentException("timeout must be positive");
+        }
+        // The driver sends statementTimeout in whole milliseconds, and PostgreSQL stores statement_timeout as an int:
+        // a shorter timeout would turn into 0 (no timeout), a longer one would make the server reject every connection
+        if (statementTimeoutEnabled && (timeout.compareTo(MIN_STATEMENT_TIMEOUT) < 0 || timeout.compareTo(MAX_STATEMENT_TIMEOUT) > 0)) {
+            throw new IllegalArgumentException("timeout must be from 1 to " + Integer.MAX_VALUE + " milliseconds to be used as a statement timeout");
         }
         this.timeout = timeout;
         this.statementTimeoutEnabled = statementTimeoutEnabled;

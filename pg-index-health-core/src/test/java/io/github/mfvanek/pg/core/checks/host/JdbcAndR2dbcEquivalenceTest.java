@@ -34,7 +34,11 @@ class JdbcAndR2dbcEquivalenceTest extends StatisticsAwareTestBase {
 
     @Test
     void staticChecksOnOrdinaryTables() {
-        executeTestOnDatabase(SCHEMA_NAME, JdbcAndR2dbcEquivalenceTest::withOrdinaryTables, ctx -> assertSameResultsThroughBothDrivers(ctx, 45));
+        executeTestOnDatabase(SCHEMA_NAME, JdbcAndR2dbcEquivalenceTest::withOrdinaryTables, ctx -> {
+            // The tables contain data: without vacuum analyze, autovacuum between the JDBC and R2DBC runs could change sizes and statistics
+            collectStatistics(SCHEMA_NAME);
+            assertSameResultsThroughBothDrivers(ctx, 45);
+        });
     }
 
     @Test

@@ -33,17 +33,24 @@ public final class ConnectionCredentials {
     private final String userName;
     private final String password;
     private final List<Map.Entry<String, String>> allExtractedNames;
+    private final List<String> maskedConnectionUrls;
 
     private ConnectionCredentials(final Collection<String> connectionUrls,
                                   final String userName,
                                   final String password) {
-        final List<String> defensiveCopy = List.copyOf(Objects.requireNonNull(connectionUrls, "connectionUrls cannot be null"));
+        final List<String> defensiveCopy = Objects.requireNonNull(connectionUrls, "connectionUrls cannot be null").stream()
+            .map(url -> Validators.notBlank(url, "connectionUrl"))
+            .toList();
         final PgUrlParser pgUrlParser = PgConnectionValidators.connectionUrlsNotEmptyAndValid(defensiveCopy);
         this.connectionUrls = Collections.unmodifiableSortedSet(new TreeSet<>(defensiveCopy));
         this.userName = PgConnectionValidators.userNameNotBlank(userName);
         this.password = PgConnectionValidators.passwordNotBlank(password);
         this.allExtractedNames = this.connectionUrls.stream()
             .flatMap(url -> pgUrlParser.extractNameWithPortAndUrlForEachHost(url).stream())
+            .toList();
+        // An R2DBC URL may contain credentials: toString() prints only the masked URLs
+        this.maskedConnectionUrls = this.connectionUrls.stream()
+            .map(pgUrlParser::maskCredentials)
             .toList();
     }
 
@@ -116,9 +123,9 @@ public final class ConnectionCredentials {
     @Override
     public String toString() {
         return ConnectionCredentials.class.getSimpleName() + '{' +
-            "connectionUrls=" + connectionUrls +
+            "connectionUrls=" + maskedConnectionUrls +
             ", userName='" + userName + '\'' +
-            ", password='" + password + '\'' +
+            ", password='*****'" +
             '}';
     }
 

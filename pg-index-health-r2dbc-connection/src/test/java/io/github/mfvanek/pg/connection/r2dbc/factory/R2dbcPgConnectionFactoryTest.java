@@ -26,6 +26,7 @@ import java.util.logging.Level;
 import java.util.logging.LogRecord;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
@@ -147,6 +148,24 @@ class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
         assertThatThrownBy(() -> new R2dbcPgConnectionFactory(negative))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("timeout must be positive");
+
+        final Duration tooShort = Duration.ofNanos(999_999L);
+        assertThatThrownBy(() -> new R2dbcPgConnectionFactory(tooShort))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("timeout must be from 1 to 2147483647 milliseconds to be used as a statement timeout");
+        final Duration tooLong = Duration.ofMillis(Integer.MAX_VALUE + 1L);
+        assertThatThrownBy(() -> new R2dbcPgConnectionFactory(tooLong))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("timeout must be from 1 to 2147483647 milliseconds to be used as a statement timeout");
+        // the limits are valid; without the statement timeout any positive timeout is valid
+        assertThatCode(() -> new R2dbcPgConnectionFactory(Duration.ofMillis(1L)))
+            .doesNotThrowAnyException();
+        assertThatCode(() -> new R2dbcPgConnectionFactory(Duration.ofMillis(Integer.MAX_VALUE)))
+            .doesNotThrowAnyException();
+        assertThatCode(() -> new R2dbcPgConnectionFactory(tooShort, false))
+            .doesNotThrowAnyException();
+        assertThatCode(() -> new R2dbcPgConnectionFactory(tooLong, false))
+            .doesNotThrowAnyException();
     }
 
     @Test
