@@ -29,5 +29,4 @@ dependencies {
     testImplementation(libs.equalsverifier)
 
     testRuntimeOnly(libs.r2dbc.postgresql)
-    testRuntimeOnly(libs.jdbc.postgresql)
 }
