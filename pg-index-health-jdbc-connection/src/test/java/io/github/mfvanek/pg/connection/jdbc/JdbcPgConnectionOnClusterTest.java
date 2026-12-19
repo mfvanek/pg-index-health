@@ -41,7 +41,7 @@ class JdbcPgConnectionOnClusterTest {
 
             assertThatThrownBy(() -> JdbcPgConnection.ofUrl(cluster.getDataSourceForStandBy(), commonUrl, cluster.getUsername(), cluster.getPassword()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("dataSource does not connect to the primary host " + primaryHost.getName() + ':' + primaryHost.getPort());
+                .hasMessage("pgConnection does not connect to the primary host " + primaryHost.getName() + ':' + primaryHost.getPort());
         }
     }
 }

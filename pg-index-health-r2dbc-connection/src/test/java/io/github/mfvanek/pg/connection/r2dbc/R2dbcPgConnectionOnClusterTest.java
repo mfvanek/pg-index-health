@@ -40,7 +40,7 @@ class R2dbcPgConnectionOnClusterTest {
             final ConnectionFactory connectionFactoryToStandBy = connectionFactoryFor(cluster.getSecondContainerR2dbcUrl(), userName, password);
             assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryToStandBy, commonUrl, userName, password))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("connectionFactory does not connect to the primary host " + primaryHost.getName() + ':' + primaryHost.getPort());
+                .hasMessage("pgConnection does not connect to the primary host " + primaryHost.getName() + ':' + primaryHost.getPort());
         }
     }
 

@@ -11,9 +11,7 @@
 package io.github.mfvanek.pg.connection.jdbc;
 
 import io.github.mfvanek.pg.connection.PgConnection;
-import io.github.mfvanek.pg.connection.PrimaryHostDeterminer;
-import io.github.mfvanek.pg.connection.PrimaryHostDeterminerImpl;
-import io.github.mfvanek.pg.connection.factory.ConnectionCredentials;
+import io.github.mfvanek.pg.connection.PrimaryHostFinder;
 import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
@@ -33,8 +31,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 import javax.sql.DataSource;
 
@@ -48,7 +46,6 @@ import javax.sql.DataSource;
 public final class JdbcPgConnection implements PgConnection {
 
     private static final Logger LOGGER = Logger.getLogger(JdbcPgConnection.class.getName());
-    private static final PrimaryHostDeterminer PRIMARY_HOST_DETERMINER = new PrimaryHostDeterminerImpl();
 
     private final DataSource dataSource;
     private final PgHost host;
@@ -160,10 +157,11 @@ public final class JdbcPgConnection implements PgConnection {
      * @param password    the password of the user; required only for a connection string with several hosts
      * @return {@code PgConnection} object
      * @throws IllegalArgumentException if the connection string contains several hosts, but {@code userName} or {@code password} is not given
-     * @throws NoSuchElementException   if none of several hosts is the primary
+     * @throws java.util.NoSuchElementException if none of several hosts is the primary
      * @throws IllegalStateException    if the connection string contains several hosts and {@code dataSource} does not connect to the primary host
      * @see Connection#getMetaData()
      * @see java.sql.DatabaseMetaData
+     * @see PrimaryHostFinder
      * @since 0.61.0
      */
     public static PgConnection ofUrl(final DataSource dataSource,
@@ -171,25 +169,17 @@ public final class JdbcPgConnection implements PgConnection {
                                      @Nullable final String userName,
                                      @Nullable final String password) {
         validateDataSource(dataSource);
-        try {
-            final String pgUrl;
-            if (databaseUrl == null || needToGetUrlFromMetaData(databaseUrl)) {
-                pgUrl = getUrlFromMetaData(dataSource);
-            } else {
-                pgUrl = PgUrlValidators.jdbcUrlNotBlankAndValid(databaseUrl);
-            }
-            if (!JdbcPgUrlParser.hasMultipleHosts(pgUrl)) {
-                return new JdbcPgConnection(dataSource, PgHostImpl.ofUrl(pgUrl));
-            }
-            final PgConnection connectionToPrimary = new JdbcPgConnection(dataSource, findPrimaryHost(pgUrl, userName, password));
-            if (!PRIMARY_HOST_DETERMINER.isPrimary(connectionToPrimary)) {
-                throw new IllegalStateException("dataSource does not connect to the primary host " + connectionToPrimary.getHost().getName() +
-                    ':' + connectionToPrimary.getHost().getPort());
-            }
-            return connectionToPrimary;
-        } catch (SQLException ex) {
-            throw JdbcExceptions.wrap(ex);
+        final String pgUrl;
+        if (databaseUrl == null || needToGetUrlFromMetaData(databaseUrl)) {
+            pgUrl = getUrlFromMetaData(dataSource);
+        } else {
+            pgUrl = PgUrlValidators.jdbcUrlNotBlankAndValid(databaseUrl);
         }
+        if (!JdbcPgUrlParser.hasMultipleHosts(pgUrl)) {
+            return new JdbcPgConnection(dataSource, PgHostImpl.ofUrl(pgUrl));
+        }
+        final PgHost primaryHost = PrimaryHostFinder.findPrimaryHost(pgUrl, userName, password, JdbcPgConnection::testHost);
+        return PrimaryHostFinder.requirePrimary(new JdbcPgConnection(dataSource, primaryHost));
     }
 
     private static DataSource validateDataSource(final DataSource dataSource) {
@@ -201,41 +191,28 @@ public final class JdbcPgConnection implements PgConnection {
             databaseUrl.startsWith(JdbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX);
     }
 
-    private static String getUrlFromMetaData(final DataSource dataSource) throws SQLException {
+    private static String getUrlFromMetaData(final DataSource dataSource) {
         try (Connection connection = dataSource.getConnection()) {
             // The metadata contains the URL of the data source as is, with all its hosts
             return connection.getMetaData().getURL();
+        } catch (SQLException ex) {
+            throw JdbcExceptions.wrap(ex);
         }
     }
 
-    private static PgHost findPrimaryHost(final String pgUrl,
-                                          @Nullable final String userName,
-                                          @Nullable final String password) throws SQLException {
-        if (userName == null || password == null) {
-            throw new IllegalArgumentException("userName and password are required for a connection string with several hosts");
-        }
-        final ConnectionCredentials credentials = ConnectionCredentials.ofUrl(pgUrl, userName, password);
-        for (final Map.Entry<String, String> nameAndUrl : credentials.getNameWithPortAndUrlForEachHost()) {
-            final PgHost host = PgHostImpl.ofUrl(nameAndUrl.getValue());
-            if (isPrimary(host, nameAndUrl.getValue(), userName, password)) {
-                return host;
-            }
-        }
-        throw new NoSuchElementException("Primary host not found among " + credentials.getNameWithPortAndUrlForEachHost().stream()
-            .map(Map.Entry::getKey)
-            .toList());
-    }
-
-    private static boolean isPrimary(final PgHost host,
-                                     final String pgUrl,
-                                     final String userName,
-                                     final String password) throws SQLException {
+    private static boolean testHost(final PgHost host,
+                                    final String pgUrl,
+                                    final String userName,
+                                    final String password,
+                                    final Predicate<PgConnection> check) {
         // A short-lived data source: it is closed right after the check
         try (BasicDataSource dataSourceToHost = new BasicDataSource()) {
             dataSourceToHost.setUrl(pgUrl);
             dataSourceToHost.setUsername(userName);
             dataSourceToHost.setPassword(password);
-            return PRIMARY_HOST_DETERMINER.isPrimary(new JdbcPgConnection(dataSourceToHost, host));
+            return check.test(new JdbcPgConnection(dataSourceToHost, host));
+        } catch (SQLException ex) {
+            throw JdbcExceptions.wrap(ex);
         }
     }
 }

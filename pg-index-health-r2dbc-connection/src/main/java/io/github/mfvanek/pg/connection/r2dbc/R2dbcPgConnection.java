@@ -11,9 +11,7 @@
 package io.github.mfvanek.pg.connection.r2dbc;
 
 import io.github.mfvanek.pg.connection.PgConnection;
-import io.github.mfvanek.pg.connection.PrimaryHostDeterminer;
-import io.github.mfvanek.pg.connection.PrimaryHostDeterminerImpl;
-import io.github.mfvanek.pg.connection.factory.ConnectionCredentials;
+import io.github.mfvanek.pg.connection.PrimaryHostFinder;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.host.PgUrlValidators;
@@ -35,8 +33,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 
 /**
@@ -68,7 +66,6 @@ public final class R2dbcPgConnection implements PgConnection {
     public static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(10L);
 
     private static final Logger LOGGER = Logger.getLogger(R2dbcPgConnection.class.getName());
-    private static final PrimaryHostDeterminer PRIMARY_HOST_DETERMINER = new PrimaryHostDeterminerImpl();
     private static final String SERVER_ADDRESS_QUERY = """
         select
             case
@@ -234,11 +231,12 @@ public final class R2dbcPgConnection implements PgConnection {
      * @param password          the password of the user; required only for a connection string with several hosts
      * @return {@code PgConnection}
      * @throws IllegalArgumentException if the connection string contains several hosts, but {@code userName} or {@code password} is not given
-     * @throws NoSuchElementException   if none of several hosts is the primary
+     * @throws java.util.NoSuchElementException if none of several hosts is the primary
      * @throws IllegalStateException    if a query is executed and the method is called on a non-blocking thread,
      *                                  if the host is obtained from the database and the server address is an IPv6 address other than {@code ::1}
      *                                  or if the connection string contains several hosts and {@code connectionFactory} does not connect to the primary host
      * @see R2dbcPgUrlParser
+     * @see PrimaryHostFinder
      * @since 0.61.0
      */
     public static PgConnection ofUrl(final ConnectionFactory connectionFactory,
@@ -253,12 +251,8 @@ public final class R2dbcPgConnection implements PgConnection {
         if (!R2dbcPgUrlParser.hasMultipleHosts(validUrl)) {
             return of(connectionFactory, PgHostImpl.ofUrl(validUrl));
         }
-        final PgConnection connectionToPrimary = of(connectionFactory, findPrimaryHost(validUrl, userName, password));
-        if (!PRIMARY_HOST_DETERMINER.isPrimary(connectionToPrimary)) {
-            throw new IllegalStateException("connectionFactory does not connect to the primary host " + connectionToPrimary.getHost().getName() +
-                ':' + connectionToPrimary.getHost().getPort());
-        }
-        return connectionToPrimary;
+        final PgHost primaryHost = PrimaryHostFinder.findPrimaryHost(validUrl, userName, password, R2dbcPgConnection::testHost);
+        return PrimaryHostFinder.requirePrimary(of(connectionFactory, primaryHost));
     }
 
     private static boolean needToGetUrlFromDatabase(final String r2dbcUrl) {
@@ -280,35 +274,18 @@ public final class R2dbcPgConnection implements PgConnection {
         return urls.get(0);
     }
 
-    private static PgHost findPrimaryHost(final String pgUrl,
-                                          @Nullable final String userName,
-                                          @Nullable final String password) {
-        if (userName == null || password == null) {
-            throw new IllegalArgumentException("userName and password are required for a connection string with several hosts");
-        }
-        final ConnectionCredentials credentials = ConnectionCredentials.ofUrl(pgUrl, userName, password);
-        for (final Map.Entry<String, String> nameAndUrl : credentials.getNameWithPortAndUrlForEachHost()) {
-            final PgHost host = PgHostImpl.ofUrl(nameAndUrl.getValue());
-            if (isPrimary(host, nameAndUrl.getValue(), userName, password)) {
-                return host;
-            }
-        }
-        throw new NoSuchElementException("Primary host not found among " + credentials.getNameWithPortAndUrlForEachHost().stream()
-            .map(Map.Entry::getKey)
-            .toList());
-    }
-
-    private static boolean isPrimary(final PgHost host,
-                                     final String pgUrl,
-                                     final String userName,
-                                     final String password) {
+    private static boolean testHost(final PgHost host,
+                                    final String pgUrl,
+                                    final String userName,
+                                    final String password,
+                                    final Predicate<PgConnection> check) {
         // Without a pool: each query opens and closes its own connection, so nothing has to be disposed
         final ConnectionFactoryOptions options = ConnectionFactoryOptions.parse(R2dbcPgUrlParser.withoutConnectionPool(pgUrl))
             .mutate()
             .option(ConnectionFactoryOptions.USER, userName)
             .option(ConnectionFactoryOptions.PASSWORD, password)
             .build();
-        return PRIMARY_HOST_DETERMINER.isPrimary(of(ConnectionFactories.get(options), host));
+        return check.test(of(ConnectionFactories.get(options), host));
     }
 
     private static Duration validateTimeout(final Duration timeout) {

@@ -19,7 +19,9 @@ import io.github.mfvanek.pg.connection.jdbc.support.DatabaseAwareTestBase;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
 import nl.jqno.equalsverifier.EqualsVerifier;
+import org.apache.commons.dbcp2.BasicDataSource;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedConstruction;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -33,7 +35,9 @@ import javax.sql.DataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -258,5 +262,21 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
                 .hasCauseInstanceOf(SQLException.class)
                 .hasFieldOrPropertyWithValue("sqlState", null);
         }
+    }
+
+    @Test
+    void withExceptionWhileClosingDataSourceToHost() {
+        final DataSource dataSourceMock = mock(DataSource.class);
+        try (MockedConstruction<BasicDataSource> ignored = mockConstruction(BasicDataSource.class,
+            (dataSourceToHost, context) -> doThrow(new SQLException("Cannot close connection pool", "08006")).when(dataSourceToHost).close())) {
+            // Hosts of a connection string to replicas cannot be primary: the data source to a host is only created and closed
+            assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSourceMock, "jdbc:postgresql://host-1:5432,host-2:5432/db?targetServerType=secondary",
+                "user", "password"))
+                .isInstanceOf(PgSqlException.class)
+                .hasMessage("Cannot close connection pool")
+                .hasCauseInstanceOf(SQLException.class)
+                .hasFieldOrPropertyWithValue("sqlState", "08006");
+        }
+        verifyNoInteractions(dataSourceMock);
     }
 }
