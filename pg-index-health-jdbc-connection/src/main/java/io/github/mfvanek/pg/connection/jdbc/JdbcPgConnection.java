@@ -15,6 +15,7 @@ import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.host.PgUrlValidators;
+import io.github.mfvanek.pg.connection.host.ServerAddressQuery;
 import io.github.mfvanek.pg.connection.query.BindMarkers;
 import io.github.mfvanek.pg.connection.query.DbRow;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
@@ -72,8 +73,20 @@ public final class JdbcPgConnection implements PgConnection {
         final List<Object> values = query.resolveParameterValues(parameters);
         final String sql = query.render(BindMarkers.QUESTION_MARK);
         LOGGER.fine(() -> String.format(Locale.ROOT, "Executing query on host %s with parameters %s: %s", host.getName(), values, sql));
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection = dataSource.getConnection()) {
+            final List<T> executionResult = select(connection, sql, values, extractor);
+            LOGGER.fine(() -> "Query completed with result " + executionResult);
+            return executionResult;
+        } catch (SQLException e) {
+            throw JdbcExceptions.wrap(e);
+        }
+    }
+
+    private static <T> List<T> select(final Connection connection,
+                                      final String sql,
+                                      final List<Object> values,
+                                      final DbRowExtractor<T> extractor) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             for (int i = 0; i < values.size(); ++i) {
                 statement.setObject(i + 1, values.get(i));
             }
@@ -84,10 +97,7 @@ public final class JdbcPgConnection implements PgConnection {
                     executionResult.add(extractor.extractData(row));
                 }
             }
-            LOGGER.fine(() -> "Query completed with result " + executionResult);
             return executionResult;
-        } catch (SQLException e) {
-            throw JdbcExceptions.wrap(e);
         }
     }
 
@@ -140,26 +150,31 @@ public final class JdbcPgConnection implements PgConnection {
 
     /**
      * Constructs a {@code PgConnection} object with given dataSource and connection string.
+     * <p>
+     * When the connection string does not contain a real host ({@code null}, blank or a Testcontainers URL
+     * {@code jdbc:tc:postgresql:...}), it is obtained from the connection metadata.
+     * When the connection string contains several hosts (e.g. {@code jdbc:postgresql://host-1:5432,host-2:5432/db}),
+     * the host is obtained from the database with {@link ServerAddressQuery}: it is the address on the server side of the connection
+     * (e.g. the address of a container inside the Docker network).
      *
      * @param dataSource  a factory for connections to the physical database; must not be null
      * @param databaseUrl a connection string to the physical database; can be obtained from connection metadata
      * @return {@code PgConnection} object
+     * @throws IllegalStateException if the host is obtained from the database and the server address is an IPv6 address other than {@code ::1}
      * @see Connection#getMetaData()
      * @see java.sql.DatabaseMetaData
      * @since 0.14.2
      */
     public static PgConnection ofUrl(final DataSource dataSource, @Nullable final String databaseUrl) {
-        final PgHost host;
+        validateDataSource(dataSource);
+        final String pgUrl;
         if (databaseUrl == null || needToGetUrlFromMetaData(databaseUrl)) {
-            try (Connection connection = validateDataSource(dataSource).getConnection()) {
-                host = PgHostImpl.ofUrl(connection.getMetaData().getURL());
-            } catch (SQLException ex) {
-                throw JdbcExceptions.wrap(ex);
-            }
+            pgUrl = getUrlFromMetaData(dataSource);
         } else {
-            host = PgHostImpl.ofUrl(PgUrlValidators.jdbcUrlNotBlankAndValid(databaseUrl));
+            final String validUrl = PgUrlValidators.jdbcUrlNotBlankAndValid(databaseUrl);
+            pgUrl = JdbcPgUrlParser.hasMultipleHosts(validUrl) ? getUrlFromDatabase(dataSource) : validUrl;
         }
-        return new JdbcPgConnection(dataSource, host);
+        return new JdbcPgConnection(dataSource, PgHostImpl.ofUrl(pgUrl));
     }
 
     private static DataSource validateDataSource(final DataSource dataSource) {
@@ -169,5 +184,28 @@ public final class JdbcPgConnection implements PgConnection {
     private static boolean needToGetUrlFromMetaData(final String databaseUrl) {
         return databaseUrl.isBlank() ||
             databaseUrl.startsWith(JdbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX);
+    }
+
+    private static String getUrlFromMetaData(final DataSource dataSource) {
+        try (Connection connection = dataSource.getConnection()) {
+            final String urlFromMetaData = connection.getMetaData().getURL();
+            // The metadata contains the URL of the data source as is, with all its hosts
+            return JdbcPgUrlParser.hasMultipleHosts(urlFromMetaData) ? getUrlFromDatabase(connection) : urlFromMetaData;
+        } catch (SQLException ex) {
+            throw JdbcExceptions.wrap(ex);
+        }
+    }
+
+    private static String getUrlFromDatabase(final DataSource dataSource) {
+        try (Connection connection = dataSource.getConnection()) {
+            return getUrlFromDatabase(connection);
+        } catch (SQLException ex) {
+            throw JdbcExceptions.wrap(ex);
+        }
+    }
+
+    private static String getUrlFromDatabase(final Connection connection) throws SQLException {
+        return select(connection, ServerAddressQuery.SQL, List.of(), ServerAddressQuery.urlExtractor(JdbcPgUrlParser.URL_HEADER))
+            .get(0);
     }
 }

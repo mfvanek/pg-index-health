@@ -59,6 +59,18 @@ public final class JdbcPgUrlParser {
     }
 
     /**
+     * Checks if the given URL contains several hosts, e.g. {@code jdbc:postgresql://host-1:5432,host-2:5432/db_name}.
+     *
+     * @param pgUrl the PostgreSQL JDBC connection URL; must be valid and non-blank
+     * @return {@code true} if the URL contains more than one host
+     * @throws IllegalArgumentException if the URL is blank or has an unsupported format
+     * @since 0.61.0
+     */
+    public static boolean hasMultipleHosts(final String pgUrl) {
+        return JdbcPgUrlParserImpl.INSTANCE.extractHostNames(pgUrl).size() > 1;
+    }
+
+    /**
      * Constructs a common (joint) PostgreSQL JDBC URL for a primary server.
      * <p>
      * Duplicated URLs are ignored.

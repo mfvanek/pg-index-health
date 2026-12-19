@@ -48,11 +48,6 @@ public final class R2dbcPgUrlParser {
     public static final String FAILOVER_URL_HEADER = "r2dbc:postgresql:failover://";
 
     /**
-     * The protocol of PostgreSQL R2DBC URLs to several hosts, e.g. {@code r2dbc:postgresql:failover://...}.
-     */
-    public static final String FAILOVER_PROTOCOL = ":failover";
-
-    /**
      * The URL prefix used in Testcontainers to initialize PostgreSQL containers via R2DBC.
      * <p>
      * Such a URL does not contain a real host, so it is not supported by this parser:
@@ -74,6 +69,17 @@ public final class R2dbcPgUrlParser {
      */
     public static boolean supports(final String pgUrl) {
         return R2dbcPgUrlParserImpl.INSTANCE.supports(pgUrl);
+    }
+
+    /**
+     * Checks if the given URL contains several hosts, e.g. {@code r2dbc:postgresql:failover://host-1:5432,host-2:5432/db_name}.
+     *
+     * @param pgUrl the PostgreSQL R2DBC connection URL; must be valid and non-blank
+     * @return {@code true} if the URL contains more than one host
+     * @throws IllegalArgumentException if the URL is blank or has an unsupported format
+     */
+    public static boolean hasMultipleHosts(final String pgUrl) {
+        return R2dbcPgUrlParserImpl.INSTANCE.extractHostNames(pgUrl).size() > 1;
     }
 
     /**

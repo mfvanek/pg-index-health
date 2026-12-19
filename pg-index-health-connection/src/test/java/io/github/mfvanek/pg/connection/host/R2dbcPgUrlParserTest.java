@@ -62,6 +62,16 @@ class R2dbcPgUrlParserTest {
     }
 
     @Test
+    void hasMultipleHosts() {
+        assertThat(R2dbcPgUrlParser.hasMultipleHosts("r2dbc:postgresql://host-1:6432/db_name")).isFalse();
+        assertThat(R2dbcPgUrlParser.hasMultipleHosts("r2dbc:postgresql:failover://host-1:6432/db_name")).isFalse();
+        assertThat(R2dbcPgUrlParser.hasMultipleHosts("r2dbc:pool:postgresql:failover://host-1:6432,host-2:6432/db_name")).isTrue();
+        assertThatThrownBy(() -> R2dbcPgUrlParser.hasMultipleHosts("jdbc:postgresql://host-1:6432/db_name"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl has invalid format");
+    }
+
+    @Test
     void extractHostNames() {
         assertThat(PARSER.extractHostNames("r2dbc:postgresql:failover://host-2:6432,host-1,host-2:6432/db_name?targetServerType=primary"))
             .containsExactly(Map.entry("host-1", 5432), Map.entry("host-2", 6432))

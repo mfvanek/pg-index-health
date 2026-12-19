@@ -47,6 +47,8 @@ include("spring-boot-integration:postgres-demo-app-with-custom-user")
 findProject(":spring-boot-integration:postgres-demo-app-with-custom-user")?.name = "postgres-demo-app-with-custom-user"
 include("spring-boot-integration:sb4-jackson3-demo-app")
 findProject(":spring-boot-integration:sb4-jackson3-demo-app")?.name = "sb4-jackson3-demo-app"
+include("spring-boot-integration:postgres-cluster-demo-app")
+findProject(":spring-boot-integration:postgres-cluster-demo-app")?.name = "postgres-cluster-demo-app"
 
 include("jackson-integration:pg-index-health-model-jackson2-module")
 findProject(":jackson-integration:pg-index-health-model-jackson2-module")?.name = "pg-index-health-model-jackson2-module"

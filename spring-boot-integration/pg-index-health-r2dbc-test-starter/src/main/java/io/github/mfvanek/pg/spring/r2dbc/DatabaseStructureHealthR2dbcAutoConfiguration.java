@@ -113,10 +113,7 @@ public class DatabaseStructureHealthR2dbcAutoConfiguration {
                                           final boolean useConnectionDetails,
                                           final BeanFactory beanFactory,
                                           final ResourceLoader resourceLoader) {
-        if (r2dbcUrl.contains(R2dbcPgUrlParser.FAILOVER_PROTOCOL)) {
-            // PgConnection needs a single host: the host that the connection factory has connected to is obtained from the database
-            return "";
-        }
+        // A supported URL with several hosts is passed as is: the host is obtained from the database
         if (!useConnectionDetails || R2dbcPgUrlParser.supports(r2dbcUrl) ||
             !ClassUtils.isPresent(ConnectionDetailsUrlResolver.CONNECTION_DETAILS_CLASS_NAME, resourceLoader.getClassLoader())) {
             return r2dbcUrl;

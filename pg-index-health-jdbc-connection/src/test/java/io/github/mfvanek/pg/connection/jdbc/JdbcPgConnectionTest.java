@@ -19,6 +19,7 @@ import io.github.mfvanek.pg.connection.jdbc.support.DatabaseAwareTestBase;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
 import nl.jqno.equalsverifier.EqualsVerifier;
+import org.apache.commons.dbcp2.BasicDataSource;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
@@ -223,6 +224,39 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
         assertThat(third.getHost())
             .isNotNull()
             .isEqualTo(getHost());
+    }
+
+    @Test
+    void ofUrlShouldGetHostFromDatabaseWhenUrlHasMultipleHosts() throws SQLException {
+        // The second host is never used: the driver connects to the first one
+        final String multiHostUrl = getUrl().replace(":" + getPort() + "/", ":" + getPort() + ",standby.invalid:5432/");
+        final PgHost hostFromDatabase = JdbcPgConnection.ofUrl(getDataSource(), multiHostUrl).getHost();
+        assertThat(hostFromDatabase.getPgUrl())
+            .as("the address of the container inside the Docker network")
+            .matches("jdbc:postgresql://\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}:5432/\\w+");
+
+        try (BasicDataSource multiHostDataSource = new BasicDataSource()) {
+            multiHostDataSource.setUrl(multiHostUrl);
+            multiHostDataSource.setUsername(getUsername());
+            multiHostDataSource.setPassword(getPassword());
+            assertThat(JdbcPgConnection.ofUrl(multiHostDataSource, null).getHost())
+                .as("the URL from the connection metadata contains all hosts of the data source")
+                .usingRecursiveComparison()
+                .isEqualTo(hostFromDatabase);
+        }
+    }
+
+    @Test
+    void withExceptionWhileObtainingUrlFromDatabase() throws SQLException {
+        final DataSource dataSourceMock = mock(DataSource.class);
+        when(dataSourceMock.getConnection())
+            .thenThrow(new SQLException("Unable to obtain connection", "08001"));
+
+        assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSourceMock, "jdbc:postgresql://host-1:5432,host-2:5432/db"))
+            .isInstanceOf(PgSqlException.class)
+            .hasMessage("Unable to obtain connection")
+            .hasCauseInstanceOf(SQLException.class)
+            .hasFieldOrPropertyWithValue("sqlState", "08001");
     }
 
     @Test

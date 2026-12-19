@@ -15,6 +15,7 @@ import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.host.PgUrlValidators;
 import io.github.mfvanek.pg.connection.host.R2dbcPgUrlParser;
+import io.github.mfvanek.pg.connection.host.ServerAddressQuery;
 import io.github.mfvanek.pg.connection.query.BindMarkers;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
@@ -62,15 +63,6 @@ public final class R2dbcPgConnection implements PgConnection {
     public static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(10L);
 
     private static final Logger LOGGER = Logger.getLogger(R2dbcPgConnection.class.getName());
-    private static final String SERVER_ADDRESS_QUERY = """
-        select
-            case
-                when family(inet_server_addr()) = 4 then host(inet_server_addr())
-                when inet_server_addr() is null or inet_server_addr() = '::1'::inet then 'localhost'
-            end as host_name,
-            host(inet_server_addr()) as server_address,
-            coalesce(inet_server_port(), current_setting('port')::integer)::bigint as port,
-            current_database()::text as database_name""";
 
     private final ConnectionFactory connectionFactory;
     private final PgHost host;
@@ -208,16 +200,14 @@ public final class R2dbcPgConnection implements PgConnection {
     /**
      * Constructs a {@code PgConnection} object with given connection factory, connection string and the default timeout.
      * <p>
-     * When the connection string does not contain a real host ({@code null}, blank or a Testcontainers URL
-     * {@code r2dbc:tc:postgresql:...}), the host is obtained from the database: {@code inet_server_addr()} and {@code inet_server_port()}.
-     * It is the IPv4 address on the server side of the connection (e.g. the address of a container inside the Docker network)
-     * or {@code localhost} for a connection via a Unix-domain socket or the IPv6 loopback address {@code ::1}
-     * (for a Unix-domain socket the port is taken from the {@code port} setting of the server).
-     * Other IPv6 addresses are not supported: pass a connection string with the host name instead.
+     * When the connection string does not contain a single real host ({@code null}, blank, a Testcontainers URL
+     * {@code r2dbc:tc:postgresql:...} or a {@code failover} URL with several hosts), the host is obtained from the database
+     * with {@link ServerAddressQuery}: it is the address on the server side of the connection
+     * (e.g. the address of a container inside the Docker network).
      * In that case a query is executed, so the method must not be called on a non-blocking thread.
      *
      * @param connectionFactory a factory for connections to the physical database; must not be null
-     * @param r2dbcUrl          a connection string to the physical database in R2DBC format with a single host; can be null
+     * @param r2dbcUrl          a connection string to the physical database in R2DBC format; can be null
      * @return {@code PgConnection}
      * @throws IllegalStateException if the host is obtained from the database and the method is called on a non-blocking thread
      *                               or the server address is an IPv6 address other than {@code ::1}
@@ -229,7 +219,8 @@ public final class R2dbcPgConnection implements PgConnection {
         if (r2dbcUrl == null || needToGetUrlFromDatabase(r2dbcUrl)) {
             pgUrl = getUrlFromDatabase(connectionFactory);
         } else {
-            pgUrl = PgUrlValidators.r2dbcUrlNotBlankAndValid(r2dbcUrl);
+            final String validUrl = PgUrlValidators.r2dbcUrlNotBlankAndValid(r2dbcUrl);
+            pgUrl = R2dbcPgUrlParser.hasMultipleHosts(validUrl) ? getUrlFromDatabase(connectionFactory) : validUrl;
         }
         return of(connectionFactory, PgHostImpl.ofUrl(pgUrl));
     }
@@ -241,15 +232,8 @@ public final class R2dbcPgConnection implements PgConnection {
 
     private static String getUrlFromDatabase(final ConnectionFactory connectionFactory) {
         checkBlockingIsAllowed("ofUrl()");
-        final List<String> urls = select(connectionFactory, DEFAULT_TIMEOUT, SERVER_ADDRESS_QUERY, List.of(), row -> {
-            final String hostName = row.getObject("host_name", String.class);
-            if (hostName == null) {
-                // R2DBC URLs with IPv6 addresses are not supported
-                throw new IllegalStateException("Server address " + row.getString("server_address") +
-                    " is not supported: pass a connection string with the host name");
-            }
-            return R2dbcPgUrlParser.URL_HEADER + hostName + ':' + row.getLong("port") + '/' + row.getString("database_name");
-        });
+        final List<String> urls = select(connectionFactory, DEFAULT_TIMEOUT, ServerAddressQuery.SQL, List.of(),
+            ServerAddressQuery.urlExtractor(R2dbcPgUrlParser.URL_HEADER));
         return urls.get(0);
     }
 

@@ -27,6 +27,7 @@ final class R2dbcPgUrlParserImpl extends AbstractPgUrlParser {
      */
     static final R2dbcPgUrlParserImpl INSTANCE = new R2dbcPgUrlParserImpl();
 
+    private static final String FAILOVER_PROTOCOL = ":failover";
     private static final String POOL_DRIVER = "pool:";
     private static final String SSL_SCHEME = "r2dbcs:";
     private static final String SSL_FAILOVER_URL_HEADER = "r2dbcs:postgresql:failover://";
@@ -60,7 +61,7 @@ final class R2dbcPgUrlParserImpl extends AbstractPgUrlParser {
      */
     @Override
     String toSingleHostPrefix(final String prefix) {
-        return removePool(prefix).replace(R2dbcPgUrlParser.FAILOVER_PROTOCOL, "");
+        return removePool(prefix).replace(FAILOVER_PROTOCOL, "");
     }
 
     /**
@@ -78,7 +79,7 @@ final class R2dbcPgUrlParserImpl extends AbstractPgUrlParser {
      */
     @Override
     boolean allowsMultipleHosts(final String prefix) {
-        return prefix.contains(R2dbcPgUrlParser.FAILOVER_PROTOCOL);
+        return prefix.contains(FAILOVER_PROTOCOL);
     }
 
     /**

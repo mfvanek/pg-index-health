@@ -44,6 +44,15 @@ class JdbcPgUrlParserTest {
     }
 
     @Test
+    void hasMultipleHosts() {
+        assertThat(JdbcPgUrlParser.hasMultipleHosts("jdbc:postgresql://host-1:6432/db_name")).isFalse();
+        assertThat(JdbcPgUrlParser.hasMultipleHosts("jdbc:postgresql://host-1:6432,host-2:6432/db_name?targetServerType=primary")).isTrue();
+        assertThatThrownBy(() -> JdbcPgUrlParser.hasMultipleHosts("r2dbc:postgresql://host-1:6432/db_name"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl has invalid format");
+    }
+
+    @Test
     void shouldRejectR2dbcUrls() {
         assertThatThrownBy(() -> PARSER.extractHostNames("r2dbc:postgresql://host-1:6432/db_name"))
             .isInstanceOf(IllegalArgumentException.class)
