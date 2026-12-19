@@ -15,6 +15,7 @@ import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -22,6 +23,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
+import java.util.NoSuchElementException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -49,13 +51,52 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
 
     @Test
     void withDataSource() {
+        // The bean with the standard name is used even when the application has other data sources
         assertWithTestConfig()
             .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432")
             .withInitializer(AutoConfigurationTestBase::initialize)
+            .withInitializer(AutoConfigurationTestBase::initializeCustom)
             .run(context -> {
                 assertThatBeansPresent(context);
                 assertThatBeansAreNotNullBean(context);
             });
+    }
+
+    @Test
+    void withDataSourceWithOtherName() {
+        assertWithTestConfig()
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432")
+            .withInitializer(AutoConfigurationTestBase::initializeWithOtherName)
+            .run(context -> {
+                assertThatBeansPresent(context);
+                assertThatBeansAreNotNullBean(context);
+            });
+    }
+
+    @Test
+    void withMissingCustomDataSource() {
+        assertWithTestConfig()
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432",
+                "pg.index.health.test.datasource-bean-name=customDataSource")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .run(context -> assertThat(context)
+                .getFailure()
+                .hasRootCauseInstanceOf(NoSuchBeanDefinitionException.class)
+                .hasStackTraceContaining("No bean named 'customDataSource' available"));
+    }
+
+    @Test
+    void withDataSourceAndConnectionStringWithMultipleHosts() {
+        // Hosts of a connection string to replicas cannot be primary: the error proves that the credentials are passed
+        assertWithTestConfig()
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://host-1:5432,host-2:5432/demo?targetServerType=secondary",
+                "spring.datasource.username=demo",
+                "spring.datasource.password=secret")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .run(context -> assertThat(context)
+                .getFailure()
+                .hasRootCauseInstanceOf(NoSuchElementException.class)
+                .hasStackTraceContaining("Primary host not found among [host-1:5432, host-2:5432]"));
     }
 
     @Test

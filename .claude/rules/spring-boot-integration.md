@@ -1,6 +1,7 @@
 # Rules for spring-boot-integration
 
-Applies to: `spring-boot-integration/pg-index-health-test-starter/src/main/java/io/github/mfvanek/pg/spring/`
+Applies to: `spring-boot-integration/pg-index-health-test-starter/src/main/java/io/github/mfvanek/pg/spring/`,
+`spring-boot-integration/pg-index-health-r2dbc-test-starter/src/main/java/io/github/mfvanek/pg/spring/r2dbc/`
 and `spring-boot-integration/pg-index-health-test-autoconfigure/src/main/java/io/github/mfvanek/pg/spring/autoconfigure/`
 
 ## Module split (STARTERS_SHARE_DRIVER_AGNOSTIC_AUTOCONFIGURATION)
@@ -10,7 +11,11 @@ and `spring-boot-integration/pg-index-health-test-autoconfigure/src/main/java/io
   It refers to the starters' auto-configurations only by name (`afterName`), never by class; every starter that creates `PgConnection`
   must be listed there (the alphabetical pre-sort of auto-configurations does not guarantee the order), and each starter has a test that checks it.
 - The rules below are checked by the `ArchitectureTest` of each module (`allowEmptyShould(true)` where the module has no `@Bean` methods).
-- A starter (`pg-index-health-test-starter` for JDBC) creates the `PgConnection` bean and depends on `pg-index-health-test-autoconfigure` with `api`.
+- A starter (`pg-index-health-test-starter` for JDBC, `pg-index-health-r2dbc-test-starter` for R2DBC) creates the `PgConnection` bean
+  and depends on `pg-index-health-test-autoconfigure` with `api`.
+- The R2DBC starter must not depend on JDBC (`java.sql..`, `javax.sql..`, `io.github.mfvanek.pg.connection.jdbc..`; checked by its `ArchitectureTest`).
+  Spring Boot R2DBC support (`spring-boot-r2dbc`) is `compileOnly`: classes that use it (`ConnectionDetailsUrlResolver`) are called
+  only after `ClassUtils.isPresent(...)` with the class loader of the application context.
 
 ## Auto-configuration beans require a @Conditional annotation (AUTOCONFIGURED_BEANS_ARE_ANNOTATED_WITH_ANY_CONDITIONAL_ANNOTATION)
 

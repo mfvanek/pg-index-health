@@ -53,12 +53,22 @@ class R2dbcPgUrlParserTest {
     @Test
     void supports() {
         assertThat(R2dbcPgUrlParser.supports("jdbc:postgresql://host-1:6432/db_name")).isFalse();
-        assertThat(R2dbcPgUrlParser.supports("r2dbc:tc:postgresql:///db_name?TC_IMAGE_TAG=17")).isFalse();
+        assertThat(R2dbcPgUrlParser.supports(R2dbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX + "///db_name?TC_IMAGE_TAG=17")).isFalse();
         assertThat(R2dbcPgUrlParser.supports("r2dbc:mysql://host-1:3306/db_name")).isFalse();
         assertThat(R2dbcPgUrlParser.supports("r2dbc:postgresql:other://host-1:6432/db_name")).isFalse();
         assertThat(R2dbcPgUrlParser.supports("")).isFalse();
         assertThat(R2dbcPgUrlParser.supports("   ")).isFalse();
         assertThat(R2dbcPgUrlParser.supports(null)).isFalse();
+    }
+
+    @Test
+    void hasMultipleHosts() {
+        assertThat(R2dbcPgUrlParser.hasMultipleHosts("r2dbc:postgresql://host-1:6432/db_name")).isFalse();
+        assertThat(R2dbcPgUrlParser.hasMultipleHosts("r2dbc:postgresql:failover://host-1:6432/db_name")).isFalse();
+        assertThat(R2dbcPgUrlParser.hasMultipleHosts("r2dbc:pool:postgresql:failover://host-1:6432,host-2:6432/db_name")).isTrue();
+        assertThatThrownBy(() -> R2dbcPgUrlParser.hasMultipleHosts("jdbc:postgresql://host-1:6432/db_name"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl has invalid format");
     }
 
     @Test

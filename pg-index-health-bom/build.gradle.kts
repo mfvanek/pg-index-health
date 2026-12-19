@@ -28,6 +28,7 @@ dependencies {
         api(project(":pg-index-health-testing"))
         api(project(":spring-boot-integration:pg-index-health-test-autoconfigure"))
         api(project(":spring-boot-integration:pg-index-health-test-starter"))
+        api(project(":spring-boot-integration:pg-index-health-r2dbc-test-starter"))
         api(project(":pg-index-health-logger"))
         api(project(":pg-index-health-core"))
         api(project(":jackson-integration:pg-index-health-model-jackson2-module"))

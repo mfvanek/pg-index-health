@@ -4,7 +4,7 @@
 
 The autoconfiguration that registers the beans of the standard checks no longer depends on JDBC
 and has moved from `pg-index-health-test-starter` to a new artifact, `pg-index-health-test-autoconfigure`.
-The upcoming R2DBC starter will share it with the JDBC starter.
+The new R2DBC starter `pg-index-health-r2dbc-test-starter` shares it with the JDBC starter.
 
 | Before                                                                                    | After                                                                                       |
 |-------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|

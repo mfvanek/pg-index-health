@@ -11,6 +11,7 @@
 plugins {
     id("pg-index-health.java-library")
     id("pg-index-health.pitest")
+    // TODO try to add mandatory javadoc
 }
 
 description = "pg-index-health-test-autoconfigure is a driver-agnostic Spring Boot autoconfiguration of pg-index-health checks"
