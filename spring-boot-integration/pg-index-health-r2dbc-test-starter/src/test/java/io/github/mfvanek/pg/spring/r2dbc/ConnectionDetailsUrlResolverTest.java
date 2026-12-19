@@ -11,8 +11,15 @@
 package io.github.mfvanek.pg.spring.r2dbc;
 
 import io.github.mfvanek.pg.model.fixtures.support.TestUtils;
+import io.r2dbc.spi.ConnectionFactoryOptions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.BeanFactory;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.boot.r2dbc.autoconfigure.R2dbcConnectionDetails;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ConnectionDetailsUrlResolverTest {
@@ -21,5 +28,29 @@ class ConnectionDetailsUrlResolverTest {
     void privateConstructor() {
         assertThatThrownBy(() -> TestUtils.invokePrivateConstructor(ConnectionDetailsUrlResolver.class))
             .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void shouldBuildUrlForConnectionPool() {
+        assertThat(ConnectionDetailsUrlResolver.resolve(beanFactoryWith(ConnectionFactoryOptions.parse("r2dbc:pool:postgresql://remote-host:6432/demo"))))
+            .hasValue("r2dbc:postgresql://remote-host:6432/demo");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "r2dbc:mysql://remote-host:3306/demo",
+        "r2dbc:pool:mysql://remote-host:3306/demo",
+        "r2dbc:postgresql://[::1]:5432/demo",
+        "r2dbc:postgresql:failover://host-1,host-2/demo"
+    })
+    void shouldReturnEmptyWhenHostCannotBeUsedInUrl(final String r2dbcUrl) {
+        assertThat(ConnectionDetailsUrlResolver.resolve(beanFactoryWith(ConnectionFactoryOptions.parse(r2dbcUrl))))
+            .isEmpty();
+    }
+
+    private static BeanFactory beanFactoryWith(final ConnectionFactoryOptions options) {
+        final DefaultListableBeanFactory beanFactory = new DefaultListableBeanFactory();
+        beanFactory.registerSingleton("r2dbcConnectionDetails", (R2dbcConnectionDetails) () -> options);
+        return beanFactory;
     }
 }

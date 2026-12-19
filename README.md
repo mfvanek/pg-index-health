@@ -81,7 +81,8 @@ Add one of the connection artifacts below to connect to the database
   are supported, as well as the `r2dbcs:` and `r2dbc:pool:` forms; the port defaults to 5432.
   The legacy `r2dbc:postgres://` scheme is not supported.
 * When the URL has no real host (`null`, blank or a Testcontainers URL `r2dbc:tc:postgresql:...`), `R2dbcPgConnection.ofUrl(...)` obtains the host
-  from the database (`inet_server_addr()` and `inet_server_port()`): for a container it is the address inside the Docker network.
+  from the database (`inet_server_addr()` and `inet_server_port()`): for a container it is the address inside the Docker network,
+  for a Unix-domain socket or `::1` it is `localhost`; other IPv6 server addresses are rejected with an `IllegalStateException`.
 * Checks are blocking calls: do not run them on a non-blocking thread (e.g. a Netty event loop); use `Schedulers.boundedElastic()` instead.
 * In a modular application that passes its own `ConnectionFactory`, declare `requires r2dbc.spi` in your `module-info.java`.
 
@@ -131,9 +132,12 @@ testImplementation("io.github.mfvanek:pg-index-health-r2dbc-test-starter:0.61.0"
 ```
 
 * The host is taken from the `spring.r2dbc.url` property; without a real host in it (no property, `@ServiceConnection`, a Testcontainers URL `r2dbc:tc:`),
-  from the `R2dbcConnectionDetails` bean of Spring Boot, and then from the database.
+  from the `R2dbcConnectionDetails` bean of Spring Boot (only for the standard `connectionFactory` bean), and then from the database.
+  For a `failover` URL with several hosts the host is always taken from the database.
 * Properties: `pg.index.health.test.enabled`, `pg.index.health.test.connection-factory-bean-name` (default `connectionFactory`)
   and `pg.index.health.test.r2dbc-url-property-name` (default `spring.r2dbc.url`).
+  Without a bean named `connectionFactory` and without this property, the unique (or `@Primary`) `ConnectionFactory` bean is used;
+  the JDBC starter does the same for `DataSource`.
 * Checks are blocking calls: call them from a test thread or move them to `Schedulers.boundedElastic()` in reactive code
   (see [the standard test](doc/standard_test.md#standard-test-with-r2dbc)).
 

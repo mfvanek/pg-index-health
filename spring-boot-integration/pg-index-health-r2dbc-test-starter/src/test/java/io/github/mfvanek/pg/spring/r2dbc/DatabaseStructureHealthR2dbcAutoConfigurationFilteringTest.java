@@ -10,7 +10,6 @@
 
 package io.github.mfvanek.pg.spring.r2dbc;
 
-import io.r2dbc.spi.ConnectionFactoryOptions;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.FilteredClassLoader;
 
@@ -27,13 +26,10 @@ class DatabaseStructureHealthR2dbcAutoConfigurationFilteringTest extends AutoCon
 
     @Test
     void withConnectionFactoryWithoutConnectionStringAndWithoutSpringBootR2dbc() {
-        final ConnectionFactoryOptions options = ConnectionFactoryOptions.builder()
-            .option(ConnectionFactoryOptions.HOST, "remote-host")
-            .build();
         // The connection details are ignored when Spring Boot R2DBC support is not on the classpath of the application
         assertWithTestConfig()
             .withInitializer(AutoConfigurationTestBase::initialize)
-            .withInitializer(c -> registerConnectionDetails(c, options))
+            .withInitializer(c -> registerConnectionDetails(c, FULL_OPTIONS))
             .withClassLoader(new FilteredClassLoader(ConnectionDetailsUrlResolver.CONNECTION_DETAILS_CLASS_NAME::equals))
             .run(context -> {
                 assertThatBeansPresent(context);

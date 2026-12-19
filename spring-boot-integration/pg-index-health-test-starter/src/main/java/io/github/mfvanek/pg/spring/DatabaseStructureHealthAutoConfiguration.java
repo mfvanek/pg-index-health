@@ -25,6 +25,8 @@ import org.springframework.core.env.Environment;
 
 import javax.sql.DataSource;
 
+import static io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_BEAN_NAME;
+
 /**
  * Autoconfiguration for using pg-index-health in component/integration tests.
  *
@@ -66,6 +68,8 @@ public class DatabaseStructureHealthAutoConfiguration {
      * </ul>
      * The {@link DataSource} bean and database URL property are resolved dynamically
      * based on the configured {@link DatabaseStructureHealthProperties}.
+     * When the application has no bean with the standard name {@code dataSource} and no other name is configured,
+     * the unique (or primary) {@link DataSource} bean is used.
      *
      * @param beanFactory the {@link BeanFactory} instance used to retrieve the {@link DataSource} bean
      * @param environment the {@link Environment} instance used to resolve the database URL property
@@ -76,7 +80,14 @@ public class DatabaseStructureHealthAutoConfiguration {
     @ConditionalOnMissingBean
     public PgConnection pgConnection(final BeanFactory beanFactory,
                                      final Environment environment) {
-        final DataSource dataSource = beanFactory.getBean(properties.getDatasourceBeanName(), DataSource.class);
+        final String datasourceBeanName = properties.getDatasourceBeanName();
+        final DataSource dataSource;
+        if (beanFactory.containsBean(datasourceBeanName) || !STANDARD_DATASOURCE_BEAN_NAME.equals(datasourceBeanName)) {
+            dataSource = beanFactory.getBean(datasourceBeanName, DataSource.class);
+        } else {
+            // The application has its own data source with another name
+            dataSource = beanFactory.getBeanProvider(DataSource.class).getObject();
+        }
         final String databaseUrl = environment.getProperty(properties.getDatasourceUrlPropertyName());
         return JdbcPgConnection.ofUrl(dataSource, databaseUrl);
     }

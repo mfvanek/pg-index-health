@@ -27,15 +27,18 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.util.ClassUtils;
 
+import static io.github.mfvanek.pg.spring.r2dbc.DatabaseStructureHealthR2dbcProperties.STANDARD_CONNECTION_FACTORY_BEAN_NAME;
+
 /**
  * Autoconfiguration for using pg-index-health with R2DBC in component/integration tests.
  * <p>
  * The host of the {@link PgConnection} bean is determined in the following order:
  * <ol>
- *     <li>from the R2DBC URL property ({@code spring.r2dbc.url} by default) when it contains a real host;</li>
- *     <li>from the {@code R2dbcConnectionDetails} bean of Spring Boot (e.g. created by {@code @ServiceConnection});</li>
- *     <li>from the database itself (e.g. for a Testcontainers URL {@code r2dbc:tc:postgresql:...}),
- *     see {@link R2dbcPgConnection#ofUrl(ConnectionFactory, String)}.</li>
+ *     <li>from the R2DBC URL property ({@code spring.r2dbc.url} by default) when it contains a single real host;</li>
+ *     <li>from the {@code R2dbcConnectionDetails} bean of Spring Boot (e.g. created by {@code @ServiceConnection})
+ *     when the standard {@code connectionFactory} bean is used;</li>
+ *     <li>from the database itself (e.g. for a Testcontainers URL {@code r2dbc:tc:postgresql:...}
+ *     or a {@code failover} URL with several hosts), see {@link R2dbcPgConnection#ofUrl(ConnectionFactory, String)}.</li>
  * </ol>
  *
  * @author Ivan Vakhrushev
@@ -76,6 +79,8 @@ public class DatabaseStructureHealthR2dbcAutoConfiguration {
      * </ul>
      * The {@link ConnectionFactory} bean and R2DBC URL property are resolved dynamically
      * based on the configured {@link DatabaseStructureHealthR2dbcProperties}.
+     * When the application has no bean with the standard name {@code connectionFactory} and no other name is configured,
+     * the unique (or primary) {@link ConnectionFactory} bean is used.
      *
      * @param beanFactory    the {@link BeanFactory} instance used to retrieve the {@link ConnectionFactory} bean
      * @param environment    the {@link Environment} instance used to resolve the R2DBC URL property
@@ -87,16 +92,32 @@ public class DatabaseStructureHealthR2dbcAutoConfiguration {
     @ConditionalOnMissingBean
     public PgConnection pgConnection(final BeanFactory beanFactory,
                                      final Environment environment,
-                                     final ResourceLoader resourceLoader) { // TODO try to remove resourceLoader
-        final ConnectionFactory connectionFactory = beanFactory.getBean(properties.getConnectionFactoryBeanName(), ConnectionFactory.class);
+                                     final ResourceLoader resourceLoader) {
+        final String connectionFactoryBeanName = properties.getConnectionFactoryBeanName();
+        final boolean standardBeanName = STANDARD_CONNECTION_FACTORY_BEAN_NAME.equals(connectionFactoryBeanName);
+        final boolean beanExists = beanFactory.containsBean(connectionFactoryBeanName);
+        final ConnectionFactory connectionFactory;
+        if (beanExists || !standardBeanName) {
+            connectionFactory = beanFactory.getBean(connectionFactoryBeanName, ConnectionFactory.class);
+        } else {
+            // The application has its own connection factory with another name
+            connectionFactory = beanFactory.getBeanProvider(ConnectionFactory.class).getObject();
+        }
+        // Spring Boot creates the connection details only for its own connection factory
+        final boolean useConnectionDetails = beanExists && standardBeanName;
         final String r2dbcUrl = environment.getProperty(properties.getR2dbcUrlPropertyName(), "");
-        return R2dbcPgConnection.ofUrl(connectionFactory, resolveR2dbcUrl(r2dbcUrl, beanFactory, resourceLoader));
+        return R2dbcPgConnection.ofUrl(connectionFactory, resolveR2dbcUrl(r2dbcUrl, useConnectionDetails, beanFactory, resourceLoader));
     }
 
     private static String resolveR2dbcUrl(final String r2dbcUrl,
+                                          final boolean useConnectionDetails,
                                           final BeanFactory beanFactory,
                                           final ResourceLoader resourceLoader) {
-        if (R2dbcPgUrlParser.supports(r2dbcUrl) ||
+        if (r2dbcUrl.contains(R2dbcPgUrlParser.FAILOVER_PROTOCOL)) {
+            // PgConnection needs a single host: the host that the connection factory has connected to is obtained from the database
+            return "";
+        }
+        if (!useConnectionDetails || R2dbcPgUrlParser.supports(r2dbcUrl) ||
             !ClassUtils.isPresent(ConnectionDetailsUrlResolver.CONNECTION_DETAILS_CLASS_NAME, resourceLoader.getClassLoader())) {
             return r2dbcUrl;
         }

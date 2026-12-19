@@ -57,8 +57,18 @@ abstract class AutoConfigurationTestBase {
      */
     protected static final String URL_FROM_DATABASE = "r2dbc:postgresql://db-container:5432/demo";
     protected static final ConnectionFactory CONNECTION_FACTORY_MOCK = mockConnectionFactory();
+    /**
+     * Connection details of a PostgreSQL host that differs from {@link #URL_FROM_DATABASE}.
+     */
+    protected static final ConnectionFactoryOptions FULL_OPTIONS = ConnectionFactoryOptions.builder()
+        .option(ConnectionFactoryOptions.DRIVER, "postgresql")
+        .option(ConnectionFactoryOptions.HOST, "remote-host")
+        .option(ConnectionFactoryOptions.PORT, 6432)
+        .option(ConnectionFactoryOptions.DATABASE, "demo")
+        .build();
 
     private static final String CUSTOM_CONNECTION_FACTORY_BEAN_NAME = "customConnectionFactory";
+    private static final String OTHER_CONNECTION_FACTORY_BEAN_NAME = "postgresConnectionFactory";
     private static final String CONNECTION_DETAILS_BEAN_NAME = "r2dbcConnectionDetails";
 
     protected final Predicate<String> beanNamesFilter = b -> !b.startsWith("org.springframework") &&
@@ -66,6 +76,7 @@ abstract class AutoConfigurationTestBase {
         !b.endsWith("AutoConfiguration") &&
         !STANDARD_CONNECTION_FACTORY_BEAN_NAME.equals(b) &&
         !CUSTOM_CONNECTION_FACTORY_BEAN_NAME.equals(b) &&
+        !OTHER_CONNECTION_FACTORY_BEAN_NAME.equals(b) &&
         !CONNECTION_DETAILS_BEAN_NAME.equals(b);
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner();
 
@@ -82,6 +93,14 @@ abstract class AutoConfigurationTestBase {
     protected static <C extends ConfigurableApplicationContext> void initializeCustom(@NonNull final C applicationContext) {
         final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
         context.registerBean(CUSTOM_CONNECTION_FACTORY_BEAN_NAME, ConnectionFactory.class, () -> CONNECTION_FACTORY_MOCK);
+    }
+
+    /**
+     * Registers the only connection factory of the application with a name that is neither standard nor configured.
+     */
+    protected static <C extends ConfigurableApplicationContext> void initializeWithOtherName(@NonNull final C applicationContext) {
+        final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
+        context.registerBean(OTHER_CONNECTION_FACTORY_BEAN_NAME, ConnectionFactory.class, () -> CONNECTION_FACTORY_MOCK);
     }
 
     protected static <C extends ConfigurableApplicationContext> void registerConnectionDetails(@NonNull final C applicationContext,

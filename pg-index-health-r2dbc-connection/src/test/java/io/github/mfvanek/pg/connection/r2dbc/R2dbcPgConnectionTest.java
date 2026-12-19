@@ -21,8 +21,13 @@ import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
 import io.github.mfvanek.pg.connection.r2dbc.factory.R2dbcPgConnectionFactory;
 import io.github.mfvanek.pg.connection.r2dbc.support.R2dbcAwareTestBase;
+import io.r2dbc.spi.Connection;
 import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.R2dbcException;
+import io.r2dbc.spi.Result;
+import io.r2dbc.spi.Row;
+import io.r2dbc.spi.RowMetadata;
+import io.r2dbc.spi.Statement;
 import nl.jqno.equalsverifier.EqualsVerifier;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
@@ -31,11 +36,15 @@ import reactor.core.scheduler.Schedulers;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -112,6 +121,30 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
             .isInstanceOf(IllegalStateException.class)
             .hasMessageStartingWith("ofUrl() is blocking, which is not supported in thread parallel-");
         verifyNoInteractions(connectionFactoryMock);
+    }
+
+    @SuppressWarnings({"unchecked", "PMD.AvoidUsingHardCodedIP"})
+    @Test
+    void ofUrlShouldFailWhenServerAddressIsIpv6() {
+        final Row row = mock(Row.class);
+        when(row.get("host_name", String.class)).thenReturn(null);
+        when(row.get("server_address", String.class)).thenReturn("2001:db8::1");
+        final Result result = mock(Result.class);
+        when(result.map(any(BiFunction.class))).thenAnswer(invocation -> {
+            final BiFunction<Row, RowMetadata, ?> mapper = invocation.getArgument(0);
+            return Mono.fromCallable(() -> mapper.apply(row, mock(RowMetadata.class)));
+        });
+        final Statement statement = mock(Statement.class);
+        doReturn(Mono.just(result)).when(statement).execute();
+        final Connection connection = mock(Connection.class);
+        when(connection.createStatement(anyString())).thenReturn(statement);
+        doReturn(Mono.empty()).when(connection).close();
+        final ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
+        doReturn(Mono.just(connection)).when(connectionFactoryMock).create();
+
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock, null))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Server address 2001:db8::1 is not supported: pass a connection string with the host name");
     }
 
     @Test

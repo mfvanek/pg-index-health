@@ -42,12 +42,14 @@ abstract class AutoConfigurationTestBase {
     protected static final DataSource DATA_SOURCE_MOCK = mock(DataSource.class);
 
     private static final String CUSTOM_DATASOURCE_BEAN_NAME = "customDataSource";
+    private static final String OTHER_DATASOURCE_BEAN_NAME = "postgresDataSource";
 
     protected final Predicate<String> beanNamesFilter = b -> !b.startsWith("org.springframework") &&
         !b.startsWith("pg.index.health.test") &&
         !b.endsWith("AutoConfiguration") &&
         !STANDARD_DATASOURCE_BEAN_NAME.equals(b) &&
-        !CUSTOM_DATASOURCE_BEAN_NAME.equals(b);
+        !CUSTOM_DATASOURCE_BEAN_NAME.equals(b) &&
+        !OTHER_DATASOURCE_BEAN_NAME.equals(b);
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner();
 
     @NonNull
@@ -63,6 +65,14 @@ abstract class AutoConfigurationTestBase {
     protected static <C extends ConfigurableApplicationContext> void initializeCustom(@NonNull final C applicationContext) {
         final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
         context.registerBean(CUSTOM_DATASOURCE_BEAN_NAME, DataSource.class, () -> DATA_SOURCE_MOCK);
+    }
+
+    /**
+     * Registers the only data source of the application with a name that is neither standard nor configured.
+     */
+    protected static <C extends ConfigurableApplicationContext> void initializeWithOtherName(@NonNull final C applicationContext) {
+        final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
+        context.registerBean(OTHER_DATASOURCE_BEAN_NAME, DataSource.class, () -> DATA_SOURCE_MOCK);
     }
 
     protected void assertThatBeansAreNotNullBean(@NonNull final ConfigurableApplicationContext context) {

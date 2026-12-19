@@ -48,6 +48,11 @@ public final class R2dbcPgUrlParser {
     public static final String FAILOVER_URL_HEADER = "r2dbc:postgresql:failover://";
 
     /**
+     * The protocol of PostgreSQL R2DBC URLs to several hosts, e.g. {@code r2dbc:postgresql:failover://...}.
+     */
+    public static final String FAILOVER_PROTOCOL = ":failover";
+
+    /**
      * The URL prefix used in Testcontainers to initialize PostgreSQL containers via R2DBC.
      * <p>
      * Such a URL does not contain a real host, so it is not supported by this parser:
