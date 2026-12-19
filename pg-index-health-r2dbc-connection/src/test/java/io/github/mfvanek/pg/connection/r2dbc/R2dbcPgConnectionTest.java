@@ -21,8 +21,13 @@ import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
 import io.github.mfvanek.pg.connection.r2dbc.factory.R2dbcPgConnectionFactory;
 import io.github.mfvanek.pg.connection.r2dbc.support.R2dbcAwareTestBase;
+import io.r2dbc.spi.Connection;
 import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.R2dbcException;
+import io.r2dbc.spi.Result;
+import io.r2dbc.spi.Row;
+import io.r2dbc.spi.RowMetadata;
+import io.r2dbc.spi.Statement;
 import nl.jqno.equalsverifier.EqualsVerifier;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
@@ -31,11 +36,16 @@ import reactor.core.scheduler.Schedulers;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.function.BiFunction;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -72,17 +82,17 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("timeout must be positive");
 
-        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(null, "r2dbc:postgresql://localhost:5432/postgres"))
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(null, "r2dbc:postgresql://localhost:5432/postgres", null, null))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("connectionFactory cannot be null");
-        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactory, "jdbc:postgresql://localhost:5432/postgres"))
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactory, "jdbc:postgresql://localhost:5432/postgres", null, null))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl has invalid format");
     }
 
     @Test
     void ofUrlShouldParseHost() {
-        final PgConnection connection = R2dbcPgConnection.ofUrl(getConnectionFactory(), "r2dbc:pool:postgresql://user:password@primary/postgres");
+        final PgConnection connection = R2dbcPgConnection.ofUrl(getConnectionFactory(), "r2dbc:pool:postgresql://user:password@primary/postgres", null, null);
         assertThat(connection.getHost())
             .isEqualTo(PgHostImpl.ofUrl("jdbc:postgresql://primary:5432"));
     }
@@ -91,18 +101,14 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     void ofUrlShouldGetHostFromDatabaseWhenUrlHasNoRealHost() {
         final ConnectionFactory connectionFactory = getConnectionFactory();
         final String databaseName = getR2dbcUrl().substring(getR2dbcUrl().lastIndexOf('/') + 1);
-        final PgHost hostFromDatabase = R2dbcPgConnection.ofUrl(connectionFactory, null).getHost();
+        final PgHost hostFromDatabase = R2dbcPgConnection.ofUrl(connectionFactory, null, null, null).getHost();
         assertThat(hostFromDatabase.getPgUrl())
             .as("the address of the container inside the Docker network")
             .matches("r2dbc:postgresql://\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}:5432/" + databaseName);
-        assertThat(R2dbcPgConnection.ofUrl(connectionFactory, "  ").getHost())
+        assertThat(R2dbcPgConnection.ofUrl(connectionFactory, "  ", null, null).getHost())
             .usingRecursiveComparison()
             .isEqualTo(hostFromDatabase);
-        assertThat(R2dbcPgConnection.ofUrl(connectionFactory, R2dbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX + "17:///db?TC_IMAGE_TAG=17").getHost())
-            .usingRecursiveComparison()
-            .isEqualTo(hostFromDatabase);
-        assertThat(R2dbcPgConnection.ofUrl(connectionFactory, "r2dbc:postgresql:failover://host-1:5432,host-2:5432/db").getHost())
-            .as("a URL with several hosts")
+        assertThat(R2dbcPgConnection.ofUrl(connectionFactory, R2dbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX + "17:///db?TC_IMAGE_TAG=17", null, null).getHost())
             .usingRecursiveComparison()
             .isEqualTo(hostFromDatabase);
     }
@@ -110,12 +116,53 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     @Test
     void ofUrlShouldFailOnNonBlockingThreadWhenHostIsObtainedFromDatabase() {
         final ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
-        final Mono<PgConnection> nonBlockingCall = Mono.fromCallable(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock, null))
+        final Mono<PgConnection> nonBlockingCall = Mono.fromCallable(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock, null, null, null))
             .subscribeOn(Schedulers.parallel());
         assertThatThrownBy(nonBlockingCall::block)
             .isInstanceOf(IllegalStateException.class)
             .hasMessageStartingWith("ofUrl() is blocking, which is not supported in thread parallel-");
         verifyNoInteractions(connectionFactoryMock);
+    }
+
+    @Test
+    void ofUrlShouldRequireCredentialsForUrlWithMultipleHosts() {
+        final ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
+        final String multiHostUrl = "r2dbc:postgresql:failover://host-1:5432,host-2:5432/db";
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock, multiHostUrl, null, "password"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("userName and password are required for a connection string with several hosts");
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock, multiHostUrl, "user", null))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("userName and password are required for a connection string with several hosts");
+        // Hosts of a connection string to replicas cannot be primary: no connection is opened
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock, multiHostUrl + "?targetServerType=secondary", "user", "password"))
+            .isInstanceOf(NoSuchElementException.class)
+            .hasMessage("Primary host not found among [host-1:5432, host-2:5432]");
+        verifyNoInteractions(connectionFactoryMock);
+    }
+
+    @SuppressWarnings({"unchecked", "PMD.AvoidUsingHardCodedIP"})
+    @Test
+    void ofUrlShouldFailWhenServerAddressIsIpv6() {
+        final Row row = mock(Row.class);
+        when(row.get("host_name", String.class)).thenReturn(null);
+        when(row.get("server_address", String.class)).thenReturn("2001:db8::1");
+        final Result result = mock(Result.class);
+        when(result.map(any(BiFunction.class))).thenAnswer(invocation -> {
+            final BiFunction<Row, RowMetadata, ?> mapper = invocation.getArgument(0);
+            return Mono.fromCallable(() -> mapper.apply(row, mock(RowMetadata.class)));
+        });
+        final Statement statement = mock(Statement.class);
+        doReturn(Mono.just(result)).when(statement).execute();
+        final Connection connection = mock(Connection.class);
+        when(connection.createStatement(anyString())).thenReturn(statement);
+        doReturn(Mono.empty()).when(connection).close();
+        final ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
+        doReturn(Mono.just(connection)).when(connectionFactoryMock).create();
+
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock, null, null, null))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Server address 2001:db8::1 is not supported: pass a connection string with the host name");
     }
 
     @Test
@@ -240,7 +287,7 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     void equalsAndHashCode() {
         final ConnectionFactory connectionFactory = getConnectionFactory();
         final PgConnection first = R2dbcPgConnection.of(connectionFactory, PgHostImpl.ofUrl("r2dbc:postgresql://first:6432"));
-        final PgConnection theSame = R2dbcPgConnection.ofUrl(connectionFactory, "r2dbc:postgresql://first:6432/db");
+        final PgConnection theSame = R2dbcPgConnection.ofUrl(connectionFactory, "r2dbc:postgresql://first:6432/db", null, null);
         final PgConnection second = R2dbcPgConnection.of(connectionFactory, PgHostImpl.ofUrl("r2dbc:postgresql://second:5432"));
 
         assertThat(first.equals(null)).isFalse();

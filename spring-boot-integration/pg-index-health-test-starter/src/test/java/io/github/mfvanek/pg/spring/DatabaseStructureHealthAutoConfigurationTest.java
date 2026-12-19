@@ -23,6 +23,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
+import java.util.NoSuchElementException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -82,6 +83,20 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
                 .getFailure()
                 .hasRootCauseInstanceOf(NoSuchBeanDefinitionException.class)
                 .hasStackTraceContaining("No bean named 'customDataSource' available"));
+    }
+
+    @Test
+    void withDataSourceAndConnectionStringWithMultipleHosts() {
+        // Hosts of a connection string to replicas cannot be primary: the error proves that the credentials are passed
+        assertWithTestConfig()
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://host-1:5432,host-2:5432/demo?targetServerType=secondary",
+                "spring.datasource.username=demo",
+                "spring.datasource.password=secret")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .run(context -> assertThat(context)
+                .getFailure()
+                .hasRootCauseInstanceOf(NoSuchElementException.class)
+                .hasStackTraceContaining("Primary host not found among [host-1:5432, host-2:5432]"));
     }
 
     @Test

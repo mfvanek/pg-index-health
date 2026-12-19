@@ -12,6 +12,8 @@ package io.github.mfvanek.pg.spring.postgres.cluster;
 
 import com.zaxxer.hikari.HikariDataSource;
 import io.github.mfvanek.pg.connection.PgConnection;
+import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.testing.PostgreSqlClusterWrapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,14 +32,17 @@ class PostgresClusterDemoApplicationTest {
     @Autowired
     private Environment environment;
 
+    @Autowired
+    private PostgreSqlClusterWrapper cluster;
+
     @Test
     void contextLoadsAndContainsPgIndexHealthBeans() {
         assertThat(applicationContext.getBean("dataSource"))
             .isInstanceOf(HikariDataSource.class);
 
-        assertThat(applicationContext.getBean("pgConnection", PgConnection.class).getHost().getPgUrl())
-            .as("the address of the primary container inside the Docker network")
-            .matches("jdbc:postgresql://\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}:5432/customdatabase");
+        assertThat(applicationContext.getBean("pgConnection", PgConnection.class).getHost())
+            .as("the primary host among the hosts of the multi-host URL")
+            .isEqualTo(PgHostImpl.ofUrl(cluster.getFirstContainerJdbcUrl()));
 
         assertThat(environment.getProperty(DATASOURCE_URL_PROP_NAME))
             .as("multi-host URL to the primary node of the cluster")

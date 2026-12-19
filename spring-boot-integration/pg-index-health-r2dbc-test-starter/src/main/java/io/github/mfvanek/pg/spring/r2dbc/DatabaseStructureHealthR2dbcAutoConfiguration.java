@@ -34,11 +34,12 @@ import static io.github.mfvanek.pg.spring.r2dbc.DatabaseStructureHealthR2dbcProp
  * <p>
  * The host of the {@link PgConnection} bean is determined in the following order:
  * <ol>
- *     <li>from the R2DBC URL property ({@code spring.r2dbc.url} by default) when it contains a single real host;</li>
+ *     <li>from the R2DBC URL property ({@code spring.r2dbc.url} by default) when it contains a real host;
+ *     for a {@code failover} URL with several hosts the primary host is found with the credentials
+ *     from the {@code spring.r2dbc.username} and {@code spring.r2dbc.password} properties;</li>
  *     <li>from the {@code R2dbcConnectionDetails} bean of Spring Boot (e.g. created by {@code @ServiceConnection})
  *     when the standard {@code connectionFactory} bean is used;</li>
- *     <li>from the database itself (e.g. for a Testcontainers URL {@code r2dbc:tc:postgresql:...}
- *     or a {@code failover} URL with several hosts), see {@link R2dbcPgConnection#ofUrl(ConnectionFactory, String)}.</li>
+ *     <li>from the database itself (e.g. for a Testcontainers URL {@code r2dbc:tc:postgresql:...}), see {@link R2dbcPgConnection#ofUrl(ConnectionFactory, String, String, String)}.</li>
  * </ol>
  *
  * @author Ivan Vakhrushev
@@ -53,6 +54,9 @@ import static io.github.mfvanek.pg.spring.r2dbc.DatabaseStructureHealthR2dbcProp
 @Conditional(DatabaseStructureHealthR2dbcCondition.class)
 @ConditionalOnProperty(name = "pg.index.health.test.enabled", matchIfMissing = true, havingValue = "true")
 public class DatabaseStructureHealthR2dbcAutoConfiguration {
+
+    private static final String USERNAME_PROPERTY_NAME = "spring.r2dbc.username";
+    private static final String PASSWORD_PROPERTY_NAME = "spring.r2dbc.password";
 
     /**
      * Configuration properties for the database structure health check.
@@ -83,7 +87,7 @@ public class DatabaseStructureHealthR2dbcAutoConfiguration {
      * the unique (or primary) {@link ConnectionFactory} bean is used.
      *
      * @param beanFactory    the {@link BeanFactory} instance used to retrieve the {@link ConnectionFactory} bean
-     * @param environment    the {@link Environment} instance used to resolve the R2DBC URL property
+     * @param environment    the {@link Environment} instance used to resolve the R2DBC URL and credentials properties
      * @param resourceLoader the {@link ResourceLoader} instance used to check whether Spring Boot R2DBC support is present
      * @return a configured {@link PgConnection} instance
      */
@@ -106,14 +110,15 @@ public class DatabaseStructureHealthR2dbcAutoConfiguration {
         // Spring Boot creates the connection details only for its own connection factory
         final boolean useConnectionDetails = beanExists && standardBeanName;
         final String r2dbcUrl = environment.getProperty(properties.getR2dbcUrlPropertyName(), "");
-        return R2dbcPgConnection.ofUrl(connectionFactory, resolveR2dbcUrl(r2dbcUrl, useConnectionDetails, beanFactory, resourceLoader));
+        return R2dbcPgConnection.ofUrl(connectionFactory, resolveR2dbcUrl(r2dbcUrl, useConnectionDetails, beanFactory, resourceLoader),
+            environment.getProperty(USERNAME_PROPERTY_NAME), environment.getProperty(PASSWORD_PROPERTY_NAME));
     }
 
     private static String resolveR2dbcUrl(final String r2dbcUrl,
                                           final boolean useConnectionDetails,
                                           final BeanFactory beanFactory,
                                           final ResourceLoader resourceLoader) {
-        // A supported URL with several hosts is passed as is: the host is obtained from the database
+        // A supported URL is passed as is, even with several hosts
         if (!useConnectionDetails || R2dbcPgUrlParser.supports(r2dbcUrl) ||
             !ClassUtils.isPresent(ConnectionDetailsUrlResolver.CONNECTION_DETAILS_CLASS_NAME, resourceLoader.getClassLoader())) {
             return r2dbcUrl;

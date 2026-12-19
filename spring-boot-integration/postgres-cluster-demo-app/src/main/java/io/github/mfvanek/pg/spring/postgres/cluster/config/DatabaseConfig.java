@@ -33,6 +33,16 @@ public class DatabaseConfig {
     public static final String DATASOURCE_URL_PROP_NAME = "spring.datasource.url";
 
     /**
+     * The name of the property with the datasource user name.
+     */
+    public static final String DATASOURCE_USERNAME_PROP_NAME = "spring.datasource.username";
+
+    /**
+     * The name of the property with the datasource password.
+     */
+    public static final String DATASOURCE_PASSWORD_PROP_NAME = "spring.datasource.password";
+
+    /**
      * Constructs a new instance of {@code DatabaseConfig}.
      */
     public DatabaseConfig() {
@@ -54,7 +64,8 @@ public class DatabaseConfig {
      * Creates a datasource connected to the primary node of the cluster via a multi-host URL
      * ({@code jdbc:postgresql://host-1:port-1,host-2:port-2/db?targetServerType=primary...}).
      * <p>
-     * Also registers this URL as the {@code spring.datasource.url} property.
+     * Also registers this URL and the credentials as the {@code spring.datasource.url}, {@code spring.datasource.username}
+     * and {@code spring.datasource.password} properties.
      *
      * @param cluster     the PostgreSQL cluster to connect to
      * @param environment the application environment
@@ -65,7 +76,9 @@ public class DatabaseConfig {
                                  final ConfigurableEnvironment environment) {
         final String commonUrlToPrimary = cluster.getCommonUrlToPrimary();
         environment.getPropertySources().addFirst(new MapPropertySource("connectionString",
-            Map.of(DATASOURCE_URL_PROP_NAME, commonUrlToPrimary)));
+            Map.of(DATASOURCE_URL_PROP_NAME, commonUrlToPrimary,
+                DATASOURCE_USERNAME_PROP_NAME, cluster.getUsername(),
+                DATASOURCE_PASSWORD_PROP_NAME, cluster.getPassword())));
         final HikariConfig hikariConfig = new HikariConfig();
         hikariConfig.setJdbcUrl(commonUrlToPrimary);
         hikariConfig.setUsername(cluster.getUsername());

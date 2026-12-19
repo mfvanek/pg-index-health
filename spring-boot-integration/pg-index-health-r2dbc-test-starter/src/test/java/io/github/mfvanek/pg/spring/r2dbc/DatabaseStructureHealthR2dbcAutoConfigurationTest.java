@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 
+import java.util.NoSuchElementException;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfigurationTestBase {
@@ -78,14 +80,18 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
 
     @Test
     void withConnectionFactoryAndFailoverConnectionString() {
+        // Hosts of a connection string to replicas cannot be primary: the error proves that the credentials are passed
+        // and the connection details are not used
         assertWithTestConfig()
-            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql:failover://host-1:5432,host-2:5432/demo")
+            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql:failover://host-1:5432,host-2:5432/demo?targetServerType=secondary",
+                "spring.r2dbc.username=demo",
+                "spring.r2dbc.password=secret")
             .withInitializer(AutoConfigurationTestBase::initialize)
             .withInitializer(c -> registerConnectionDetails(c, FULL_OPTIONS))
-            .run(context -> {
-                assertThatBeansPresent(context);
-                assertThatPgConnectionHasUrl(context, URL_FROM_DATABASE);
-            });
+            .run(context -> assertThat(context)
+                .getFailure()
+                .hasRootCauseInstanceOf(NoSuchElementException.class)
+                .hasStackTraceContaining("Primary host not found among [host-1:5432, host-2:5432]"));
     }
 
     @Test
