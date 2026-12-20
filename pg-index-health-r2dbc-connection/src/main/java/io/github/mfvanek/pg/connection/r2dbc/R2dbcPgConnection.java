@@ -80,7 +80,7 @@ public final class R2dbcPgConnection implements PgConnection {
     private R2dbcPgConnection(final ConnectionFactory connectionFactory,
                               final PgHost host,
                               final Duration timeout) {
-        this.connectionFactory = Objects.requireNonNull(connectionFactory, "connectionFactory cannot be null");
+        this.connectionFactory = validateConnectionFactory(connectionFactory);
         this.host = Objects.requireNonNull(host, "host cannot be null");
         this.timeout = validateTimeout(timeout);
     }
@@ -219,37 +219,49 @@ public final class R2dbcPgConnection implements PgConnection {
      * <p>
      * When the connection string contains several hosts (e.g. {@code r2dbc:postgresql:failover://host-1:5432,host-2:5432/db?targetServerType=primary}),
      * the primary host is found among them with {@link PrimaryHostFinder}: a connection to each host is opened with the given credentials.
-     * The given {@code connectionFactory} must connect to the primary host; it is checked once.
+     * The given {@code connectionFactory} must connect to the primary host.
      * <p>
      * In both cases queries are executed, so the method must not be called on a non-blocking thread.
      *
      * @param connectionFactory a factory for connections to the physical database; must not be null
      * @param r2dbcUrl          a connection string to the physical database in R2DBC format; can be null
-     * @param userName          the name of the user to connect to each host of a connection string with several hosts; can be null
-     * @param password          the password of the user; can be null (then the credentials are taken from the connection string, if any)
+     * @param userName          the name of the user to connect to each host of a connection string with several hosts;
+     *                          required (not null or blank) for such a connection string, ignored otherwise
+     * @param password          the password of the user; required (not null or blank) for a connection string with several hosts, ignored otherwise
      * @return {@code PgConnection}
+     * @throws NullPointerException             if the connection string contains several hosts and {@code userName} or {@code password} is null
+     * @throws IllegalArgumentException         if the connection string contains several hosts and {@code userName} or {@code password} is blank
      * @throws java.util.NoSuchElementException if none of several hosts is the primary
-     * @throws IllegalStateException    if a query is executed and the method is called on a non-blocking thread,
-     *                                  if the host is obtained from the database and the server address is an IPv6 address other than {@code ::1}
-     *                                  or if the connection string contains several hosts and {@code connectionFactory} does not connect to the primary host
+     * @throws IllegalStateException            if a query is executed and the method is called on a non-blocking thread
+     *                                          or if the host is obtained from the database and the server address is an IPv6 address other than {@code ::1}
      * @see R2dbcPgUrlParser
      * @see PrimaryHostFinder
      * @since 0.61.0
      */
+    @SuppressWarnings("NullAway")
     public static PgConnection ofUrl(final ConnectionFactory connectionFactory,
                                      @Nullable final String r2dbcUrl,
                                      @Nullable final String userName,
                                      @Nullable final String password) {
-        Objects.requireNonNull(connectionFactory, "connectionFactory cannot be null");
+        final String pgUrl = getPgUrl(connectionFactory, r2dbcUrl);
+
+        if (!R2dbcPgUrlParser.hasMultipleHosts(pgUrl)) {
+            return of(connectionFactory, PgHostImpl.ofUrl(pgUrl));
+        }
+
+        final PgHost primaryHost = PrimaryHostFinder.findPrimaryHost(pgUrl, userName, password, R2dbcPgConnection::testHost);
+        return of(connectionFactory, primaryHost);
+    }
+
+    private static String getPgUrl(final ConnectionFactory connectionFactory, @Nullable final String r2dbcUrl) {
         if (r2dbcUrl == null || needToGetUrlFromDatabase(r2dbcUrl)) {
-            return of(connectionFactory, PgHostImpl.ofUrl(getUrlFromDatabase(connectionFactory)));
+            return getUrlFromDatabase(validateConnectionFactory(connectionFactory));
         }
-        final String validUrl = PgUrlValidators.r2dbcUrlNotBlankAndValid(r2dbcUrl);
-        if (!R2dbcPgUrlParser.hasMultipleHosts(validUrl)) {
-            return of(connectionFactory, PgHostImpl.ofUrl(validUrl));
-        }
-        final PgHost primaryHost = PrimaryHostFinder.findPrimaryHost(validUrl, userName, password, R2dbcPgConnection::testHost);
-        return PrimaryHostFinder.requirePrimary(of(connectionFactory, primaryHost));
+        return PgUrlValidators.r2dbcUrlNotBlankAndValid(r2dbcUrl);
+    }
+
+    private static ConnectionFactory validateConnectionFactory(final ConnectionFactory connectionFactory) {
+        return Objects.requireNonNull(connectionFactory, "connectionFactory cannot be null");
     }
 
     private static boolean needToGetUrlFromDatabase(final String r2dbcUrl) {
@@ -282,19 +294,14 @@ public final class R2dbcPgConnection implements PgConnection {
 
     private static boolean testHost(final PgHost host,
                                     final String pgUrl,
-                                    @Nullable final String userName,
-                                    @Nullable final String password,
+                                    final String userName,
+                                    final String password,
                                     final Predicate<PgConnection> check) {
         // Without a pool: each query opens and closes its own connection, so nothing has to be disposed
         final ConnectionFactoryOptions.Builder options = ConnectionFactoryOptions.parse(R2dbcPgUrlParser.withoutConnectionPool(pgUrl))
-            .mutate();
-        // Without them, the credentials of the connection string are used
-        if (userName != null) {
-            options.option(ConnectionFactoryOptions.USER, userName);
-        }
-        if (password != null) {
-            options.option(ConnectionFactoryOptions.PASSWORD, password);
-        }
+            .mutate()
+            .option(ConnectionFactoryOptions.USER, userName)
+            .option(ConnectionFactoryOptions.PASSWORD, password);
         return check.test(of(ConnectionFactories.get(options.build()), host));
     }
 

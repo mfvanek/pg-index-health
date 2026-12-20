@@ -12,6 +12,7 @@ package io.github.mfvanek.pg.connection.jdbc;
 
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.connection.jdbc.factory.PgConnectionHelper;
 import io.github.mfvanek.pg.testing.PostgreSqlClusterWrapper;
 import org.apache.commons.dbcp2.BasicDataSource;
 import org.junit.jupiter.api.Test;
@@ -19,29 +20,25 @@ import org.junit.jupiter.api.Test;
 import java.sql.SQLException;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JdbcPgConnectionOnClusterTest {
 
     @Test
     void ofUrlShouldFindPrimaryHostAmongMultipleHosts() throws SQLException {
-        try (PostgreSqlClusterWrapper cluster = PostgreSqlClusterWrapper.builder().build();
-             BasicDataSource dataSourceWithMultipleHosts = new BasicDataSource()) {
+        try (PostgreSqlClusterWrapper cluster = PostgreSqlClusterWrapper.builder().build()) {
             final String commonUrl = cluster.getCommonUrlToPrimary();
             final PgHost primaryHost = PgHostImpl.ofUrl(cluster.getFirstContainerJdbcUrl());
             assertThat(JdbcPgConnection.ofUrl(cluster.getDataSourceForPrimary(), commonUrl, cluster.getUsername(), cluster.getPassword()).getHost())
                 .isEqualTo(primaryHost);
 
-            dataSourceWithMultipleHosts.setUrl(commonUrl);
-            dataSourceWithMultipleHosts.setUsername(cluster.getUsername());
-            dataSourceWithMultipleHosts.setPassword(cluster.getPassword());
-            assertThat(JdbcPgConnection.ofUrl(dataSourceWithMultipleHosts, null, cluster.getUsername(), cluster.getPassword()).getHost())
-                .as("the URL from the connection metadata contains all hosts of the data source")
-                .isEqualTo(primaryHost);
+            try (BasicDataSource dataSourceWithMultipleHosts = PgConnectionHelper.createDataSource(cluster.getCommonUrlToPrimary(), cluster.getUsername(), cluster.getPassword())) {
+                assertThat(JdbcPgConnection.ofUrl(dataSourceWithMultipleHosts, null, cluster.getUsername(), cluster.getPassword()).getHost())
+                    .as("the URL from the connection metadata contains all hosts of the data source")
+                    .isEqualTo(primaryHost);
+            }
 
-            assertThatThrownBy(() -> JdbcPgConnection.ofUrl(cluster.getDataSourceForStandBy(), commonUrl, cluster.getUsername(), cluster.getPassword()))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("pgConnection does not connect to the primary host " + primaryHost.getName() + ':' + primaryHost.getPort());
+            assertThat(JdbcPgConnection.ofUrl(cluster.getDataSourceForStandBy(), commonUrl, cluster.getUsername(), cluster.getPassword()).getHost())
+                .isEqualTo(primaryHost);
         }
     }
 }

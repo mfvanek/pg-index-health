@@ -241,6 +241,14 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
     }
 
     @Test
+    void ofUrlShouldFindPrimaryHostAmongMultipleHosts() {
+        // The hosts are checked in alphabetical order: the container is the primary and goes first, so the other host is never connected to
+        final String urlWithMultipleHosts = getUrl().replaceFirst("(//[^/]+)/", "$1,unreachable-host:5432/");
+        assertThat(JdbcPgConnection.ofUrl(getDataSource(), urlWithMultipleHosts, getUserName(), getPassword()).getHost())
+            .isEqualTo(getHost());
+    }
+
+    @Test
     void withExceptionWhileObtainingUrlFromMetadata() throws SQLException {
         final DataSource dataSourceMock = mock(DataSource.class);
         try (Connection connectionMock = mock(Connection.class)) {

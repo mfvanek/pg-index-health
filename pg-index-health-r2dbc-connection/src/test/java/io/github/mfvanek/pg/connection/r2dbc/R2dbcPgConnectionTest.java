@@ -134,12 +134,23 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
             "user", "password"))
             .isInstanceOf(NoSuchElementException.class)
             .hasMessage("Primary host not found among [host-1:5432, host-2:5432]");
-        // Without the user name and password, the credentials of the connection string are used
+        // The user name and password are required: the credentials of the connection string are not used
         assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock,
             "r2dbc:postgresql:failover://app:secret@host-1:5432,host-2:5432/db?targetServerType=secondary", null, null))
-            .isInstanceOf(NoSuchElementException.class)
-            .hasMessage("Primary host not found among [host-1:5432, host-2:5432]");
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("userName cannot be null");
         verifyNoInteractions(connectionFactoryMock);
+    }
+
+    @Test
+    void ofUrlShouldFindPrimaryHostAmongMultipleHosts() {
+        final ConnectionCredentials credentials = getConnectionCredentials();
+        // The hosts are checked in alphabetical order: the container is the primary and goes first, so the other host is never connected to
+        final String urlWithMultipleHosts = getR2dbcUrl()
+            .replace(R2dbcPgUrlParser.URL_HEADER, R2dbcPgUrlParser.FAILOVER_URL_HEADER)
+            .replaceFirst("(//[^/]+)/", "$1,unreachable-host:5432/");
+        assertThat(R2dbcPgConnection.ofUrl(getConnectionFactory(), urlWithMultipleHosts, credentials.getUserName(), credentials.getPassword()).getHost())
+            .isEqualTo(getHost());
     }
 
     @ParameterizedTest

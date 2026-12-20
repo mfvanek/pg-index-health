@@ -112,16 +112,4 @@ class PrimaryHostFinderTest {
             .isInstanceOf(NoSuchElementException.class)
             .hasMessage("Primary host not found among [host-1:5432, host-2:5432]");
     }
-
-    @Test
-    void requirePrimary() {
-        final PgConnection primary = connectionTo("jdbc:postgresql://host-1:5432/db", true);
-        assertThat(PrimaryHostFinder.requirePrimary(primary))
-            .isSameAs(primary);
-
-        final PgConnection replica = connectionTo("jdbc:postgresql://host-2:6432/db", false);
-        assertThatThrownBy(() -> PrimaryHostFinder.requirePrimary(replica))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessage("pgConnection does not connect to the primary host host-2:6432");
-    }
 }

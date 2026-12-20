@@ -11,10 +11,10 @@
 package io.github.mfvanek.pg.connection;
 
 import io.github.mfvanek.pg.connection.exception.PgSqlException;
+import io.github.mfvanek.pg.connection.factory.PgConnectionValidators;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.host.PgUrlParser;
-import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,19 +51,23 @@ public final class PrimaryHostFinder {
      * The connection string of each host gets {@code targetServerType=primary}, so a driver may refuse to connect to a replica.
      * A host that cannot be connected to is skipped.
      * <p>
-     * When the user name or the password is not given, the driver takes them from the connection string, if any.
+     * The username and the password are required: the credentials of the connection string are not used.
      *
      * @param pgUrl         a connection string with several hosts; must be valid
-     * @param userName      the name of the user to connect to each host; can be null
-     * @param password      the password of the user; can be null
+     * @param userName      the name of the user to connect to each host; must not be null or blank
+     * @param password      the password of the user; must not be null or blank
      * @param hostConnector opens a connection to a single host; must not be null
      * @return the primary host
-     * @throws NoSuchElementException if none of the hosts is the primary; errors of the hosts that cannot be connected to are suppressed in it
+     * @throws NullPointerException     if {@code userName}, {@code password} or {@code hostConnector} is null
+     * @throws IllegalArgumentException if {@code userName} or {@code password} is blank
+     * @throws NoSuchElementException   if none of the hosts is the primary; errors of the hosts that cannot be connected to are suppressed in it
      */
     public static PgHost findPrimaryHost(final String pgUrl,
-                                         @Nullable final String userName,
-                                         @Nullable final String password,
+                                         final String userName,
+                                         final String password,
                                          final HostConnector hostConnector) {
+        PgConnectionValidators.userNameNotBlank(userName);
+        PgConnectionValidators.passwordNotBlank(password);
         Objects.requireNonNull(hostConnector, "hostConnector cannot be null");
         final PgUrlParser parser = PgUrlParser.forUrl(pgUrl);
         final List<Map.Entry<String, String>> namesAndUrls = parser.extractNameWithPortAndUrlForEachHost(pgUrl);
@@ -88,21 +92,6 @@ public final class PrimaryHostFinder {
     }
 
     /**
-     * Checks that the given connection is established with the primary host.
-     *
-     * @param pgConnection the connection to check; must not be null
-     * @return the given connection
-     * @throws IllegalStateException if the connection is not established with the primary host
-     */
-    public static PgConnection requirePrimary(final PgConnection pgConnection) {
-        if (!PRIMARY_HOST_DETERMINER.isPrimary(pgConnection)) {
-            throw new IllegalStateException("pgConnection does not connect to the primary host " + pgConnection.getHost().getName() +
-                ':' + pgConnection.getHost().getPort());
-        }
-        return pgConnection;
-    }
-
-    /**
      * Opens a short-lived connection to a single host, applies the check to it and closes the connection.
      *
      * @since 0.61.0
@@ -115,12 +104,12 @@ public final class PrimaryHostFinder {
          *
          * @param host     the host to connect to
          * @param pgUrl    the connection string to the host
-         * @param userName the name of the user; if null, it is taken from the connection string
-         * @param password the password of the user; if null, it is taken from the connection string
+         * @param userName the name of the user
+         * @param password the password of the user
          * @param check    the check to apply to the connection
          * @return the result of the check
          * @throws PgSqlException if the host cannot be connected to
          */
-        boolean test(PgHost host, String pgUrl, @Nullable String userName, @Nullable String password, Predicate<PgConnection> check);
+        boolean test(PgHost host, String pgUrl, String userName, String password, Predicate<PgConnection> check);
     }
 }

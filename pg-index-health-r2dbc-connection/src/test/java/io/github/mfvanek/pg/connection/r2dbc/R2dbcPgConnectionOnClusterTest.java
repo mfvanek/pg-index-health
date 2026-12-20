@@ -19,7 +19,6 @@ import io.r2dbc.spi.ConnectionFactoryOptions;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class R2dbcPgConnectionOnClusterTest {
 
@@ -33,14 +32,14 @@ class R2dbcPgConnectionOnClusterTest {
             final ConnectionFactory connectionFactory = connectionFactoryFor(commonUrl, userName, password);
             assertThat(R2dbcPgConnection.ofUrl(connectionFactory, commonUrl, userName, password).getHost())
                 .isEqualTo(primaryHost);
+
             assertThat(R2dbcPgConnection.ofUrl(connectionFactory, commonUrl.replace("r2dbc:", "r2dbc:pool:"), userName, password).getHost())
                 .as("a connection pool in the URL")
                 .isEqualTo(primaryHost);
 
             final ConnectionFactory connectionFactoryToStandBy = connectionFactoryFor(cluster.getSecondContainerR2dbcUrl(), userName, password);
-            assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryToStandBy, commonUrl, userName, password))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("pgConnection does not connect to the primary host " + primaryHost.getName() + ':' + primaryHost.getPort());
+            assertThat(R2dbcPgConnection.ofUrl(connectionFactoryToStandBy, commonUrl, userName, password).getHost())
+                .isEqualTo(primaryHost);
         }
     }
 
