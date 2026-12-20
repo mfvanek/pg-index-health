@@ -1,20 +1,11 @@
-# Rules for PgUrlParser usage
+# PgUrlParser usage
 
-Applies to: production code in `src/main/java/` of all modules that work with connection URLs
-(`pg-index-health-connection`, `pg-index-health-jdbc-connection`, `pg-index-health-r2dbc-connection`, the starters)
+Applies to production code that works with connection URLs (`-connection`, `-jdbc-connection`, `-r2dbc-connection`, the starters). Checked in code review.
 
-## One parser per class (ONE_PG_URL_PARSER_PER_CLASS)
+## ONE_PG_URL_PARSER_PER_CLASS
 
-A class must obtain a `PgUrlParser` (`PgUrlParser.forUrl(...)` or any other way of picking a parser) at most once.
-Choose the parser once — in the constructor or the static factory method — and compute there everything that needs it.
-Never look the parser up again in another method (`toString()`, getters, logging, validation).
-
-- Keep the computed results in fields instead of the parser, e.g. the URL with masked credentials:
-  `PgHostImpl` stores `pgUrlMasked`, `ConnectionCredentials` stores `maskedConnectionUrls` (computed by `maskCredentials` in the constructor).
-- Such derived fields are not identity fields: exclude them from `equals`/`hashCode` and list them in `withIgnoredFields(...)` of `EqualsVerifier`.
-- When all URLs of a class must have the same format, the parser is chosen by one URL and the others are checked with `supports`
-  (see `PgConnectionValidators.connectionUrlsNotEmptyAndValid`), not by another `forUrl` call per URL.
-- The static utility classes `JdbcPgUrlParser` and `R2dbcPgUrlParser` are used when the URL format is known in advance;
-  they do not count as picking a parser, but do not mix them with `PgUrlParser.forUrl` for the same URL in one class.
-
-This rule is not checked by ArchUnit; it is verified in code review.
+- A class picks a `PgUrlParser` (`PgUrlParser.forUrl(...)`) at most once — in the constructor or factory method — and stores the derived results
+  in fields (e.g. `PgHostImpl.pgUrlMasked`, `ConnectionCredentials.maskedConnectionUrls`), never the parser; no lookups in `toString()`, getters, logging.
+- Derived fields are not identity fields: exclude them from `equals`/`hashCode` and list them in `withIgnoredFields(...)`.
+- URLs that must share a format: pick the parser by one URL, check the others with `supports` (see `PgConnectionValidators.connectionUrlsNotEmptyAndValid`).
+- `JdbcPgUrlParser`/`R2dbcPgUrlParser` (static utilities for a known format) do not count, but do not mix them with `forUrl` for the same URL in one class.
