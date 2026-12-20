@@ -12,9 +12,11 @@ package io.github.mfvanek.pg.spring;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -27,7 +29,10 @@ import java.util.NoSuchElementException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTestBase {
@@ -87,16 +92,42 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
 
     @Test
     void withDataSourceAndConnectionStringWithMultipleHosts() {
-        // Hosts of a connection string to replicas cannot be primary: the error proves that the credentials are passed
+        // Hosts of a connection string to replicas cannot be primary
         assertWithTestConfig()
-            .withPropertyValues("spring.datasource.url=jdbc:postgresql://host-1:5432,host-2:5432/demo?targetServerType=secondary",
-                "spring.datasource.username=demo",
-                "spring.datasource.password=secret")
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://host-1:5432,host-2:5432/demo?targetServerType=secondary")
             .withInitializer(AutoConfigurationTestBase::initialize)
             .run(context -> assertThat(context)
                 .getFailure()
                 .hasRootCauseInstanceOf(NoSuchElementException.class)
                 .hasStackTraceContaining("Primary host not found among [host-1:5432, host-2:5432]"));
+    }
+
+    @Test
+    void shouldPassCredentialsFromConfiguredProperties() {
+        final String multiHostUrl = "jdbc:postgresql://host-1:5432,host-2:5432/demo?targetServerType=primary";
+        final PgConnection pgConnection = mock(PgConnection.class);
+        try (MockedStatic<JdbcPgConnection> jdbcPgConnection = mockStatic(JdbcPgConnection.class)) {
+            jdbcPgConnection.when(() -> JdbcPgConnection.ofUrl(any(), any(), any(), any()))
+                .thenReturn(pgConnection);
+
+            assertWithTestConfig()
+                .withPropertyValues("spring.datasource.url=" + multiHostUrl,
+                    "spring.datasource.username=demo",
+                    "spring.datasource.password=secret")
+                .withInitializer(AutoConfigurationTestBase::initialize)
+                .run(context -> assertThat(context.getBean(PgConnection.class)).isSameAs(pgConnection));
+            jdbcPgConnection.verify(() -> JdbcPgConnection.ofUrl(any(), eq(multiHostUrl), eq("demo"), eq("secret")));
+
+            assertWithTestConfig()
+                .withPropertyValues("spring.datasource.url=" + multiHostUrl,
+                    "custom.datasource.username=custom-user",
+                    "custom.datasource.password=custom-secret",
+                    "pg.index.health.test.datasource-username-property-name=custom.datasource.username",
+                    "pg.index.health.test.datasource-password-property-name=custom.datasource.password")
+                .withInitializer(AutoConfigurationTestBase::initialize)
+                .run(context -> assertThat(context.getBean(PgConnection.class)).isSameAs(pgConnection));
+            jdbcPgConnection.verify(() -> JdbcPgConnection.ofUrl(any(), eq(multiHostUrl), eq("custom-user"), eq("custom-secret")));
+        }
     }
 
     @Test

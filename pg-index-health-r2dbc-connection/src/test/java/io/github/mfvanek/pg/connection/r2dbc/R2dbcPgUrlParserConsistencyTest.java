@@ -80,7 +80,9 @@ class R2dbcPgUrlParserConsistencyTest {
                 assertThat(singleHostOptions.getValue(ConnectionFactoryOptions.SSL))
                     .isEqualTo(options.getValue(ConnectionFactoryOptions.SSL));
                 assertThat(singleHostOptions.getValue(ConnectionFactoryOptions.USER))
-                    .isNull();
+                    .isEqualTo(options.getValue(ConnectionFactoryOptions.USER));
+                assertThat(singleHostOptions.getValue(ConnectionFactoryOptions.PASSWORD))
+                    .isEqualTo(options.getValue(ConnectionFactoryOptions.PASSWORD));
             });
     }
 

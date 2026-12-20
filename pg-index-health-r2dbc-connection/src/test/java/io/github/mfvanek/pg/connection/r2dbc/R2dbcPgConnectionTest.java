@@ -30,6 +30,8 @@ import io.r2dbc.spi.RowMetadata;
 import io.r2dbc.spi.Statement;
 import nl.jqno.equalsverifier.EqualsVerifier;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
@@ -125,28 +127,50 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     }
 
     @Test
-    void ofUrlShouldRequireCredentialsForUrlWithMultipleHosts() {
+    void ofUrlShouldNotConnectToReplicasOfUrlWithMultipleHosts() {
         final ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
-        final String multiHostUrl = "r2dbc:postgresql:failover://host-1:5432,host-2:5432/db";
-        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock, multiHostUrl, null, "password"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("userName and password are required for a connection string with several hosts");
-        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock, multiHostUrl, "user", null))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("userName and password are required for a connection string with several hosts");
         // Hosts of a connection string to replicas cannot be primary: no connection is opened
-        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock, multiHostUrl + "?targetServerType=secondary", "user", "password"))
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock, "r2dbc:postgresql:failover://host-1:5432,host-2:5432/db?targetServerType=secondary",
+            "user", "password"))
+            .isInstanceOf(NoSuchElementException.class)
+            .hasMessage("Primary host not found among [host-1:5432, host-2:5432]");
+        // Without the user name and password, the credentials of the connection string are used
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock,
+            "r2dbc:postgresql:failover://app:secret@host-1:5432,host-2:5432/db?targetServerType=secondary", null, null))
             .isInstanceOf(NoSuchElementException.class)
             .hasMessage("Primary host not found among [host-1:5432, host-2:5432]");
         verifyNoInteractions(connectionFactoryMock);
     }
 
-    @SuppressWarnings({"unchecked", "PMD.AvoidUsingHardCodedIP"})
+    @ParameterizedTest
+    @CsvSource(value = {
+        "NULL, r2dbc:postgresql://localhost:5432/db",
+        "::1, r2dbc:postgresql://localhost:5432/db",
+        "::ffff:172.17.0.2, r2dbc:postgresql://172.17.0.2:5432/db"
+    }, nullValues = "NULL")
+    void ofUrlShouldMapServerAddressToHostName(final String serverAddress, final String expectedUrl) {
+        assertThat(R2dbcPgConnection.ofUrl(connectionFactoryReturning(serverAddress), null, null, null).getHost())
+            .isEqualTo(PgHostImpl.ofUrl(expectedUrl));
+    }
+
+    @SuppressWarnings("PMD.AvoidUsingHardCodedIP")
     @Test
     void ofUrlShouldFailWhenServerAddressIsIpv6() {
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryReturning("2001:db8::1"), null, null, null))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Server address 2001:db8::1 is not supported: pass a connection string with the host name");
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryReturning("::ffff:1:2"), null, null, null))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Server address ::ffff:1:2 is not supported: pass a connection string with the host name");
+    }
+
+    // a connection factory that answers the server address query with the given address
+    @SuppressWarnings("unchecked")
+    private static ConnectionFactory connectionFactoryReturning(final String serverAddress) {
         final Row row = mock(Row.class);
-        when(row.get("host_name", String.class)).thenReturn(null);
-        when(row.get("server_address", String.class)).thenReturn("2001:db8::1");
+        when(row.get("server_address", String.class)).thenReturn(serverAddress);
+        when(row.get("port", Number.class)).thenReturn(5432L);
+        when(row.get("database_name", String.class)).thenReturn("db");
         final Result result = mock(Result.class);
         when(result.map(any(BiFunction.class))).thenAnswer(invocation -> {
             final BiFunction<Row, RowMetadata, ?> mapper = invocation.getArgument(0);
@@ -159,10 +183,7 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
         doReturn(Mono.empty()).when(connection).close();
         final ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
         doReturn(Mono.just(connection)).when(connectionFactoryMock).create();
-
-        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryMock, null, null, null))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessage("Server address 2001:db8::1 is not supported: pass a connection string with the host name");
+        return connectionFactoryMock;
     }
 
     @Test

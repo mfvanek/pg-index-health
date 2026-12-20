@@ -10,15 +10,22 @@
 
 package io.github.mfvanek.pg.spring.r2dbc;
 
+import io.github.mfvanek.pg.connection.PgConnection;
+import io.github.mfvanek.pg.connection.r2dbc.R2dbcPgConnection;
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
 import io.r2dbc.spi.ConnectionFactoryOptions;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 
 import java.util.NoSuchElementException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 
 class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfigurationTestBase {
 
@@ -80,8 +87,7 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
 
     @Test
     void withConnectionFactoryAndFailoverConnectionString() {
-        // Hosts of a connection string to replicas cannot be primary: the error proves that the credentials are passed
-        // and the connection details are not used
+        // Hosts of a connection string to replicas cannot be primary: the error proves that the connection details are not used
         assertWithTestConfig()
             .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql:failover://host-1:5432,host-2:5432/demo?targetServerType=secondary",
                 "spring.r2dbc.username=demo",
@@ -92,6 +98,34 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
                 .getFailure()
                 .hasRootCauseInstanceOf(NoSuchElementException.class)
                 .hasStackTraceContaining("Primary host not found among [host-1:5432, host-2:5432]"));
+    }
+
+    @Test
+    void shouldPassCredentialsFromConfiguredProperties() {
+        final String failoverUrl = "r2dbc:postgresql:failover://host-1:5432,host-2:5432/demo?targetServerType=primary";
+        final PgConnection pgConnection = mock(PgConnection.class);
+        try (MockedStatic<R2dbcPgConnection> r2dbcPgConnection = mockStatic(R2dbcPgConnection.class)) {
+            r2dbcPgConnection.when(() -> R2dbcPgConnection.ofUrl(any(), any(), any(), any()))
+                .thenReturn(pgConnection);
+
+            assertWithTestConfig()
+                .withPropertyValues("spring.r2dbc.url=" + failoverUrl,
+                    "spring.r2dbc.username=demo",
+                    "spring.r2dbc.password=secret")
+                .withInitializer(AutoConfigurationTestBase::initialize)
+                .run(context -> assertThat(context.getBean(PgConnection.class)).isSameAs(pgConnection));
+            r2dbcPgConnection.verify(() -> R2dbcPgConnection.ofUrl(any(), eq(failoverUrl), eq("demo"), eq("secret")));
+
+            assertWithTestConfig()
+                .withPropertyValues("spring.r2dbc.url=" + failoverUrl,
+                    "custom.r2dbc.username=custom-user",
+                    "custom.r2dbc.password=custom-secret",
+                    "pg.index.health.test.r2dbc-username-property-name=custom.r2dbc.username",
+                    "pg.index.health.test.r2dbc-password-property-name=custom.r2dbc.password")
+                .withInitializer(AutoConfigurationTestBase::initialize)
+                .run(context -> assertThat(context.getBean(PgConnection.class)).isSameAs(pgConnection));
+            r2dbcPgConnection.verify(() -> R2dbcPgConnection.ofUrl(any(), eq(failoverUrl), eq("custom-user"), eq("custom-secret")));
+        }
     }
 
     @Test

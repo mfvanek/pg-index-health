@@ -10,16 +10,20 @@
 
 package io.github.mfvanek.pg.connection;
 
-import io.github.mfvanek.pg.connection.factory.ConnectionCredentials;
+import io.github.mfvanek.pg.connection.exception.PgSqlException;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.connection.host.PgUrlParser;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.function.Predicate;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Finds the primary host among the hosts of a connection string with several hosts
@@ -33,6 +37,7 @@ import java.util.function.Predicate;
  */
 public final class PrimaryHostFinder {
 
+    private static final Logger LOGGER = Logger.getLogger(PrimaryHostFinder.class.getName());
     private static final PrimaryHostDeterminer PRIMARY_HOST_DETERMINER = new PrimaryHostDeterminerImpl();
 
     private PrimaryHostFinder() {
@@ -43,33 +48,43 @@ public final class PrimaryHostFinder {
      * Finds the primary host among the hosts of the given connection string.
      * <p>
      * The hosts are checked one by one with a connection opened by {@code hostConnector}; the first primary host is returned.
+     * The connection string of each host gets {@code targetServerType=primary}, so a driver may refuse to connect to a replica.
+     * A host that cannot be connected to is skipped.
+     * <p>
+     * When the user name or the password is not given, the driver takes them from the connection string, if any.
      *
      * @param pgUrl         a connection string with several hosts; must be valid
-     * @param userName      the name of the user to connect to each host; must not be null
-     * @param password      the password of the user; must not be null
+     * @param userName      the name of the user to connect to each host; can be null
+     * @param password      the password of the user; can be null
      * @param hostConnector opens a connection to a single host; must not be null
      * @return the primary host
-     * @throws IllegalArgumentException if {@code userName} or {@code password} is not given
-     * @throws NoSuchElementException   if none of the hosts is the primary
+     * @throws NoSuchElementException if none of the hosts is the primary; errors of the hosts that cannot be connected to are suppressed in it
      */
     public static PgHost findPrimaryHost(final String pgUrl,
                                          @Nullable final String userName,
                                          @Nullable final String password,
                                          final HostConnector hostConnector) {
         Objects.requireNonNull(hostConnector, "hostConnector cannot be null");
-        if (userName == null || password == null) {
-            throw new IllegalArgumentException("userName and password are required for a connection string with several hosts");
-        }
-        final List<Map.Entry<String, String>> namesAndUrls = ConnectionCredentials.ofUrl(pgUrl, userName, password).getNameWithPortAndUrlForEachHost();
+        final PgUrlParser parser = PgUrlParser.forUrl(pgUrl);
+        final List<Map.Entry<String, String>> namesAndUrls = parser.extractNameWithPortAndUrlForEachHost(pgUrl);
+        final List<PgSqlException> errors = new ArrayList<>();
         for (final Map.Entry<String, String> nameAndUrl : namesAndUrls) {
             final PgHost host = PgHostImpl.ofUrl(nameAndUrl.getValue());
-            if (hostConnector.test(host, nameAndUrl.getValue(), userName, password, PRIMARY_HOST_DETERMINER::isPrimary)) {
-                return host;
+            final String urlToPrimary = parser.withPrimaryTargetServerType(nameAndUrl.getValue());
+            try {
+                if (hostConnector.test(host, urlToPrimary, userName, password, PRIMARY_HOST_DETERMINER::isPrimary)) {
+                    return host;
+                }
+            } catch (PgSqlException ex) {
+                LOGGER.log(Level.WARNING, ex, () -> "Host " + nameAndUrl.getKey() + " is skipped: it cannot be connected to or is not the primary");
+                errors.add(ex);
             }
         }
-        throw new NoSuchElementException("Primary host not found among " + namesAndUrls.stream()
+        final NoSuchElementException notFound = new NoSuchElementException("Primary host not found among " + namesAndUrls.stream()
             .map(Map.Entry::getKey)
             .toList());
+        errors.forEach(notFound::addSuppressed);
+        throw notFound;
     }
 
     /**
@@ -100,11 +115,12 @@ public final class PrimaryHostFinder {
          *
          * @param host     the host to connect to
          * @param pgUrl    the connection string to the host
-         * @param userName the name of the user
-         * @param password the password of the user
+         * @param userName the name of the user; if null, it is taken from the connection string
+         * @param password the password of the user; if null, it is taken from the connection string
          * @param check    the check to apply to the connection
          * @return the result of the check
+         * @throws PgSqlException if the host cannot be connected to
          */
-        boolean test(PgHost host, String pgUrl, String userName, String password, Predicate<PgConnection> check);
+        boolean test(PgHost host, String pgUrl, @Nullable String userName, @Nullable String password, Predicate<PgConnection> check);
     }
 }

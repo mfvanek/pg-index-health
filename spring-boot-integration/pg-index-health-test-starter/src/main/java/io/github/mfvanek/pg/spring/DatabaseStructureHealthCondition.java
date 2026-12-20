@@ -41,7 +41,7 @@ public class DatabaseStructureHealthCondition extends SpringBootCondition {
         final String jdbcUrl = getJdbcUrl(context, datasourceUrlPropertyName);
         if (jdbcUrl != null && !jdbcUrl.isBlank()) {
             if (jdbcUrl.startsWith(JdbcPgUrlParser.URL_HEADER) || jdbcUrl.startsWith(JdbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX)) {
-                return ConditionOutcome.match(message.foundExactly("found PostgreSQL connection " + jdbcUrl));
+                return ConditionOutcome.match(message.foundExactly("PostgreSQL connection in " + datasourceUrlPropertyName));
             }
             return ConditionOutcome.noMatch(message.notAvailable("not PostgreSQL connection"));
         }

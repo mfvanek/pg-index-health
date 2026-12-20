@@ -149,7 +149,7 @@ abstract class AutoConfigurationTestBase {
     @SuppressWarnings("unchecked")
     private static ConnectionFactory mockConnectionFactory() {
         final Row row = mock(Row.class);
-        when(row.get("host_name", String.class)).thenReturn("db-container");
+        when(row.get("server_address", String.class)).thenReturn("db-container");
         when(row.get("port", Number.class)).thenReturn(5432L);
         when(row.get("database_name", String.class)).thenReturn("demo");
         final Result result = mock(Result.class);

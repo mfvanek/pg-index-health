@@ -153,10 +153,9 @@ public final class JdbcPgConnection implements PgConnection {
      *
      * @param dataSource  a factory for connections to the physical database; must not be null
      * @param databaseUrl a connection string to the physical database; can be obtained from connection metadata
-     * @param userName    the name of the user to connect to each host; required only for a connection string with several hosts
-     * @param password    the password of the user; required only for a connection string with several hosts
+     * @param userName    the name of the user to connect to each host of a connection string with several hosts; can be null
+     * @param password    the password of the user; can be null (then the credentials are taken from the connection string, if any)
      * @return {@code PgConnection} object
-     * @throws IllegalArgumentException if the connection string contains several hosts, but {@code userName} or {@code password} is not given
      * @throws java.util.NoSuchElementException if none of several hosts is the primary
      * @throws IllegalStateException    if the connection string contains several hosts and {@code dataSource} does not connect to the primary host
      * @see Connection#getMetaData()
@@ -202,8 +201,8 @@ public final class JdbcPgConnection implements PgConnection {
 
     private static boolean testHost(final PgHost host,
                                     final String pgUrl,
-                                    final String userName,
-                                    final String password,
+                                    @Nullable final String userName,
+                                    @Nullable final String password,
                                     final Predicate<PgConnection> check) {
         // A short-lived data source: it is closed right after the check
         try (BasicDataSource dataSourceToHost = new BasicDataSource()) {

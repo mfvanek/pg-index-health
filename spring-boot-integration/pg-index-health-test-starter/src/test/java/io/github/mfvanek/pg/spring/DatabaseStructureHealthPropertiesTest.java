@@ -13,7 +13,9 @@ package io.github.mfvanek.pg.spring;
 import org.junit.jupiter.api.Test;
 
 import static io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_BEAN_NAME;
+import static io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_PASSWORD_PROPERTY_NAME;
 import static io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_URL_PROPERTY_NAME;
+import static io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_USERNAME_PROPERTY_NAME;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -22,56 +24,83 @@ class DatabaseStructureHealthPropertiesTest {
     @Test
     void getterShouldWorkWhenEnabled() {
         final DatabaseStructureHealthProperties propertiesEnabled =
-            new DatabaseStructureHealthProperties(true, STANDARD_DATASOURCE_BEAN_NAME, STANDARD_DATASOURCE_URL_PROPERTY_NAME);
+            new DatabaseStructureHealthProperties(true, STANDARD_DATASOURCE_BEAN_NAME, STANDARD_DATASOURCE_URL_PROPERTY_NAME,
+                STANDARD_DATASOURCE_USERNAME_PROPERTY_NAME, STANDARD_DATASOURCE_PASSWORD_PROPERTY_NAME);
         assertThat(propertiesEnabled.isEnabled())
             .isTrue();
         assertThat(propertiesEnabled.getDatasourceBeanName())
             .isEqualTo(STANDARD_DATASOURCE_BEAN_NAME);
         assertThat(propertiesEnabled.getDatasourceUrlPropertyName())
             .isEqualTo(STANDARD_DATASOURCE_URL_PROPERTY_NAME);
+        assertThat(propertiesEnabled.getDatasourceUsernamePropertyName())
+            .isEqualTo("spring.datasource.username");
+        assertThat(propertiesEnabled.getDatasourcePasswordPropertyName())
+            .isEqualTo("spring.datasource.password");
         assertThat(propertiesEnabled)
-            .hasToString("DatabaseStructureHealthProperties{enabled=true, datasourceBeanName='dataSource', datasourceUrlPropertyName='spring.datasource.url'}");
+            .hasToString("DatabaseStructureHealthProperties{enabled=true, datasourceBeanName='dataSource', datasourceUrlPropertyName='spring.datasource.url', " +
+                "datasourceUsernamePropertyName='spring.datasource.username', datasourcePasswordPropertyName='spring.datasource.password'}");
     }
 
     @Test
     void getterShouldWorkWhenDisabled() {
         final DatabaseStructureHealthProperties propertiesDisabled =
-            new DatabaseStructureHealthProperties(false, "customDataSource", "custom.datasource.url");
+            new DatabaseStructureHealthProperties(false, "customDataSource", "custom.datasource.url", "custom.datasource.username", "custom.datasource.password");
         assertThat(propertiesDisabled.isEnabled())
             .isFalse();
         assertThat(propertiesDisabled.getDatasourceBeanName())
             .isEqualTo("customDataSource");
         assertThat(propertiesDisabled.getDatasourceUrlPropertyName())
             .isEqualTo("custom.datasource.url");
+        assertThat(propertiesDisabled.getDatasourceUsernamePropertyName())
+            .isEqualTo("custom.datasource.username");
+        assertThat(propertiesDisabled.getDatasourcePasswordPropertyName())
+            .isEqualTo("custom.datasource.password");
         assertThat(propertiesDisabled)
-            .hasToString("DatabaseStructureHealthProperties{enabled=false, datasourceBeanName='customDataSource', datasourceUrlPropertyName='custom.datasource.url'}");
+            .hasToString("DatabaseStructureHealthProperties{enabled=false, datasourceBeanName='customDataSource', datasourceUrlPropertyName='custom.datasource.url', " +
+                "datasourceUsernamePropertyName='custom.datasource.username', datasourcePasswordPropertyName='custom.datasource.password'}");
     }
 
     @SuppressWarnings("DataFlowIssue")
     @Test
     void shouldThrowExceptionWhenInvalidArgumentsArePassed() {
-        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, null, null))
+        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, null, null, "username", "password"))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("datasourceBeanName cannot be null");
 
-        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "", null))
+        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "", null, "username", "password"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("datasourceBeanName cannot be blank");
 
-        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "   ", null))
+        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "   ", null, "username", "password"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("datasourceBeanName cannot be blank");
 
-        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "beanName", null))
+        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "beanName", null, "username", "password"))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("datasourceUrlPropertyName cannot be null");
 
-        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "beanName", ""))
+        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "beanName", "", "username", "password"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("datasourceUrlPropertyName cannot be blank");
 
-        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "beanName", "   "))
+        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "beanName", "   ", "username", "password"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("datasourceUrlPropertyName cannot be blank");
+
+        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "beanName", "url", null, "password"))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("datasourceUsernamePropertyName cannot be null");
+
+        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "beanName", "url", "   ", "password"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("datasourceUsernamePropertyName cannot be blank");
+
+        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "beanName", "url", "username", null))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("datasourcePasswordPropertyName cannot be null");
+
+        assertThatThrownBy(() -> new DatabaseStructureHealthProperties(true, "beanName", "url", "username", "   "))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("datasourcePasswordPropertyName cannot be blank");
     }
 }

@@ -231,17 +231,10 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
     }
 
     @Test
-    void ofUrlShouldRequireCredentialsForUrlWithMultipleHosts() {
+    void ofUrlShouldNotConnectToReplicasOfUrlWithMultipleHosts() {
         final DataSource dataSourceMock = mock(DataSource.class);
-        final String multiHostUrl = "jdbc:postgresql://host-1:5432,host-2:5432/db";
-        assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSourceMock, multiHostUrl, null, "password"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("userName and password are required for a connection string with several hosts");
-        assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSourceMock, multiHostUrl, "user", null))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("userName and password are required for a connection string with several hosts");
         // Hosts of a connection string to replicas cannot be primary: no connection is opened
-        assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSourceMock, multiHostUrl + "?targetServerType=secondary", "user", "password"))
+        assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSourceMock, "jdbc:postgresql://host-1:5432,host-2:5432/db?targetServerType=secondary", "user", "password"))
             .isInstanceOf(NoSuchElementException.class)
             .hasMessage("Primary host not found among [host-1:5432, host-2:5432]");
         verifyNoInteractions(dataSourceMock);
@@ -269,13 +262,19 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
         final DataSource dataSourceMock = mock(DataSource.class);
         try (MockedConstruction<BasicDataSource> ignored = mockConstruction(BasicDataSource.class,
             (dataSourceToHost, context) -> doThrow(new SQLException("Cannot close connection pool", "08006")).when(dataSourceToHost).close())) {
-            // Hosts of a connection string to replicas cannot be primary: the data source to a host is only created and closed
+            // Hosts of a connection string to replicas cannot be primary: the data source to a host is only created and closed,
+            // and the error of each host is kept in the resulting exception
             assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSourceMock, "jdbc:postgresql://host-1:5432,host-2:5432/db?targetServerType=secondary",
                 "user", "password"))
-                .isInstanceOf(PgSqlException.class)
-                .hasMessage("Cannot close connection pool")
-                .hasCauseInstanceOf(SQLException.class)
-                .hasFieldOrPropertyWithValue("sqlState", "08006");
+                .isInstanceOf(NoSuchElementException.class)
+                .hasMessage("Primary host not found among [host-1:5432, host-2:5432]")
+                .satisfies(e -> assertThat(e.getSuppressed())
+                    .hasSize(2)
+                    .allSatisfy(s -> assertThat(s)
+                        .isInstanceOf(PgSqlException.class)
+                        .hasMessage("Cannot close connection pool")
+                        .hasCauseInstanceOf(SQLException.class)
+                        .hasFieldOrPropertyWithValue("sqlState", "08006")));
         }
         verifyNoInteractions(dataSourceMock);
     }

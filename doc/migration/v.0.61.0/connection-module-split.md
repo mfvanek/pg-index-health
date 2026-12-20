@@ -80,7 +80,7 @@ final DataSource ds = factory.dataSourceFor(pgUrl, userName, password);
 import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
 import io.github.mfvanek.pg.connection.jdbc.factory.JdbcPgConnectionFactory;
 
-// userName and password are required only for a databaseUrl with several hosts: they are used to find the primary host
+// userName and password are used only for a databaseUrl with several hosts: to find the primary host (null: taken from the URL)
 final PgConnection pgConnection = JdbcPgConnection.ofUrl(dataSource, databaseUrl, userName, password);
 final JdbcPgConnectionFactory factory = new JdbcPgConnectionFactory();
 final DataSource ds = factory.dataSourceFor(pgUrl, userName, password);
@@ -89,7 +89,7 @@ final DataSource ds = factory.dataSourceFor(pgUrl, userName, password);
 `JdbcPgConnection.ofUrl(dataSource, databaseUrl)` is replaced with `JdbcPgConnection.ofUrl(dataSource, databaseUrl, userName, password)`.
 Previously a `databaseUrl` with several hosts failed with `IllegalArgumentException: pgUrl couldn't contain multiple hosts`;
 now the primary host is found among them with the given credentials, and the `dataSource` must connect to it.
-Pass `null` for the credentials when the URL has a single host.
+Pass `null` for the credentials when the URL has a single host or contains them itself.
 
 Code that wraps its own `SQLException`:
 

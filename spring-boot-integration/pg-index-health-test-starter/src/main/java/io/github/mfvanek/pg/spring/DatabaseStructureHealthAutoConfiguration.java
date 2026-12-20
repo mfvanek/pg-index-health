@@ -43,9 +43,6 @@ import static io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties.STAN
 @ConditionalOnProperty(name = "pg.index.health.test.enabled", matchIfMissing = true, havingValue = "true")
 public class DatabaseStructureHealthAutoConfiguration {
 
-    private static final String USERNAME_PROPERTY_NAME = "spring.datasource.username";
-    private static final String PASSWORD_PROPERTY_NAME = "spring.datasource.password";
-
     /**
      * Configuration properties for the database structure health check.
      */
@@ -95,6 +92,6 @@ public class DatabaseStructureHealthAutoConfiguration {
         }
         final String databaseUrl = environment.getProperty(properties.getDatasourceUrlPropertyName());
         return JdbcPgConnection.ofUrl(dataSource, databaseUrl,
-            environment.getProperty(USERNAME_PROPERTY_NAME), environment.getProperty(PASSWORD_PROPERTY_NAME));
+            environment.getProperty(properties.getDatasourceUsernamePropertyName()), environment.getProperty(properties.getDatasourcePasswordPropertyName()));
     }
 }

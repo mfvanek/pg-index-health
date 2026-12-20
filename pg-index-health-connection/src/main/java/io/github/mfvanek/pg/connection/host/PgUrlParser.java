@@ -52,7 +52,7 @@ public sealed interface PgUrlParser permits AbstractPgUrlParser {
      * Extracts host-port pairs and builds replica-compatible connection URLs for each host.
      * <p>
      * Every built URL points to a single host, so the primary target server type is replaced with {@code any}.
-     * Credentials from the URL are not copied to the built URLs.
+     * Credentials from the URL ({@code user:password@}) are copied to the built URLs.
      *
      * @param pgUrl the PostgreSQL connection URL; must be valid and non-blank
      * @return a list of host-port pairs and corresponding replica-compatible URLs
@@ -67,6 +67,18 @@ public sealed interface PgUrlParser permits AbstractPgUrlParser {
      * @since 0.61.0
      */
     boolean isReplicaUrl(String pgUrl);
+
+    /**
+     * Returns the given PostgreSQL URL with the primary as the target server type ({@code targetServerType=primary}).
+     * <p>
+     * Any other target server type in the URL is replaced; without it the parameter is added.
+     * A driver then refuses to connect to a host that is not the primary.
+     *
+     * @param pgUrl the PostgreSQL connection URL; must be valid and non-blank
+     * @return the URL with {@code targetServerType=primary}
+     * @since 0.61.0
+     */
+    String withPrimaryTargetServerType(String pgUrl);
 
     /**
      * Constructs a common (joint) PostgreSQL URL for a primary server.

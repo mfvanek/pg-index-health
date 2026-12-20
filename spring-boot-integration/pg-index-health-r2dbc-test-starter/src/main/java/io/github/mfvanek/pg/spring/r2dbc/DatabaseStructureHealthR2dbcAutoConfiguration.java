@@ -55,9 +55,6 @@ import static io.github.mfvanek.pg.spring.r2dbc.DatabaseStructureHealthR2dbcProp
 @ConditionalOnProperty(name = "pg.index.health.test.enabled", matchIfMissing = true, havingValue = "true")
 public class DatabaseStructureHealthR2dbcAutoConfiguration {
 
-    private static final String USERNAME_PROPERTY_NAME = "spring.r2dbc.username";
-    private static final String PASSWORD_PROPERTY_NAME = "spring.r2dbc.password";
-
     /**
      * Configuration properties for the database structure health check.
      */
@@ -111,7 +108,7 @@ public class DatabaseStructureHealthR2dbcAutoConfiguration {
         final boolean useConnectionDetails = beanExists && standardBeanName;
         final String r2dbcUrl = environment.getProperty(properties.getR2dbcUrlPropertyName(), "");
         return R2dbcPgConnection.ofUrl(connectionFactory, resolveR2dbcUrl(r2dbcUrl, useConnectionDetails, beanFactory, resourceLoader),
-            environment.getProperty(USERNAME_PROPERTY_NAME), environment.getProperty(PASSWORD_PROPERTY_NAME));
+            environment.getProperty(properties.getR2dbcUsernamePropertyName()), environment.getProperty(properties.getR2dbcPasswordPropertyName()));
     }
 
     private static String resolveR2dbcUrl(final String r2dbcUrl,

@@ -48,3 +48,16 @@ References by class (`exclude = DatabaseStructureChecksAutoConfiguration.class`)
 
 If your application declares its own `PgConnection` bean and sets `pg.index.health.test.enabled=false`,
 the check beans are no longer created. Previously they were created regardless of this property.
+
+`DatabaseStructureHealthProperties` has two new properties: `pg.index.health.test.datasource-username-property-name`
+(default `spring.datasource.username`) and `pg.index.health.test.datasource-password-property-name` (default `spring.datasource.password`).
+They name the properties with the credentials used to find the primary host of a datasource URL with several hosts.
+Code that creates `DatabaseStructureHealthProperties` itself must pass both names to its constructor:
+
+```java
+// Before
+new DatabaseStructureHealthProperties(true, "dataSource", "spring.datasource.url");
+
+// After
+new DatabaseStructureHealthProperties(true, "dataSource", "spring.datasource.url", "spring.datasource.username", "spring.datasource.password");
+```

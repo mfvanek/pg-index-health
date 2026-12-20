@@ -86,9 +86,8 @@ public final class ConnectionCredentials {
      *
      * @return host-port pairs and corresponding URLs to a single host; a host may occur several times
      * @see PgUrlParser#extractNameWithPortAndUrlForEachHost(String)
-     * @since 0.61.0
      */
-    public List<Map.Entry<String, String>> getNameWithPortAndUrlForEachHost() {
+    List<Map.Entry<String, String>> getNameWithPortAndUrlForEachHost() {
         return allExtractedNames;
     }
 
