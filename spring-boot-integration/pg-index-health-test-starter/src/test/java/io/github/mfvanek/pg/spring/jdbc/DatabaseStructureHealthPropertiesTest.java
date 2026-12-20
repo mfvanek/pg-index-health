@@ -8,14 +8,14 @@
  * Licensed under the Apache License 2.0
  */
 
-package io.github.mfvanek.pg.spring;
+package io.github.mfvanek.pg.spring.jdbc;
 
 import org.junit.jupiter.api.Test;
 
-import static io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_BEAN_NAME;
-import static io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_PASSWORD_PROPERTY_NAME;
-import static io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_URL_PROPERTY_NAME;
-import static io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_USERNAME_PROPERTY_NAME;
+import static io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_BEAN_NAME;
+import static io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_PASSWORD_PROPERTY_NAME;
+import static io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_URL_PROPERTY_NAME;
+import static io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_USERNAME_PROPERTY_NAME;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

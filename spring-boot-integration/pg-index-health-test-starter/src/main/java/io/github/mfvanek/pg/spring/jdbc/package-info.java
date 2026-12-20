@@ -12,6 +12,6 @@
  * Spring Boot starter for the pg-index-health library.
  */
 @NullMarked
-package io.github.mfvanek.pg.spring;
+package io.github.mfvanek.pg.spring.jdbc;
 
 import org.jspecify.annotations.NullMarked;

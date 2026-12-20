@@ -77,7 +77,7 @@
     <Match>
         <Bug pattern="PDP_POORLY_DEFINED_PARAMETER"/>
         <Or>
-            <Class name="io.github.mfvanek.pg.spring.AutoConfigurationTestBase"/>
+            <Class name="io.github.mfvanek.pg.spring.jdbc.AutoConfigurationTestBase"/>
             <Class name="io.github.mfvanek.pg.spring.r2dbc.AutoConfigurationTestBase"/>
         </Or>
     </Match>

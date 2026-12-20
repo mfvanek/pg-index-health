@@ -8,7 +8,7 @@
  * Licensed under the Apache License 2.0
  */
 
-package io.github.mfvanek.pg.spring;
+package io.github.mfvanek.pg.spring.jdbc;
 
 import io.github.mfvanek.pg.model.validation.Validators;
 import org.springframework.boot.context.properties.ConfigurationProperties;

@@ -35,7 +35,7 @@ dependencies {
 tasks {
     jar {
         manifest {
-            attributes("Automatic-Module-Name" to "io.github.mfvanek.pg.spring")
+            attributes("Automatic-Module-Name" to "io.github.mfvanek.pg.spring.jdbc")
         }
     }
 }

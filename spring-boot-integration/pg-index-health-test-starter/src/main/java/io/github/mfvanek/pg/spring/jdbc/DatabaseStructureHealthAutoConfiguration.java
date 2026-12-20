@@ -8,7 +8,7 @@
  * Licensed under the Apache License 2.0
  */
 
-package io.github.mfvanek.pg.spring; // TODO try to rename package with jdbc suffix
+package io.github.mfvanek.pg.spring.jdbc;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
@@ -25,7 +25,7 @@ import org.springframework.core.env.Environment;
 
 import javax.sql.DataSource;
 
-import static io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_BEAN_NAME;
+import static io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_BEAN_NAME;
 
 /**
  * Autoconfiguration for using pg-index-health in component/integration tests.
