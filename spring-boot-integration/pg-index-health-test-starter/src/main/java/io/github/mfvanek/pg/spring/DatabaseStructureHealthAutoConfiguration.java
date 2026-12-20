@@ -71,7 +71,8 @@ public class DatabaseStructureHealthAutoConfiguration {
      * When the application has no bean with the standard name {@code dataSource} and no other name is configured,
      * the unique (or primary) {@link DataSource} bean is used.
      * For a database URL with several hosts, the primary host is found with the credentials
-     * from the {@code spring.datasource.username} and {@code spring.datasource.password} properties.
+     * from the {@code spring.datasource.username} and {@code spring.datasource.password} properties;
+     * they are required for such a URL (the credentials of the URL are not used).
      *
      * @param beanFactory the {@link BeanFactory} instance used to retrieve the {@link DataSource} bean
      * @param environment the {@link Environment} instance used to resolve the database URL and credentials properties

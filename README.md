@@ -65,8 +65,8 @@ Add one of the connection artifacts below to connect to the database
   The port of a host is optional and defaults to `5432`; credentials (`user:password@`) in the URL are not supported, as in the JDBC driver.
 * For a Testcontainers URL (`jdbc:tc:postgresql:...`), `JdbcPgConnection.ofUrl(...)` takes the real URL from the connection metadata.
 * For a URL with several hosts (given or from the metadata), `JdbcPgConnection.ofUrl(...)` finds the primary host among them:
-  it connects to each host with `targetServerType=primary` and the given user name and password (if not given, the driver takes them
-  from the URL parameters `user` and `password`); a host that cannot be connected to is skipped.
+  it connects to each host with `targetServerType=primary` and the given user name and password; a host that cannot be connected to is skipped.
+  The user name and password are required for such a URL: the URL parameters `user` and `password` are not used.
   The `DataSource` must connect to the primary host (e.g. with `targetServerType=primary`).
 
 ### R2DBC
@@ -89,8 +89,8 @@ Add one of the connection artifacts below to connect to the database
   for an IPv4-mapped address (`::ffff:172.17.0.2`) it is the IPv4 address, for a Unix-domain socket or `::1` it is `localhost`;
   other IPv6 server addresses are rejected with an `IllegalStateException`.
 * For a `failover` URL with several hosts, `R2dbcPgConnection.ofUrl(...)` finds the primary host among them:
-  it connects to each host with `targetServerType=primary` and the given user name and password (if not given, the credentials
-  `user:password@` of the URL are used); a host that cannot be connected to is skipped.
+  it connects to each host with `targetServerType=primary` and the given user name and password; a host that cannot be connected to is skipped.
+  The user name and password are required for such a URL: the credentials `user:password@` of the URL are not used.
   The `ConnectionFactory` must connect to the primary host (e.g. with `targetServerType=primary`).
 * Checks are blocking calls: do not run them on a non-blocking thread (e.g. a Netty event loop); use `Schedulers.boundedElastic()` instead.
 * In a modular application that passes its own `ConnectionFactory`, declare `requires r2dbc.spi` in your `module-info.java`.
@@ -145,6 +145,7 @@ testImplementation("io.github.mfvanek:pg-index-health-r2dbc-test-starter:0.61.0"
   For a `failover` URL with several hosts the primary host is found with the credentials from the `spring.r2dbc.username`
   and `spring.r2dbc.password` properties; the JDBC starter uses `spring.datasource.username` and `spring.datasource.password` for it
   (the property names are set with `pg.index.health.test.datasource-username-property-name` and `...datasource-password-property-name`).
+  For a URL with several hosts these properties are required: the credentials of the URL are not used.
 * Properties: `pg.index.health.test.enabled`, `pg.index.health.test.connection-factory-bean-name` (default `connectionFactory`),
   `pg.index.health.test.r2dbc-url-property-name` (default `spring.r2dbc.url`),
   `pg.index.health.test.r2dbc-username-property-name` (default `spring.r2dbc.username`)

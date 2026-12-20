@@ -36,7 +36,8 @@ import static io.github.mfvanek.pg.spring.r2dbc.DatabaseStructureHealthR2dbcProp
  * <ol>
  *     <li>from the R2DBC URL property ({@code spring.r2dbc.url} by default) when it contains a real host;
  *     for a {@code failover} URL with several hosts the primary host is found with the credentials
- *     from the {@code spring.r2dbc.username} and {@code spring.r2dbc.password} properties;</li>
+ *     from the {@code spring.r2dbc.username} and {@code spring.r2dbc.password} properties,
+ *     which are required for such a URL (the credentials {@code user:password@} of the URL are not used);</li>
  *     <li>from the {@code R2dbcConnectionDetails} bean of Spring Boot (e.g. created by {@code @ServiceConnection})
  *     when the standard {@code connectionFactory} bean is used;</li>
  *     <li>from the database itself (e.g. for a Testcontainers URL {@code r2dbc:tc:postgresql:...}), see {@link R2dbcPgConnection#ofUrl(ConnectionFactory, String, String, String)}.</li>

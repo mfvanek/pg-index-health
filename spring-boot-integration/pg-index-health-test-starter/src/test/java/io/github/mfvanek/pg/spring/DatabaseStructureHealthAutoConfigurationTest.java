@@ -94,7 +94,9 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
     void withDataSourceAndConnectionStringWithMultipleHosts() {
         // Hosts of a connection string to replicas cannot be primary
         assertWithTestConfig()
-            .withPropertyValues("spring.datasource.url=jdbc:postgresql://host-1:5432,host-2:5432/demo?targetServerType=secondary")
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://host-1:5432,host-2:5432/demo?targetServerType=secondary",
+                "spring.datasource.username=demo",
+                "spring.datasource.password=secret")
             .withInitializer(AutoConfigurationTestBase::initialize)
             .run(context -> assertThat(context)
                 .getFailure()

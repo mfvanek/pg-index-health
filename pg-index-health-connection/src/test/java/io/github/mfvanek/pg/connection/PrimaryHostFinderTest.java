@@ -69,21 +69,20 @@ class PrimaryHostFinderTest {
     @Test
     void findPrimaryHostShouldSkipHostsThatCannotBeConnectedTo() {
         final PrimaryHostFinder.HostConnector hostConnector = (host, pgUrl, userName, password, check) -> {
-            assertThat(userName).isNull();
-            assertThat(password).isNull();
+            // Not only driver errors: a host that does not answer in time fails with a timeout of the driver and is skipped too
             if ("host-1".equals(host.getName())) {
-                throw new PgSqlException("Connection refused", "08001", new SQLException("Connection refused"));
+                throw new IllegalStateException("Timeout on blocking read for 10000000000 NANOSECONDS");
             }
             return check.test(connectionTo(pgUrl, true));
         };
         try (LogsCaptor logsCaptor = new LogsCaptor(PrimaryHostFinder.class, Level.WARNING)) {
-            assertThat(PrimaryHostFinder.findPrimaryHost(URL_WITH_MULTIPLE_HOSTS, null, null, hostConnector))
+            assertThat(PrimaryHostFinder.findPrimaryHost(URL_WITH_MULTIPLE_HOSTS, "user", "password", hostConnector))
                 .isEqualTo(PgHostImpl.ofUrl("jdbc:postgresql://host-2:5432/db"));
             assertThat(logsCaptor.getLogs())
                 .singleElement()
                 .satisfies(r -> assertThat(r.getMessage()).isEqualTo("Host host-1:5432 is skipped: it cannot be connected to or is not the primary"))
                 .extracting(LogRecord::getThrown)
-                .isInstanceOf(PgSqlException.class);
+                .isInstanceOf(IllegalStateException.class);
         }
     }
 

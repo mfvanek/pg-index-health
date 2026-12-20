@@ -49,7 +49,7 @@ public final class PrimaryHostFinder {
      * <p>
      * The hosts are checked one by one with a connection opened by {@code hostConnector}; the first primary host is returned.
      * The connection string of each host gets {@code targetServerType=primary}, so a driver may refuse to connect to a replica.
-     * A host that cannot be connected to is skipped.
+     * A host that fails with any runtime exception (e.g. it cannot be connected to or does not answer in time) is skipped.
      * <p>
      * The username and the password are required: the credentials of the connection string are not used.
      *
@@ -60,8 +60,9 @@ public final class PrimaryHostFinder {
      * @return the primary host
      * @throws NullPointerException     if {@code userName}, {@code password} or {@code hostConnector} is null
      * @throws IllegalArgumentException if {@code userName} or {@code password} is blank
-     * @throws NoSuchElementException   if none of the hosts is the primary; errors of the hosts that cannot be connected to are suppressed in it
+     * @throws NoSuchElementException   if none of the hosts is the primary; errors of the skipped hosts are suppressed in it
      */
+    @SuppressWarnings("checkstyle:IllegalCatch")
     public static PgHost findPrimaryHost(final String pgUrl,
                                          final String userName,
                                          final String password,
@@ -71,7 +72,7 @@ public final class PrimaryHostFinder {
         Objects.requireNonNull(hostConnector, "hostConnector cannot be null");
         final PgUrlParser parser = PgUrlParser.forUrl(pgUrl);
         final List<Map.Entry<String, String>> namesAndUrls = parser.extractNameWithPortAndUrlForEachHost(pgUrl);
-        final List<PgSqlException> errors = new ArrayList<>();
+        final List<RuntimeException> errors = new ArrayList<>();
         for (final Map.Entry<String, String> nameAndUrl : namesAndUrls) {
             final PgHost host = PgHostImpl.ofUrl(nameAndUrl.getValue());
             final String urlToPrimary = parser.withPrimaryTargetServerType(nameAndUrl.getValue());
@@ -79,7 +80,7 @@ public final class PrimaryHostFinder {
                 if (hostConnector.test(host, urlToPrimary, userName, password, PRIMARY_HOST_DETERMINER::isPrimary)) {
                     return host;
                 }
-            } catch (PgSqlException ex) {
+            } catch (RuntimeException ex) {
                 LOGGER.log(Level.WARNING, ex, () -> "Host " + nameAndUrl.getKey() + " is skipped: it cannot be connected to or is not the primary");
                 errors.add(ex);
             }
@@ -108,7 +109,8 @@ public final class PrimaryHostFinder {
          * @param password the password of the user
          * @param check    the check to apply to the connection
          * @return the result of the check
-         * @throws PgSqlException if the host cannot be connected to
+         * @throws PgSqlException   if the host cannot be connected to
+         * @throws RuntimeException any other error of the driver, e.g. a timeout; the host is skipped as well
          */
         boolean test(PgHost host, String pgUrl, String userName, String password, Predicate<PgConnection> check);
     }
