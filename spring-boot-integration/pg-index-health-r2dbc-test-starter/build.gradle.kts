@@ -11,13 +11,14 @@
 plugins {
     id("pg-index-health.java-library")
     id("pg-index-health.pitest")
-    // TODO try to add mandatory javadoc
+    id("pg-index-health.mandatory-javadoc")
 }
 
 description = "pg-index-health-r2dbc-test-starter is a Spring Boot Starter for pg-index-health-core library with R2DBC"
 
 dependencies {
     api(project(":pg-index-health-model"))
+    api(project(":pg-index-health-connection"))
     api(project(":pg-index-health-r2dbc-connection"))
     api(project(":spring-boot-integration:pg-index-health-test-autoconfigure"))
 
