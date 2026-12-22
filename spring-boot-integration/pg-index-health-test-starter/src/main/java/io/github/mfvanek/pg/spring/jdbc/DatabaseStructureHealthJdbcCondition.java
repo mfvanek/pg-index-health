@@ -22,12 +22,12 @@ import org.springframework.core.type.AnnotatedTypeMetadata;
 /**
  * Custom {@link SpringBootCondition} to disable starter when configured a data source to another database (not PostgreSQL).
  */
-public class DatabaseStructureHealthCondition extends SpringBootCondition {
+public class DatabaseStructureHealthJdbcCondition extends SpringBootCondition {
 
     /**
-     * Constructs a new instance of {@code DatabaseStructureHealthCondition}.
+     * Constructs a new instance of {@code DatabaseStructureHealthJdbcCondition}.
      */
-    public DatabaseStructureHealthCondition() {
+    public DatabaseStructureHealthJdbcCondition() {
         // explicitly declared constructor for javadoc
     }
 
@@ -59,6 +59,6 @@ public class DatabaseStructureHealthCondition extends SpringBootCondition {
     private static String getDatasourceUrlPropertyName(final ConditionContext context) {
         return Binder.get(context.getEnvironment())
             .bind("pg.index.health.test.datasource-url-property-name", String.class)
-            .orElse(DatabaseStructureHealthProperties.STANDARD_DATASOURCE_URL_PROPERTY_NAME);
+            .orElse(DatabaseStructureHealthJdbcProperties.STANDARD_DATASOURCE_URL_PROPERTY_NAME);
     }
 }

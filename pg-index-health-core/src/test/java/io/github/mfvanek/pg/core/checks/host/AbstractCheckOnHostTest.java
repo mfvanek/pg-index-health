@@ -17,7 +17,6 @@ import io.github.mfvanek.pg.core.checks.common.ExecutionTopology;
 import io.github.mfvanek.pg.core.fixtures.support.DatabaseAwareTestBase;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.index.IndexWithColumns;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
@@ -31,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SuppressWarnings("checkstyle:AbstractClassName")
 class AbstractCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final AbstractCheckOnHost<@NonNull IndexWithColumns> check = new IndexesWithNullValuesCheckOnHost(getJdbcPgConnection());
+    private final AbstractCheckOnHost<IndexWithColumns> check = new IndexesWithNullValuesCheckOnHost(getJdbcPgConnection());
 
     @Test
     void securityTest() {

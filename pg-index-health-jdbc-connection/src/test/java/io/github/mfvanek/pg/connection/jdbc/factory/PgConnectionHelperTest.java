@@ -12,7 +12,6 @@ package io.github.mfvanek.pg.connection.jdbc.factory;
 
 import io.github.mfvanek.pg.model.fixtures.support.TestUtils;
 import org.apache.commons.dbcp2.BasicDataSource;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +59,6 @@ class PgConnectionHelperTest {
             .hasMessage("pgUrl cannot be blank");
     }
 
-    @NonNull
     private String getWriteUrl() {
         return String.format(Locale.ROOT, "jdbc:postgresql://localhost:%d/postgres?prepareThreshold=0&preparedStatementCacheQueries=0", 6432);
     }

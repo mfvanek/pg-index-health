@@ -15,7 +15,6 @@ import io.github.mfvanek.pg.core.fixtures.support.DatabaseAwareTestBase;
 import io.github.mfvanek.pg.health.checks.common.DatabaseCheckOnCluster;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.dbobject.DbObject;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +34,7 @@ class StandardChecksOnClusterTest extends DatabaseAwareTestBase {
     @Test
     @DisplayName("For each diagnostic should exist check")
     void completenessTest() {
-        final List<DatabaseCheckOnCluster<? extends @NonNull DbObject>> checks = checksFactory.apply(getHaPgConnection());
+        final List<DatabaseCheckOnCluster<? extends DbObject>> checks = checksFactory.apply(getHaPgConnection());
         assertThat(checks)
             .hasSameSizeAs(Diagnostic.values());
         final Set<String> checkNames = checks.stream()
@@ -48,7 +47,7 @@ class StandardChecksOnClusterTest extends DatabaseAwareTestBase {
     @Test
     @DisplayName("Each check should return nothing on empty database")
     void onEmptyDatabaseEachCheckShouldReturnNothing() {
-        for (final DatabaseCheckOnCluster<? extends @NonNull DbObject> check : checksFactory.apply(getHaPgConnection())) {
+        for (final DatabaseCheckOnCluster<? extends DbObject> check : checksFactory.apply(getHaPgConnection())) {
             assertThat(check.check())
                 .isEmpty();
         }
@@ -68,7 +67,7 @@ class StandardChecksOnClusterTest extends DatabaseAwareTestBase {
             .collect(Collectors.toUnmodifiableSet());
         for (final String schemaName : SCHEMAS) {
             executeTestOnDatabase(schemaName, dbp -> dbp.withReferences().withData().withCommentOnTablesAndColumns(), ctx -> {
-                for (final DatabaseCheckOnCluster<? extends @NonNull DbObject> check : checksFactory.apply(getHaPgConnection())) {
+                for (final DatabaseCheckOnCluster<? extends DbObject> check : checksFactory.apply(getHaPgConnection())) {
                     if (!exclusions.contains(check.getName())) {
                         assertThat(check.check(ctx))
                             .isEmpty();

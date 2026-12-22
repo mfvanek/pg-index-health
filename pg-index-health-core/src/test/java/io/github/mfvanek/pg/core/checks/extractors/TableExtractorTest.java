@@ -13,7 +13,6 @@ package io.github.mfvanek.pg.core.checks.extractors;
 import io.github.mfvanek.pg.connection.query.DbRow;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.model.table.Table;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +34,7 @@ class TableExtractorTest {
     @Test
     void extractDataShouldWork() {
         final DbRow row = mock(DbRow.class);
-        final DbRowExtractor<@NonNull Table> extractor = TableExtractor.of();
+        final DbRowExtractor<Table> extractor = TableExtractor.of();
         when(row.getString(anyString())).thenReturn("tst");
         when(row.getLong(anyString())).thenReturn(11L);
         assertThat(extractor.extractData(row))

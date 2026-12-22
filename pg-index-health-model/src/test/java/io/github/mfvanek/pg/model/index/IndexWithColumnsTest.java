@@ -16,7 +16,6 @@ import io.github.mfvanek.pg.model.column.PgColumnType;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.dbobject.PgObjectType;
 import nl.jqno.equalsverifier.EqualsVerifier;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -243,7 +242,6 @@ class IndexWithColumnsTest {
             .isGreaterThan(second);
     }
 
-    @NonNull
     private static IndexWithColumns createThird() {
         final PgContext ctx = PgContext.ofDefault();
         final List<Column> columns = List.of(
