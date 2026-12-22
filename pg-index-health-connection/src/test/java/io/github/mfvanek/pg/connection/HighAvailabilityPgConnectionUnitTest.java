@@ -82,13 +82,11 @@ class HighAvailabilityPgConnectionUnitTest {
 
         final List<PgConnection> pgConnections = prepareConnections();
         try (HighAvailabilityPgConnection ignored = HighAvailabilityPgConnectionImpl.of(pgConnections.get(0), pgConnections, 50L)) {
+            // The delay between executions is OS dependent, so wait for the tenth one instead of a fixed time
             Awaitility
                 .await()
-                .pollDelay(Duration.ofMillis(650)) // start delay compensation + OS dependent behavior
-                .until(() -> Boolean.TRUE);
-
-            // Due to interleaving method may be called more than 10 times but not less than 10
-            verify(firstConnectionMocks.pgConnection, atLeast(10)).executeQuery(any(), any());
+                .atMost(Duration.ofSeconds(10L))
+                .untilAsserted(() -> verify(firstConnectionMocks.pgConnection, atLeast(10)).executeQuery(any(), any()));
         }
     }
 
