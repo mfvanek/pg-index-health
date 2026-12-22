@@ -44,6 +44,15 @@ class JdbcPgUrlParserTest {
     }
 
     @Test
+    void hasMultipleHosts() {
+        assertThat(JdbcPgUrlParser.hasMultipleHosts("jdbc:postgresql://host-1:6432/db_name")).isFalse();
+        assertThat(JdbcPgUrlParser.hasMultipleHosts("jdbc:postgresql://host-1:6432,host-2:6432/db_name?targetServerType=primary")).isTrue();
+        assertThatThrownBy(() -> JdbcPgUrlParser.hasMultipleHosts("r2dbc:postgresql://host-1:6432/db_name"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl has invalid format");
+    }
+
+    @Test
     void shouldRejectR2dbcUrls() {
         assertThatThrownBy(() -> PARSER.extractHostNames("r2dbc:postgresql://host-1:6432/db_name"))
             .isInstanceOf(IllegalArgumentException.class)
@@ -262,6 +271,17 @@ class JdbcPgUrlParserTest {
             "jdbc:postgresql://host-1:6432/db_name?targetServerType=preferSecondary&ssl=true&prepareThreshold=0&preparedStatementCacheQueries=0&sslmode=require")).isFalse();
         assertThat(PARSER.isReplicaUrl("jdbc:postgresql://host-1:6432/db_name?targetServerType=slave&ssl=true&prepareThreshold=0&preparedStatementCacheQueries=0&sslmode=require")).isTrue();
         assertThat(PARSER.isReplicaUrl("jdbc:postgresql://host-1:6432/db_name?targetServerType=secondary&ssl=true&prepareThreshold=0&preparedStatementCacheQueries=0&sslmode=require")).isTrue();
+    }
+
+    @Test
+    void withPrimaryTargetServerType() {
+        assertThat(PARSER.withPrimaryTargetServerType("jdbc:postgresql://host-1:6432/db_name?ssl=true&&targetServerType=secondary&sslmode=require"))
+            .isEqualTo("jdbc:postgresql://host-1:6432/db_name?ssl=true&sslmode=require&targetServerType=primary");
+        assertThat(PARSER.withPrimaryTargetServerType("jdbc:postgresql://host-1:6432/db#name?targetServerType=primary"))
+            .as("JDBC URLs have no fragment")
+            .isEqualTo("jdbc:postgresql://host-1:6432/db#name?targetServerType=primary");
+        assertThat(PARSER.withPrimaryTargetServerType("jdbc:postgresql://host-1:6432/db_name"))
+            .isEqualTo("jdbc:postgresql://host-1:6432/db_name?targetServerType=primary");
     }
 
     @SuppressWarnings("ConstantConditions")

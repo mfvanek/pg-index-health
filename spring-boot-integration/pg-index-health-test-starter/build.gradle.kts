@@ -11,12 +11,14 @@
 plugins {
     id("pg-index-health.java-library")
     id("pg-index-health.pitest")
+    id("pg-index-health.mandatory-javadoc")
 }
 
 description = "pg-index-health-test-starter is a Spring Boot Starter for pg-index-health-core library"
 
 dependencies {
     api(project(":pg-index-health-model"))
+    api(project(":pg-index-health-connection"))
     api(project(":pg-index-health-jdbc-connection"))
     api(project(":spring-boot-integration:pg-index-health-test-autoconfigure"))
 
@@ -34,7 +36,7 @@ dependencies {
 tasks {
     jar {
         manifest {
-            attributes("Automatic-Module-Name" to "io.github.mfvanek.pg.spring")
+            attributes("Automatic-Module-Name" to "io.github.mfvanek.pg.spring.jdbc")
         }
     }
 }

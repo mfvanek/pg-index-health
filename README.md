@@ -64,6 +64,10 @@ Add one of the connection artifacts below to connect to the database
 * URLs to a single host (`jdbc:postgresql://host:5432/db`) and to several hosts (`jdbc:postgresql://host1:5432,host2:5432/db`) are supported.
   The port of a host is optional and defaults to `5432`; credentials (`user:password@`) in the URL are not supported, as in the JDBC driver.
 * For a Testcontainers URL (`jdbc:tc:postgresql:...`), `JdbcPgConnection.ofUrl(...)` takes the real URL from the connection metadata.
+* For a URL with several hosts (given or from the metadata), `JdbcPgConnection.ofUrl(...)` finds the primary host among them:
+  it connects to each host with `targetServerType=primary` and the given user name and password; a host that cannot be connected to is skipped.
+  The user name and password are required for such a URL: the URL parameters `user` and `password` are not used.
+  The `DataSource` must connect to the primary host (e.g. with `targetServerType=primary`).
 
 ### R2DBC
 
@@ -79,7 +83,15 @@ Add one of the connection artifacts below to connect to the database
   not greater than the timeout of `R2dbcPgConnection` or use a separate connection factory.
 * URLs to a single host (`r2dbc:postgresql://host:5432/db`) and to several hosts (`r2dbc:postgresql:failover://host1:5432,host2:5432/db`)
   are supported, as well as the `r2dbcs:` and `r2dbc:pool:` forms; the port defaults to 5432.
-  The legacy `r2dbc:postgres://` scheme is not supported; Testcontainers URLs (`r2dbc:tc:`) are not supported yet.
+  The legacy `r2dbc:postgres://` scheme is not supported.
+* When the URL has no real host (`null`, blank or a Testcontainers URL `r2dbc:tc:postgresql:...`), `R2dbcPgConnection.ofUrl(...)` obtains the host
+  from the database (`inet_server_addr()` and `inet_server_port()`): for a container it is the address inside the Docker network,
+  for an IPv4-mapped address (`::ffff:172.17.0.2`) it is the IPv4 address, for a Unix-domain socket or `::1` it is `localhost`;
+  other IPv6 server addresses are rejected with an `IllegalStateException`.
+* For a `failover` URL with several hosts, `R2dbcPgConnection.ofUrl(...)` finds the primary host among them:
+  it connects to each host with `targetServerType=primary` and the given user name and password; a host that cannot be connected to is skipped.
+  The user name and password are required for such a URL: the credentials `user:password@` of the URL are not used.
+  The `ConnectionFactory` must connect to the primary host (e.g. with `targetServerType=primary`).
 * Checks are blocking calls: do not run them on a non-blocking thread (e.g. a Netty event loop); use `Schedulers.boundedElastic()` instead.
 * In a modular application that passes its own `ConnectionFactory`, declare `requires r2dbc.spi` in your `module-info.java`.
 
@@ -117,6 +129,31 @@ Using Maven:
     <scope>test</scope>
 </dependency>
 ```
+
+### R2DBC starter
+
+For an application on R2DBC use [pg-index-health-r2dbc-test-starter](spring-boot-integration%2Fpg-index-health-r2dbc-test-starter) instead
+(since 0.61.0). It needs no JDBC driver: it creates the `PgConnection` bean from the `io.r2dbc.spi.ConnectionFactory` bean
+with the R2DBC driver `org.postgresql:r2dbc-postgresql` on the classpath.
+
+```kotlin
+testImplementation("io.github.mfvanek:pg-index-health-r2dbc-test-starter:0.61.0")
+```
+
+* The host is taken from the `spring.r2dbc.url` property; without a real host in it (no property, `@ServiceConnection`, a Testcontainers URL `r2dbc:tc:`),
+  from the `R2dbcConnectionDetails` bean of Spring Boot (only for the standard `connectionFactory` bean), and then from the database.
+  For a `failover` URL with several hosts the primary host is found with the credentials from the `spring.r2dbc.username`
+  and `spring.r2dbc.password` properties; the JDBC starter uses `spring.datasource.username` and `spring.datasource.password` for it
+  (the property names are set with `pg.index.health.test.datasource-username-property-name` and `...datasource-password-property-name`).
+  For a URL with several hosts these properties are required: the credentials of the URL are not used.
+* Properties: `pg.index.health.test.enabled`, `pg.index.health.test.connection-factory-bean-name` (default `connectionFactory`),
+  `pg.index.health.test.r2dbc-url-property-name` (default `spring.r2dbc.url`),
+  `pg.index.health.test.r2dbc-username-property-name` (default `spring.r2dbc.username`)
+  and `pg.index.health.test.r2dbc-password-property-name` (default `spring.r2dbc.password`).
+  Without a bean named `connectionFactory` and without this property, the unique (or `@Primary`) `ConnectionFactory` bean is used;
+  the JDBC starter does the same for `DataSource`.
+* Checks are blocking calls: call them from a test thread or move them to `Schedulers.boundedElastic()` in reactive code
+  (see [the standard test](doc/standard_test.md#standard-test-with-r2dbc)).
 
 ### Standard test
 

@@ -24,7 +24,8 @@ The legacy `r2dbc:postgres://` scheme is not supported.
 | `PgUrlParser.buildCommonUrlToPrimary(Set)`                      | `JdbcPgUrlParser.buildCommonUrlToPrimary(Set)`                                     |
 | `PgUrlParser.buildCommonUrlToPrimary(Set, Map)`                 | `JdbcPgUrlParser.buildCommonUrlToPrimary(Set, Map)`                                |
 
-New public methods of the interface: `supports`, `extractHostNames`, `isReplicaUrl` (previously package-private) and `maskCredentials`.
+New public methods of the interface: `supports`, `extractHostNames`, `isReplicaUrl` (previously package-private), `maskCredentials`
+and `withPrimaryTargetServerType` (sets `targetServerType=primary` in a URL).
 
 ### Behavior changes for JDBC URLs
 
@@ -61,6 +62,8 @@ IPv6 addresses (`[::1]:5432`) are not supported by either parser.
   `PgUrlValidators.r2dbcUrlNotBlankAndValid(...)` when the format of a URL is known, and `PgUrlParser.forUrl(...)` otherwise.
 - `JdbcPgConnectionFactory` and `JdbcPgConnection.ofUrl(...)` still accept only JDBC URLs:
   an R2DBC URL fails with `IllegalArgumentException("pgUrl has invalid format")`.
+- `extractNameWithPortAndUrlForEachHost(...)` keeps the credentials of an R2DBC URL (`user:password@`) in the URL of each host,
+  so that it can be used to connect like the original URL.
 - `PgHostImpl.toString()` masks the user name and password given before the host (`r2dbc:postgresql://*****@host:5432/db`).
   A password given as a URL parameter (`?password=...`) is not masked. `PgHostImpl.getPgUrl()` returns the URL unchanged.
 

@@ -19,20 +19,25 @@ import io.github.mfvanek.pg.connection.jdbc.support.DatabaseAwareTestBase;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
 import nl.jqno.equalsverifier.EqualsVerifier;
+import org.apache.commons.dbcp2.BasicDataSource;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedConstruction;
 
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import javax.sql.DataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -67,11 +72,11 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
             .isInstanceOf(NullPointerException.class)
             .hasMessage("host cannot be null");
 
-        assertThatThrownBy(() -> JdbcPgConnection.ofUrl(null, null))
+        assertThatThrownBy(() -> JdbcPgConnection.ofUrl(null, null, null, null))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("dataSource cannot be null");
 
-        assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSource, "r2dbc:postgresql://localhost:5432/postgres"))
+        assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSource, "r2dbc:postgresql://localhost:5432/postgres", null, null))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl has invalid format");
     }
@@ -155,7 +160,7 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
     void equalsAndHashCode() {
         final PgHost host = PgHostImpl.ofUrl("jdbc:postgresql://first:6432");
         final PgConnection first = JdbcPgConnection.of(getDataSource(), host);
-        final PgConnection theSame = JdbcPgConnection.ofUrl(getDataSource(), "jdbc:postgresql://first:6432");
+        final PgConnection theSame = JdbcPgConnection.ofUrl(getDataSource(), "jdbc:postgresql://first:6432", null, null);
         final PgConnection second = JdbcPgConnection.of(getDataSource(), PgHostImpl.ofUrl("jdbc:postgresql://second:5432"));
 
         assertThat(first.equals(null)).isFalse();
@@ -209,19 +214,37 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
 
     @Test
     void shouldGetUrlFromConnectionMetadata() {
-        final PgConnection first = JdbcPgConnection.ofUrl(getDataSource(), null);
+        final PgConnection first = JdbcPgConnection.ofUrl(getDataSource(), null, null, null);
         assertThat(first.getHost())
             .isNotNull()
             .isEqualTo(getHost());
 
-        final PgConnection second = JdbcPgConnection.ofUrl(getDataSource(), "   ");
+        final PgConnection second = JdbcPgConnection.ofUrl(getDataSource(), "   ", null, null);
         assertThat(second.getHost())
             .isNotNull()
             .isEqualTo(getHost());
 
-        final PgConnection third = JdbcPgConnection.ofUrl(getDataSource(), "jdbc:tc:postgresql:17.6:///demo");
+        final PgConnection third = JdbcPgConnection.ofUrl(getDataSource(), "jdbc:tc:postgresql:17.6:///demo", null, null);
         assertThat(third.getHost())
             .isNotNull()
+            .isEqualTo(getHost());
+    }
+
+    @Test
+    void ofUrlShouldNotConnectToReplicasOfUrlWithMultipleHosts() {
+        final DataSource dataSourceMock = mock(DataSource.class);
+        // Hosts of a connection string to replicas cannot be primary: no connection is opened
+        assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSourceMock, "jdbc:postgresql://host-1:5432,host-2:5432/db?targetServerType=secondary", "user", "password"))
+            .isInstanceOf(NoSuchElementException.class)
+            .hasMessage("Primary host not found among [host-1:5432, host-2:5432]");
+        verifyNoInteractions(dataSourceMock);
+    }
+
+    @Test
+    void ofUrlShouldFindPrimaryHostAmongMultipleHosts() {
+        // The hosts are checked in alphabetical order: the container is the primary and goes first, so the other host is never connected to
+        final String urlWithMultipleHosts = getUrl().replaceFirst("(//[^/]+)/", "$1,unreachable-host:5432/");
+        assertThat(JdbcPgConnection.ofUrl(getDataSource(), urlWithMultipleHosts, getUserName(), getPassword()).getHost())
             .isEqualTo(getHost());
     }
 
@@ -234,11 +257,33 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
             when(connectionMock.getMetaData())
                 .thenThrow(new SQLException("Unable to obtain connection from metadata"));
 
-            assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSourceMock, null))
+            assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSourceMock, null, null, null))
                 .isInstanceOf(PgSqlException.class)
                 .hasMessage("Unable to obtain connection from metadata")
                 .hasCauseInstanceOf(SQLException.class)
                 .hasFieldOrPropertyWithValue("sqlState", null);
         }
+    }
+
+    @Test
+    void withExceptionWhileClosingDataSourceToHost() {
+        final DataSource dataSourceMock = mock(DataSource.class);
+        try (MockedConstruction<BasicDataSource> ignored = mockConstruction(BasicDataSource.class,
+            (dataSourceToHost, context) -> doThrow(new SQLException("Cannot close connection pool", "08006")).when(dataSourceToHost).close())) {
+            // Hosts of a connection string to replicas cannot be primary: the data source to a host is only created and closed,
+            // and the error of each host is kept in the resulting exception
+            assertThatThrownBy(() -> JdbcPgConnection.ofUrl(dataSourceMock, "jdbc:postgresql://host-1:5432,host-2:5432/db?targetServerType=secondary",
+                "user", "password"))
+                .isInstanceOf(NoSuchElementException.class)
+                .hasMessage("Primary host not found among [host-1:5432, host-2:5432]")
+                .satisfies(e -> assertThat(e.getSuppressed())
+                    .hasSize(2)
+                    .allSatisfy(s -> assertThat(s)
+                        .isInstanceOf(PgSqlException.class)
+                        .hasMessage("Cannot close connection pool")
+                        .hasCauseInstanceOf(SQLException.class)
+                        .hasFieldOrPropertyWithValue("sqlState", "08006")));
+        }
+        verifyNoInteractions(dataSourceMock);
     }
 }

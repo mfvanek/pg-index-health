@@ -91,6 +91,11 @@ gradle.projectsEvaluated {
         .forEach { subproject ->
             logger.info("Configuring javadoc links for project $subproject")
             subproject.tasks.named<Javadoc>("javadoc").configure {
+                if (!subproject.file("src/main/java/module-info.java").exists()) {
+                    // A module without module-info.java links to the documentation of named modules:
+                    // report the mismatch as information, so that it does not fail javadoc with -Werror (requires JDK 18+)
+                    (options as StandardJavadocDocletOptions).addStringOption("-link-modularity-mismatch", "info")
+                }
                 subproject.configurations.findByName("api")?.dependencies
                     ?.filterIsInstance<ProjectDependency>()
                     ?.forEach { projectDependency ->

@@ -1,0 +1,12 @@
+debug: false
+
+spring:
+    main:
+        banner-mode: log
+    r2dbc:
+        url: r2dbc:tc:postgresql:///demo_for_pg_index_health_starter?TC_IMAGE_TAG=19.0
+
+logging:
+    level:
+        root: info
+        io.github.mfvanek.pg.connection.r2dbc.R2dbcPgConnection: trace

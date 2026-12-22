@@ -86,7 +86,7 @@ class HighAvailabilityPgConnectionFactoryImplTest {
             assertThat(haPgConnection.getConnectionsToAllHostsInCluster())
                 .extracting(c -> c.getHost().getPgUrl())
                 .containsExactlyInAnyOrder(
-                    "r2dbc:postgresql://host-1:6432/db_name?targetServerType=any",
+                    "r2dbc:postgresql://user:password@host-1:6432/db_name?targetServerType=any",
                     "r2dbc:postgresql://host-2:5432/db_name",
                     "r2dbc:postgresql://host-3:5432/db_name");
             checkPrimary(haPgConnection);

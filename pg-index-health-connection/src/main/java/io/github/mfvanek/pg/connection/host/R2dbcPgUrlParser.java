@@ -47,6 +47,16 @@ public final class R2dbcPgUrlParser {
      */
     public static final String FAILOVER_URL_HEADER = "r2dbc:postgresql:failover://";
 
+    /**
+     * The URL prefix used in Testcontainers to initialize PostgreSQL containers via R2DBC.
+     * <p>
+     * Such a URL does not contain a real host, so it is not supported by this parser:
+     * {@link #supports(String)} returns {@code false} for it.
+     *
+     * @see <a href="https://java.testcontainers.org/modules/databases/r2dbc/">Testcontainers R2DBC support</a>
+     */
+    public static final String TESTCONTAINERS_PG_URL_PREFIX = "r2dbc:tc:postgresql:";
+
     private R2dbcPgUrlParser() {
         throw new UnsupportedOperationException();
     }
@@ -59,6 +69,17 @@ public final class R2dbcPgUrlParser {
      */
     public static boolean supports(final String pgUrl) {
         return R2dbcPgUrlParserImpl.INSTANCE.supports(pgUrl);
+    }
+
+    /**
+     * Checks if the given URL contains several hosts, e.g. {@code r2dbc:postgresql:failover://host-1:5432,host-2:5432/db_name}.
+     *
+     * @param pgUrl the PostgreSQL R2DBC connection URL; must be valid and non-blank
+     * @return {@code true} if the URL contains more than one host
+     * @throws IllegalArgumentException if the URL is blank or has an unsupported format
+     */
+    public static boolean hasMultipleHosts(final String pgUrl) {
+        return R2dbcPgUrlParserImpl.INSTANCE.extractHostNames(pgUrl).size() > 1;
     }
 
     /**

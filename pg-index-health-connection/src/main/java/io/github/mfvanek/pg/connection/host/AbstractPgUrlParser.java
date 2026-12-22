@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
  */
 abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgUrlParserImpl, R2dbcPgUrlParserImpl {
 
-    private static final String ANY_SERVER_TYPE = "targetServerType=any";
+    private static final String ANY_SERVER_TYPE = PgUrlParts.TARGET_SERVER_TYPE + "any";
     private static final String MASKED_CREDENTIALS = "*****";
     private static final Pattern HOST_WITH_PORT = Pattern.compile("[^:\\s]+:\\d{1,5}");
     private static final String PREFIX_END = "://";
@@ -138,7 +138,7 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
         return parsedUrl.hosts().stream()
             .distinct()
             .sorted()
-            .map(h -> Map.entry(h, singleHostPrefix + h + dbNameWithParamsForReplica))
+            .map(h -> Map.entry(h, singleHostPrefix + parsedUrl.credentials() + h + dbNameWithParamsForReplica))
             .toList();
     }
 
@@ -149,6 +149,15 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
     public final boolean isReplicaUrl(final String pgUrl) {
         final String dbNameWithParams = parse(pgUrl).dbNameWithParams();
         return replicaServerTypes.stream().anyMatch(dbNameWithParams::contains);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public final String withPrimaryTargetServerType(final String pgUrl) {
+        final String dbNameWithParams = parse(pgUrl).dbNameWithParams();
+        return pgUrl.substring(0, pgUrl.length() - dbNameWithParams.length()) + PgUrlParts.withPrimary(dbNameWithParams, fragmentStart());
     }
 
     /**
@@ -216,7 +225,7 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
      */
     String extractDatabaseName(final String pgUrl) {
         final String dbNameWithParams = parse(pgUrl).dbNameWithParams();
-        final String dbName = dbNameWithParams.substring(0, findEndOfPart(dbNameWithParams, 0, "?" + fragmentStart()));
+        final String dbName = dbNameWithParams.substring(0, PgUrlParts.findEndOfPart(dbNameWithParams, 0, "?" + fragmentStart()));
         if (dbName.length() <= 1) {
             throw new IllegalArgumentException("pgUrls contains a connection string without a database name: " + maskCredentials(pgUrl));
         }
@@ -279,7 +288,7 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
         if (hosts.size() > 1 && !allowsMultipleHosts(prefix)) {
             throw new IllegalArgumentException("pgUrl with prefix " + prefix + " cannot contain multiple hosts");
         }
-        return new ParsedUrl(prefix, hosts, pgUrl.substring(hostsEnd));
+        return new ParsedUrl(prefix, authority.substring(0, credentialsEnd + 1), hosts, pgUrl.substring(hostsEnd));
     }
 
     private String toValidHostWithPort(final String host) {
@@ -295,24 +304,7 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
     }
 
     private int findHostsEnd(final String pgUrl, final String prefix) {
-        return findEndOfPart(pgUrl, prefix.length(), "/?" + fragmentStart());
-    }
-
-    /**
-     * Finds the first occurrence of any of the given delimiters.
-     *
-     * @param value      a string to search in
-     * @param fromIndex  the index to start the search from
-     * @param delimiters characters that end the part
-     * @return the index of the first delimiter or the length of the string if there is no delimiter
-     */
-    private static int findEndOfPart(final String value, final int fromIndex, final String delimiters) {
-        for (int i = fromIndex; i < value.length(); ++i) {
-            if (delimiters.indexOf(value.charAt(i)) != -1) {
-                return i;
-            }
-        }
-        return value.length();
+        return PgUrlParts.findEndOfPart(pgUrl, prefix.length(), "/?" + fragmentStart());
     }
 
     private String convertToReplicaConnectionString(final String dbNameWithParams) {
@@ -328,9 +320,10 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
      * Parts of a PostgreSQL connection URL.
      *
      * @param prefix           the supported prefix of the URL
+     * @param credentials      credentials before hosts with the trailing {@code @} ({@code user:password@}); may be empty
      * @param hosts            hosts in the {@code host:port} form
      * @param dbNameWithParams the rest of the URL after hosts: the database name and parameters; may be empty
      */
-    private record ParsedUrl(String prefix, List<String> hosts, String dbNameWithParams) {
+    private record ParsedUrl(String prefix, String credentials, List<String> hosts, String dbNameWithParams) {
     }
 }

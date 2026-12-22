@@ -11,14 +11,17 @@
 package io.github.mfvanek.pg.connection.jdbc;
 
 import io.github.mfvanek.pg.connection.PgConnection;
+import io.github.mfvanek.pg.connection.PrimaryHostFinder;
 import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.host.PgUrlValidators;
+import io.github.mfvanek.pg.connection.jdbc.factory.PgConnectionHelper;
 import io.github.mfvanek.pg.connection.query.BindMarkers;
 import io.github.mfvanek.pg.connection.query.DbRow;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
+import org.apache.commons.dbcp2.BasicDataSource;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.Connection;
@@ -30,6 +33,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 import javax.sql.DataSource;
 
@@ -140,26 +144,48 @@ public final class JdbcPgConnection implements PgConnection {
 
     /**
      * Constructs a {@code PgConnection} object with given dataSource and connection string.
+     * <p>
+     * When the connection string does not contain a real host ({@code null}, blank or a Testcontainers URL
+     * {@code jdbc:tc:postgresql:...}), it is obtained from the connection metadata.
+     * <p>
+     * When the connection string contains several hosts (e.g. {@code jdbc:postgresql://host-1:5432,host-2:5432/db?targetServerType=primary}),
+     * the primary host is found among them: a short-lived connection to each host is opened with the given credentials.
+     * The given {@code dataSource} must connect to the primary host.
      *
      * @param dataSource  a factory for connections to the physical database; must not be null
      * @param databaseUrl a connection string to the physical database; can be obtained from connection metadata
+     * @param userName    the name of the user to connect to each host of a connection string with several hosts;
+     *                    required (not null or blank) for such a connection string, ignored otherwise
+     * @param password    the password of the user; required (not null or blank) for a connection string with several hosts, ignored otherwise
      * @return {@code PgConnection} object
+     * @throws NullPointerException             if the connection string contains several hosts and {@code userName} or {@code password} is null
+     * @throws IllegalArgumentException         if the connection string contains several hosts and {@code userName} or {@code password} is blank
+     * @throws java.util.NoSuchElementException if none of several hosts is the primary
      * @see Connection#getMetaData()
      * @see java.sql.DatabaseMetaData
-     * @since 0.14.2
+     * @see PrimaryHostFinder
+     * @since 0.61.0
      */
-    public static PgConnection ofUrl(final DataSource dataSource, @Nullable final String databaseUrl) {
-        final PgHost host;
-        if (databaseUrl == null || needToGetUrlFromMetaData(databaseUrl)) {
-            try (Connection connection = validateDataSource(dataSource).getConnection()) {
-                host = PgHostImpl.ofUrl(connection.getMetaData().getURL());
-            } catch (SQLException ex) {
-                throw JdbcExceptions.wrap(ex);
-            }
-        } else {
-            host = PgHostImpl.ofUrl(PgUrlValidators.jdbcUrlNotBlankAndValid(databaseUrl));
+    @SuppressWarnings("NullAway")
+    public static PgConnection ofUrl(final DataSource dataSource,
+                                     @Nullable final String databaseUrl,
+                                     @Nullable final String userName,
+                                     @Nullable final String password) {
+        final String pgUrl = getPgUrl(dataSource, databaseUrl);
+
+        if (!JdbcPgUrlParser.hasMultipleHosts(pgUrl)) {
+            return of(dataSource, PgHostImpl.ofUrl(pgUrl));
         }
-        return new JdbcPgConnection(dataSource, host);
+
+        final PgHost primaryHost = PrimaryHostFinder.findPrimaryHost(pgUrl, userName, password, JdbcPgConnection::testHost);
+        return of(dataSource, primaryHost);
+    }
+
+    private static String getPgUrl(final DataSource dataSource, @Nullable final String databaseUrl) {
+        if (databaseUrl == null || needToGetUrlFromMetaData(databaseUrl)) {
+            return getUrlFromMetaData(validateDataSource(dataSource));
+        }
+        return PgUrlValidators.jdbcUrlNotBlankAndValid(databaseUrl);
     }
 
     private static DataSource validateDataSource(final DataSource dataSource) {
@@ -169,5 +195,27 @@ public final class JdbcPgConnection implements PgConnection {
     private static boolean needToGetUrlFromMetaData(final String databaseUrl) {
         return databaseUrl.isBlank() ||
             databaseUrl.startsWith(JdbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX);
+    }
+
+    private static String getUrlFromMetaData(final DataSource dataSource) {
+        try (Connection connection = dataSource.getConnection()) {
+            // The metadata contains the URL of the data source as is, with all its hosts
+            return connection.getMetaData().getURL();
+        } catch (SQLException ex) {
+            throw JdbcExceptions.wrap(ex);
+        }
+    }
+
+    private static boolean testHost(final PgHost host,
+                                    final String pgUrl,
+                                    final String userName,
+                                    final String password,
+                                    final Predicate<PgConnection> check) {
+        // A short-lived data source: it is closed right after the check
+        try (BasicDataSource dataSourceToHost = PgConnectionHelper.createDataSource(pgUrl, userName, password)) {
+            return check.test(new JdbcPgConnection(dataSourceToHost, host));
+        } catch (SQLException ex) {
+            throw JdbcExceptions.wrap(ex);
+        }
     }
 }

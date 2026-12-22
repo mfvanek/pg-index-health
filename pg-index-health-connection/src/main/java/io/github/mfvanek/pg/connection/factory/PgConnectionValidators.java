@@ -21,7 +21,7 @@ import java.util.Objects;
  * This class includes methods for validating PostgreSQL URLs, usernames, passwords,
  * hostnames, ports, and ensuring connections meet specific requirements.
  */
-final class PgConnectionValidators {
+public final class PgConnectionValidators {
 
     private PgConnectionValidators() {
         throw new UnsupportedOperationException();
@@ -34,7 +34,7 @@ final class PgConnectionValidators {
      * @return the validated username
      * @throws IllegalArgumentException if the username is blank
      */
-    static String userNameNotBlank(final String userName) {
+    public static String userNameNotBlank(final String userName) {
         Validators.notBlank(userName, "userName");
         return userName;
     }
@@ -46,7 +46,7 @@ final class PgConnectionValidators {
      * @return the validated password
      * @throws IllegalArgumentException if the password is blank
      */
-    static String passwordNotBlank(final String password) {
+    public static String passwordNotBlank(final String password) {
         Validators.notBlank(password, "password");
         return password;
     }
