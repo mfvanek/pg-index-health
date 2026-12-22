@@ -14,7 +14,6 @@ import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
@@ -35,13 +34,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTestBase {
+class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfigurationTestBase {
 
     @Test
     void propertiesDefaultValueShouldBeUsed() {
         assertWithTestConfig()
-            .run(context -> assertThat(context.getBean(DatabaseStructureHealthProperties.class))
-                .isInstanceOf(DatabaseStructureHealthProperties.class)
+            .run(context -> assertThat(context.getBean(DatabaseStructureHealthJdbcProperties.class))
+                .isInstanceOf(DatabaseStructureHealthJdbcProperties.class)
                 .satisfies(p -> assertThat(p.isEnabled()).isTrue()));
     }
 
@@ -217,7 +216,7 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
             .withPropertyValues("spring.datasource.url=jdbc:mysql://localhost/test")
             .withInitializer(AutoConfigurationTestBase::initialize)
             .run(context -> {
-                assertThat(context.getBeansOfType(DatabaseStructureHealthProperties.class))
+                assertThat(context.getBeansOfType(DatabaseStructureHealthJdbcProperties.class))
                     .isEmpty();
                 assertThat(context.getBeanDefinitionNames())
                     .isNotEmpty()
@@ -234,7 +233,7 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
                 "pg.index.health.test.datasource-url-property-name=custom.datasource.url")
             .withInitializer(AutoConfigurationTestBase::initializeCustom)
             .run(context -> {
-                assertThat(context.getBeansOfType(DatabaseStructureHealthProperties.class))
+                assertThat(context.getBeansOfType(DatabaseStructureHealthJdbcProperties.class))
                     .isEmpty();
                 assertThat(context.getBeanDefinitionNames())
                     .isNotEmpty()
@@ -265,7 +264,7 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
             .withPropertyValues("pg.index.health.test.enabled=false")
             .withInitializer(AutoConfigurationTestBase::initialize)
             .run(context -> {
-                assertThat(context.getBeansOfType(DatabaseStructureHealthProperties.class))
+                assertThat(context.getBeansOfType(DatabaseStructureHealthJdbcProperties.class))
                     .isEmpty();
                 assertThat(context.getBeanDefinitionNames())
                     .isNotEmpty()
@@ -312,10 +311,10 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
             .isNotNull();
         assertThat(annotation.afterName())
             .as("The checks need the PgConnection bean created by this autoconfiguration")
-            .contains(DatabaseStructureHealthAutoConfiguration.class.getName());
+            .contains(DatabaseStructureHealthJdbcAutoConfiguration.class.getName());
     }
 
-    private void assertThatBeansPresent(@NonNull final ConfigurableApplicationContext context) {
+    private void assertThatBeansPresent(final ConfigurableApplicationContext context) {
         assertThat(context.getBeanDefinitionNames())
             .isNotEmpty()
             .filteredOn(beanNamesFilter)
@@ -323,14 +322,14 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
             .containsAll(EXPECTED_BEANS);
     }
 
-    private void assertThatPgConnectionIsValid(@NonNull final ConfigurableApplicationContext context) {
+    private void assertThatPgConnectionIsValid(final ConfigurableApplicationContext context) {
         assertThat(context.getBean("pgConnection", PgConnection.class))
             .isNotNull()
             .satisfies(c -> assertThat(c.getHost())
                 .isEqualTo(PgHostImpl.ofUrl("jdbc:postgresql://192.168.1.1:6432")));
     }
 
-    private void setMocks(@NonNull final Connection connectionMock) throws SQLException {
+    private void setMocks(final Connection connectionMock) throws SQLException {
         when(DATA_SOURCE_MOCK.getConnection())
             .thenReturn(connectionMock);
         final DatabaseMetaData metaDataMock = mock(DatabaseMetaData.class);

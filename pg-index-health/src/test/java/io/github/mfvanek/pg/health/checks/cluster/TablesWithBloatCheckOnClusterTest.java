@@ -19,7 +19,6 @@ import io.github.mfvanek.pg.model.predicates.SkipBloatUnderThresholdPredicate;
 import io.github.mfvanek.pg.model.predicates.SkipTablesByNamePredicate;
 import io.github.mfvanek.pg.model.table.TableWithBloat;
 import org.assertj.core.api.Assertions;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -30,7 +29,7 @@ import static io.github.mfvanek.pg.health.support.AbstractCheckOnClusterAssert.a
 
 class TablesWithBloatCheckOnClusterTest extends StatisticsAwareTestBase {
 
-    private final DatabaseCheckOnCluster<@NonNull TableWithBloat> check = new TablesWithBloatCheckOnCluster(getHaPgConnection());
+    private final DatabaseCheckOnCluster<TableWithBloat> check = new TablesWithBloatCheckOnCluster(getHaPgConnection());
 
     @Test
     void shouldSatisfyContract() {

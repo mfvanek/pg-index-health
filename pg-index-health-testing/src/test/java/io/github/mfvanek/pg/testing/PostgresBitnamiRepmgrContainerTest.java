@@ -12,7 +12,6 @@ package io.github.mfvanek.pg.testing;
 
 import io.github.mfvanek.pg.model.units.MemoryUnit;
 import org.awaitility.Awaitility;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.Network;
 import org.testcontainers.utility.DockerImageName;
@@ -70,7 +69,6 @@ class PostgresBitnamiRepmgrContainerTest {
         }
     }
 
-    @NonNull
     private DockerImageName prepareDockerImageName() {
         return DockerImageName.parse("docker.io/bitnamilegacy/postgresql-repmgr")
             .withTag("17.6.0");

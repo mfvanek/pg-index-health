@@ -13,7 +13,6 @@ package io.github.mfvanek.pg.generator;
 import io.github.mfvanek.pg.model.column.Column;
 import io.github.mfvanek.pg.model.constraint.ForeignKey;
 import io.github.mfvanek.pg.model.context.PgContext;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 
 import static io.github.mfvanek.pg.generator.PgIndexOnForeignKeyGenerator.MAX_IDENTIFIER_LENGTH;
@@ -227,27 +226,23 @@ class PgIdentifierNameGeneratorTest {
             .isEqualTo(generator.generateTruncatedIndexName());
     }
 
-    @NonNull
     static ForeignKey notNullColumnWithSchema() {
         final PgContext ctx = PgContext.ofDefault();
         return ForeignKey.ofBigint(ctx, "schema_name_that_should_be_omitted.table_with_very_very_very_long_name",
             "cn", "column_with_very_very_very_long_name");
     }
 
-    @NonNull
     static ForeignKey nullableColumnWithSchema() {
         final PgContext ctx = PgContext.ofDefault();
         return ForeignKey.ofNullableBigint(ctx, "schema_name_that_should_be_omitted.table_with_very_very_very_long_name",
             "cn", "column_with_very_very_very_long_name");
     }
 
-    @NonNull
     static ForeignKey notNullColumnWithZeroHash() {
         final PgContext ctx = PgContext.ofDefault();
         return ForeignKey.ofBigint(ctx, "table_with_very_very_very_long_name_that_is_even_longer", "cn", "corrugatestendentiousness");
     }
 
-    @NonNull
     static ForeignKey severalColumnsWithoutNulls() {
         final PgContext ctx = PgContext.ofDefault();
         return ForeignKey.of(ctx, "table_with_very_very_very_long_name", "cn",
@@ -255,7 +250,6 @@ class PgIdentifierNameGeneratorTest {
             Column.ofBigint(ctx, "table_with_very_very_very_long_name", "column_2_with_very_long_name"));
     }
 
-    @NonNull
     static ForeignKey severalColumnsWithNulls() {
         final PgContext ctx = PgContext.ofDefault();
         return ForeignKey.of(ctx, "table_with_very_very_very_long_name", "cn",

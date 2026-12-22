@@ -18,7 +18,6 @@ import io.github.mfvanek.pg.model.column.Column;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.index.IndexWithColumns;
 import io.github.mfvanek.pg.model.predicates.SkipTablesByNamePredicate;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -27,7 +26,7 @@ import static io.github.mfvanek.pg.health.support.AbstractCheckOnClusterAssert.a
 
 class PrimaryKeysWithVarcharCheckOnClusterTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnCluster<@NonNull IndexWithColumns> check = new PrimaryKeysWithVarcharCheckOnCluster(getHaPgConnection());
+    private final DatabaseCheckOnCluster<IndexWithColumns> check = new PrimaryKeysWithVarcharCheckOnCluster(getHaPgConnection());
 
     @Test
     void shouldSatisfyContract() {

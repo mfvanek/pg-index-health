@@ -13,7 +13,6 @@ package io.github.mfvanek.pg.connection.factory;
 import io.github.mfvanek.pg.connection.HighAvailabilityPgConnection;
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.PrimaryHostDeterminer;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -167,7 +166,7 @@ class HighAvailabilityPgConnectionFactoryImplTest {
     }
 
     @SuppressWarnings("DirectInvocationOnMock")
-    private void checkPrimary(@NonNull final HighAvailabilityPgConnection haPgConnection) {
+    private void checkPrimary(final HighAvailabilityPgConnection haPgConnection) {
         assertThat(haPgConnection.getConnectionToPrimary())
             .isNotNull()
             .satisfies(c -> verify(primaryHostDeterminer).isPrimary(c));

@@ -8,4 +8,4 @@
 # Licensed under the Apache License 2.0
 #
 
-io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthAutoConfiguration
+io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthJdbcAutoConfiguration

@@ -14,7 +14,6 @@ import io.github.mfvanek.pg.generator.support.GeneratorTestBase;
 import io.github.mfvanek.pg.model.column.Column;
 import io.github.mfvanek.pg.model.constraint.ForeignKey;
 import io.github.mfvanek.pg.model.context.PgContext;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 
 import static io.github.mfvanek.pg.generator.PgIdentifierNameGeneratorTest.notNullColumnWithSchema;
@@ -94,7 +93,6 @@ class PgIndexOnForeignKeyGeneratorTest extends GeneratorTestBase {
                     on custom_table (custom_column_1, custom_column_22) where custom_column_22 is not null;"""));
     }
 
-    @NonNull
     static ForeignKey severalColumnsWithNulls() {
         final PgContext ctx = PgContext.ofDefault();
         return ForeignKey.of(ctx, "custom_table", "cn",

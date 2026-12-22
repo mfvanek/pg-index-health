@@ -18,7 +18,6 @@ import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.predicates.SkipSmallTablesPredicate;
 import io.github.mfvanek.pg.model.predicates.SkipTablesByNamePredicate;
 import io.github.mfvanek.pg.model.table.TableWithMissingIndex;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -27,7 +26,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class TablesWithMissingIndexesCheckOnHostTest extends StatisticsAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull TableWithMissingIndex> check = new TablesWithMissingIndexesCheckOnHost(getJdbcPgConnection());
+    private final DatabaseCheckOnHost<TableWithMissingIndex> check = new TablesWithMissingIndexesCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

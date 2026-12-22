@@ -13,7 +13,6 @@ package io.github.mfvanek.pg.model.column;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.dbobject.PgObjectType;
 import nl.jqno.equalsverifier.EqualsVerifier;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -234,13 +233,11 @@ class ColumnWithSerialTypeTest {
             .isGreaterThan(second);
     }
 
-    @NonNull
     private static ColumnWithSerialType prepare() {
         final PgContext ctx = PgContext.ofDefault();
         return ColumnWithSerialType.of(ctx, "t1", "c1", true, PgColumnType.SERIAL, "s1");
     }
 
-    @NonNull
     private static ColumnWithSerialType prepareNullable() {
         final PgContext ctx = PgContext.ofDefault();
         return ColumnWithSerialType.of(ctx, "t1", "c1", false, PgColumnType.SERIAL, "s1");
