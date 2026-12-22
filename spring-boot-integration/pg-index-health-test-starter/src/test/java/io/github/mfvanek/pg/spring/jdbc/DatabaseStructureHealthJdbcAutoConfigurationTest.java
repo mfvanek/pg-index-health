@@ -35,13 +35,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTestBase {
+class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfigurationTestBase {
 
     @Test
     void propertiesDefaultValueShouldBeUsed() {
         assertWithTestConfig()
-            .run(context -> assertThat(context.getBean(DatabaseStructureHealthProperties.class))
-                .isInstanceOf(DatabaseStructureHealthProperties.class)
+            .run(context -> assertThat(context.getBean(DatabaseStructureHealthJdbcProperties.class))
+                .isInstanceOf(DatabaseStructureHealthJdbcProperties.class)
                 .satisfies(p -> assertThat(p.isEnabled()).isTrue()));
     }
 
@@ -217,7 +217,7 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
             .withPropertyValues("spring.datasource.url=jdbc:mysql://localhost/test")
             .withInitializer(AutoConfigurationTestBase::initialize)
             .run(context -> {
-                assertThat(context.getBeansOfType(DatabaseStructureHealthProperties.class))
+                assertThat(context.getBeansOfType(DatabaseStructureHealthJdbcProperties.class))
                     .isEmpty();
                 assertThat(context.getBeanDefinitionNames())
                     .isNotEmpty()
@@ -234,7 +234,7 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
                 "pg.index.health.test.datasource-url-property-name=custom.datasource.url")
             .withInitializer(AutoConfigurationTestBase::initializeCustom)
             .run(context -> {
-                assertThat(context.getBeansOfType(DatabaseStructureHealthProperties.class))
+                assertThat(context.getBeansOfType(DatabaseStructureHealthJdbcProperties.class))
                     .isEmpty();
                 assertThat(context.getBeanDefinitionNames())
                     .isNotEmpty()
@@ -265,7 +265,7 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
             .withPropertyValues("pg.index.health.test.enabled=false")
             .withInitializer(AutoConfigurationTestBase::initialize)
             .run(context -> {
-                assertThat(context.getBeansOfType(DatabaseStructureHealthProperties.class))
+                assertThat(context.getBeansOfType(DatabaseStructureHealthJdbcProperties.class))
                     .isEmpty();
                 assertThat(context.getBeanDefinitionNames())
                     .isNotEmpty()
@@ -312,7 +312,7 @@ class DatabaseStructureHealthAutoConfigurationTest extends AutoConfigurationTest
             .isNotNull();
         assertThat(annotation.afterName())
             .as("The checks need the PgConnection bean created by this autoconfiguration")
-            .contains(DatabaseStructureHealthAutoConfiguration.class.getName());
+            .contains(DatabaseStructureHealthJdbcAutoConfiguration.class.getName());
     }
 
     private void assertThatBeansPresent(@NonNull final ConfigurableApplicationContext context) {

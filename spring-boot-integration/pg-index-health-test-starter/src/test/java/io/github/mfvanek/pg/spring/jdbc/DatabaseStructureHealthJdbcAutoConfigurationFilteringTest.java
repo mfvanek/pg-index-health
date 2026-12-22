@@ -15,7 +15,7 @@ import org.springframework.boot.test.context.FilteredClassLoader;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class DatabaseStructureHealthAutoConfigurationFilteringTest extends AutoConfigurationTestBase {
+class DatabaseStructureHealthJdbcAutoConfigurationFilteringTest extends AutoConfigurationTestBase {
 
     @Test
     void withDataSourceAndEmptyConnectionStringAndWithoutDriver() {
@@ -24,7 +24,7 @@ class DatabaseStructureHealthAutoConfigurationFilteringTest extends AutoConfigur
             .withInitializer(AutoConfigurationTestBase::initialize)
             .withClassLoader(new FilteredClassLoader("org.postgresql.Driver"::equals))
             .run(context -> {
-                assertThat(context.getBeansOfType(DatabaseStructureHealthProperties.class))
+                assertThat(context.getBeansOfType(DatabaseStructureHealthJdbcProperties.class))
                     .isEmpty();
                 assertThat(context.getBeanDefinitionNames())
                     .isNotEmpty()

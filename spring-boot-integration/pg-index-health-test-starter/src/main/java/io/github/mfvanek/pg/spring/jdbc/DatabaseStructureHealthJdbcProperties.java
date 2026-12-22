@@ -21,7 +21,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @since 2021.08.29
  */
 @ConfigurationProperties(prefix = "pg.index.health.test")
-public class DatabaseStructureHealthProperties {
+public class DatabaseStructureHealthJdbcProperties {
 
     /**
      * The standard name of the primary {@link javax.sql.DataSource} bean.
@@ -99,7 +99,7 @@ public class DatabaseStructureHealthProperties {
     private final String datasourcePasswordPropertyName;
 
     /**
-     * Constructs a new instance of {@code DatabaseStructureHealthProperties} with the specified values.
+     * Constructs a new instance of {@code DatabaseStructureHealthJdbcProperties} with the specified values.
      *
      * @param enabled                        whether the autoconfiguration is enabled (default: {@code true})
      * @param datasourceBeanName             the name of the datasource bean (default: {@code "dataSource"}; must not be blank)
@@ -111,11 +111,11 @@ public class DatabaseStructureHealthProperties {
      * @throws IllegalArgumentException if any of the names is blank
      * @since 0.61.0
      */
-    public DatabaseStructureHealthProperties(@DefaultValue("true") final boolean enabled,
-                                             @DefaultValue(STANDARD_DATASOURCE_BEAN_NAME) final String datasourceBeanName,
-                                             @DefaultValue(STANDARD_DATASOURCE_URL_PROPERTY_NAME) final String datasourceUrlPropertyName,
-                                             @DefaultValue(STANDARD_DATASOURCE_USERNAME_PROPERTY_NAME) final String datasourceUsernamePropertyName,
-                                             @DefaultValue(STANDARD_DATASOURCE_PASSWORD_PROPERTY_NAME) final String datasourcePasswordPropertyName) {
+    public DatabaseStructureHealthJdbcProperties(@DefaultValue("true") final boolean enabled,
+                                                 @DefaultValue(STANDARD_DATASOURCE_BEAN_NAME) final String datasourceBeanName,
+                                                 @DefaultValue(STANDARD_DATASOURCE_URL_PROPERTY_NAME) final String datasourceUrlPropertyName,
+                                                 @DefaultValue(STANDARD_DATASOURCE_USERNAME_PROPERTY_NAME) final String datasourceUsernamePropertyName,
+                                                 @DefaultValue(STANDARD_DATASOURCE_PASSWORD_PROPERTY_NAME) final String datasourcePasswordPropertyName) {
         this.enabled = enabled;
         this.datasourceBeanName = Validators.notBlank(datasourceBeanName, "datasourceBeanName");
         this.datasourceUrlPropertyName = Validators.notBlank(datasourceUrlPropertyName, "datasourceUrlPropertyName");
@@ -175,7 +175,7 @@ public class DatabaseStructureHealthProperties {
      */
     @Override
     public String toString() {
-        return DatabaseStructureHealthProperties.class.getSimpleName() + '{' +
+        return DatabaseStructureHealthJdbcProperties.class.getSimpleName() + '{' +
             "enabled=" + enabled +
             ", datasourceBeanName='" + datasourceBeanName + '\'' +
             ", datasourceUrlPropertyName='" + datasourceUrlPropertyName + '\'' +

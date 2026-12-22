@@ -25,7 +25,7 @@ import org.springframework.core.env.Environment;
 
 import javax.sql.DataSource;
 
-import static io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_BEAN_NAME;
+import static io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthJdbcProperties.STANDARD_DATASOURCE_BEAN_NAME;
 
 /**
  * Autoconfiguration for using pg-index-health in component/integration tests.
@@ -37,24 +37,24 @@ import static io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthProperties
     "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
     "org.springframework.boot.jdbc.autoconfigure.DataSourceInitializationAutoConfiguration"
 })
-@EnableConfigurationProperties(DatabaseStructureHealthProperties.class)
+@EnableConfigurationProperties(DatabaseStructureHealthJdbcProperties.class)
 @ConditionalOnClass(value = DataSource.class, name = "org.postgresql.Driver")
-@Conditional(DatabaseStructureHealthCondition.class)
+@Conditional(DatabaseStructureHealthJdbcCondition.class)
 @ConditionalOnProperty(name = "pg.index.health.test.enabled", matchIfMissing = true, havingValue = "true")
-public class DatabaseStructureHealthAutoConfiguration {
+public class DatabaseStructureHealthJdbcAutoConfiguration {
 
     /**
      * Configuration properties for the database structure health check.
      */
-    private final DatabaseStructureHealthProperties properties;
+    private final DatabaseStructureHealthJdbcProperties properties;
 
     /**
-     * Constructs a new instance of {@code DatabaseStructureHealthAutoConfiguration}.
+     * Constructs a new instance of {@code DatabaseStructureHealthJdbcAutoConfiguration}.
      *
-     * @param properties the {@link DatabaseStructureHealthProperties} containing
+     * @param properties the {@link DatabaseStructureHealthJdbcProperties} containing
      *                   the configuration for this autoconfiguration (must not be null)
      */
-    public DatabaseStructureHealthAutoConfiguration(final DatabaseStructureHealthProperties properties) {
+    public DatabaseStructureHealthJdbcAutoConfiguration(final DatabaseStructureHealthJdbcProperties properties) {
         this.properties = properties;
     }
 
@@ -67,7 +67,7 @@ public class DatabaseStructureHealthAutoConfiguration {
      * <li>No other {@link PgConnection} bean is already defined.</li>
      * </ul>
      * The {@link DataSource} bean and database URL property are resolved dynamically
-     * based on the configured {@link DatabaseStructureHealthProperties}.
+     * based on the configured {@link DatabaseStructureHealthJdbcProperties}.
      * When the application has no bean with the standard name {@code dataSource} and no other name is configured,
      * the unique (or primary) {@link DataSource} bean is used.
      * For a database URL with several hosts, the primary host is found with the credentials

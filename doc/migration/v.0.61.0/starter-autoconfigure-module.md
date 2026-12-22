@@ -13,13 +13,13 @@ The new R2DBC starter `pg-index-health-r2dbc-test-starter` shares it with the JD
 | Listed in the `AutoConfiguration.imports` of `pg-index-health-test-starter`               | Listed in the `AutoConfiguration.imports` of `pg-index-health-test-autoconfigure`           |
 | Active whenever a `PgConnection` bean exists                                              | Also requires `pg.index.health.test.enabled` to be `true` or absent                         |
 
-The classes that remain in the JDBC starter moved to the `jdbc` package, like `r2dbc` of the R2DBC starter:
+The classes that remain in the JDBC starter moved to the `jdbc` package and got `Jdbc` in their names, like `r2dbc` and `R2dbc` of the R2DBC starter:
 
 | Before                                                                                    | After                                                                                       |
 |-------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
-| `io.github.mfvanek.pg.spring.DatabaseStructureHealthAutoConfiguration`                    | `io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthAutoConfiguration`                 |
-| `io.github.mfvanek.pg.spring.DatabaseStructureHealthCondition`                            | `io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthCondition`                         |
-| `io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties`                           | `io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthProperties`                        |
+| `io.github.mfvanek.pg.spring.DatabaseStructureHealthAutoConfiguration`                    | `io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthJdbcAutoConfiguration`             |
+| `io.github.mfvanek.pg.spring.DatabaseStructureHealthCondition`                            | `io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthJdbcCondition`                     |
+| `io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties`                           | `io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthJdbcProperties`                    |
 | `Automatic-Module-Name` of `pg-index-health-test-starter`: `io.github.mfvanek.pg.spring`  | `io.github.mfvanek.pg.spring.jdbc`                                                          |
 
 The following stays the same:
@@ -38,7 +38,7 @@ spring.autoconfigure.exclude=io.github.mfvanek.pg.spring.DatabaseStructureHealth
 
 # After
 spring.autoconfigure.exclude=io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration
-spring.autoconfigure.exclude=io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthAutoConfiguration
+spring.autoconfigure.exclude=io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthJdbcAutoConfiguration
 ```
 
 ```java
@@ -48,7 +48,7 @@ import io.github.mfvanek.pg.spring.DatabaseStructureHealthProperties;
 
 // After
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
-import io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthProperties;
+import io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthJdbcProperties;
 ```
 
 A modular application that requires the JDBC starter by its automatic module name changes `requires io.github.mfvanek.pg.spring;`
@@ -63,15 +63,15 @@ References by class (`exclude = DatabaseStructureChecksAutoConfiguration.class`)
 If your application declares its own `PgConnection` bean and sets `pg.index.health.test.enabled=false`,
 the check beans are no longer created. Previously they were created regardless of this property.
 
-`DatabaseStructureHealthProperties` has two new properties: `pg.index.health.test.datasource-username-property-name`
+`DatabaseStructureHealthJdbcProperties` has two new properties: `pg.index.health.test.datasource-username-property-name`
 (default `spring.datasource.username`) and `pg.index.health.test.datasource-password-property-name` (default `spring.datasource.password`).
 They name the properties with the credentials used to find the primary host of a datasource URL with several hosts.
-Code that creates `DatabaseStructureHealthProperties` itself must pass both names to its constructor:
+Code that creates `DatabaseStructureHealthJdbcProperties` itself must pass both names to its constructor:
 
 ```java
 // Before
 new DatabaseStructureHealthProperties(true, "dataSource", "spring.datasource.url");
 
 // After
-new DatabaseStructureHealthProperties(true, "dataSource", "spring.datasource.url", "spring.datasource.username", "spring.datasource.password");
+new DatabaseStructureHealthJdbcProperties(true, "dataSource", "spring.datasource.url", "spring.datasource.username", "spring.datasource.password");
 ```

@@ -25,7 +25,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
 
-import static io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthProperties.STANDARD_DATASOURCE_BEAN_NAME;
+import static io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthJdbcProperties.STANDARD_DATASOURCE_BEAN_NAME;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -54,7 +54,7 @@ abstract class AutoConfigurationTestBase {
 
     @NonNull
     protected ApplicationContextRunner assertWithTestConfig() {
-        return contextRunner.withUserConfiguration(DatabaseStructureHealthAutoConfiguration.class, DatabaseStructureChecksAutoConfiguration.class);
+        return contextRunner.withUserConfiguration(DatabaseStructureHealthJdbcAutoConfiguration.class, DatabaseStructureChecksAutoConfiguration.class);
     }
 
     protected static <C extends ConfigurableApplicationContext> void initialize(@NonNull final C applicationContext) {

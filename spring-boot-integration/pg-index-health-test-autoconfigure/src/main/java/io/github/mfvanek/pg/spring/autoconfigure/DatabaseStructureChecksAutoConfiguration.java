@@ -93,7 +93,7 @@ import java.util.List;
  */
 @SuppressWarnings("PMD.InstantiableUtilityClass") // Spring instantiates the configuration class
 @AutoConfiguration(afterName = {
-    "io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthAutoConfiguration",
+    "io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthJdbcAutoConfiguration",
     "io.github.mfvanek.pg.spring.r2dbc.DatabaseStructureHealthR2dbcAutoConfiguration"
 })
 @ConditionalOnProperty(name = "pg.index.health.test.enabled", matchIfMissing = true, havingValue = "true")
