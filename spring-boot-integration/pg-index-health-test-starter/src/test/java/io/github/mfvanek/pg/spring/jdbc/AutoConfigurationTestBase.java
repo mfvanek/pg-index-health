@@ -14,7 +14,6 @@ import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.core.checks.common.DatabaseCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.StandardChecksOnHost;
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
-import org.jspecify.annotations.NonNull;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.support.GenericApplicationContext;
@@ -52,17 +51,16 @@ abstract class AutoConfigurationTestBase {
         !OTHER_DATASOURCE_BEAN_NAME.equals(b);
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner();
 
-    @NonNull
     protected ApplicationContextRunner assertWithTestConfig() {
         return contextRunner.withUserConfiguration(DatabaseStructureHealthJdbcAutoConfiguration.class, DatabaseStructureChecksAutoConfiguration.class);
     }
 
-    protected static <C extends ConfigurableApplicationContext> void initialize(@NonNull final C applicationContext) {
+    protected static <C extends ConfigurableApplicationContext> void initialize(final C applicationContext) {
         final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
         context.registerBean(STANDARD_DATASOURCE_BEAN_NAME, DataSource.class, () -> DATA_SOURCE_MOCK);
     }
 
-    protected static <C extends ConfigurableApplicationContext> void initializeCustom(@NonNull final C applicationContext) {
+    protected static <C extends ConfigurableApplicationContext> void initializeCustom(final C applicationContext) {
         final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
         context.registerBean(CUSTOM_DATASOURCE_BEAN_NAME, DataSource.class, () -> DATA_SOURCE_MOCK);
     }
@@ -70,17 +68,17 @@ abstract class AutoConfigurationTestBase {
     /**
      * Registers the only data source of the application with a name that is neither standard nor configured.
      */
-    protected static <C extends ConfigurableApplicationContext> void initializeWithOtherName(@NonNull final C applicationContext) {
+    protected static <C extends ConfigurableApplicationContext> void initializeWithOtherName(final C applicationContext) {
         final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
         context.registerBean(OTHER_DATASOURCE_BEAN_NAME, DataSource.class, () -> DATA_SOURCE_MOCK);
     }
 
-    protected void assertThatBeansAreNotNullBean(@NonNull final ConfigurableApplicationContext context) {
+    protected void assertThatBeansAreNotNullBean(final ConfigurableApplicationContext context) {
         EXPECTED_BEANS.forEach(beanName ->
             assertThatBeanIsNotNullBean(context, beanName));
     }
 
-    protected void assertThatBeanIsNotNullBean(@NonNull final ConfigurableApplicationContext context, @NonNull final String beanName) {
+    protected void assertThatBeanIsNotNullBean(final ConfigurableApplicationContext context, final String beanName) {
         assertThat(context.getBean(beanName))
             .isInstanceOfAny(EXPECTED_TYPES);
     }

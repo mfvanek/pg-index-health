@@ -13,7 +13,6 @@ package io.github.mfvanek.pg.generator;
 import io.github.mfvanek.pg.generator.support.GeneratorTestBase;
 import io.github.mfvanek.pg.model.column.ColumnWithSerialType;
 import io.github.mfvanek.pg.model.context.PgContext;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -63,7 +62,6 @@ class ColumnWithSerialTypeMigrationGeneratorTest extends GeneratorTestBase {
             );
     }
 
-    @NonNull
     private ColumnWithSerialType column() {
         final PgContext ctx = PgContext.of("s1");
         return ColumnWithSerialType.ofSerial(ctx, "t1", "col1", "seq1");

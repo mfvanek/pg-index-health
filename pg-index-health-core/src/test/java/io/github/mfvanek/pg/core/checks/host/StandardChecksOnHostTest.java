@@ -15,7 +15,6 @@ import io.github.mfvanek.pg.core.checks.common.Diagnostic;
 import io.github.mfvanek.pg.core.fixtures.support.DatabaseAwareTestBase;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.dbobject.DbObject;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +34,7 @@ class StandardChecksOnHostTest extends DatabaseAwareTestBase {
     @Test
     @DisplayName("For each diagnostic should exist check")
     void completenessTest() {
-        final List<DatabaseCheckOnHost<? extends @NonNull DbObject>> checks = checksFactory.apply(getJdbcPgConnection());
+        final List<DatabaseCheckOnHost<? extends DbObject>> checks = checksFactory.apply(getJdbcPgConnection());
         assertThat(checks)
             .hasSameSizeAs(Diagnostic.values());
         final Set<String> checkNames = checks.stream()
@@ -48,7 +47,7 @@ class StandardChecksOnHostTest extends DatabaseAwareTestBase {
     @Test
     @DisplayName("Each check should return nothing on empty database")
     void onEmptyDatabaseEachCheckShouldReturnNothing() {
-        for (final DatabaseCheckOnHost<? extends @NonNull DbObject> check : checksFactory.apply(getJdbcPgConnection())) {
+        for (final DatabaseCheckOnHost<? extends DbObject> check : checksFactory.apply(getJdbcPgConnection())) {
             assertThat(check.check())
                 .isEmpty();
         }
@@ -68,7 +67,7 @@ class StandardChecksOnHostTest extends DatabaseAwareTestBase {
             .collect(Collectors.toUnmodifiableSet());
         for (final String schemaName : SCHEMAS) {
             executeTestOnDatabase(schemaName, dbp -> dbp.withReferences().withData().withCommentOnTablesAndColumns(), ctx -> {
-                for (final DatabaseCheckOnHost<? extends @NonNull DbObject> check : checksFactory.apply(getJdbcPgConnection())) {
+                for (final DatabaseCheckOnHost<? extends DbObject> check : checksFactory.apply(getJdbcPgConnection())) {
                     if (!exclusions.contains(check.getName())) {
                         assertThat(check.check(ctx))
                             .isEmpty();

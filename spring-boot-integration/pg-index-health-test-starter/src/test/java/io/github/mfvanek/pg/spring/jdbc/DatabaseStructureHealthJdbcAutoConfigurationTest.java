@@ -14,7 +14,6 @@ import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
@@ -315,7 +314,7 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
             .contains(DatabaseStructureHealthJdbcAutoConfiguration.class.getName());
     }
 
-    private void assertThatBeansPresent(@NonNull final ConfigurableApplicationContext context) {
+    private void assertThatBeansPresent(final ConfigurableApplicationContext context) {
         assertThat(context.getBeanDefinitionNames())
             .isNotEmpty()
             .filteredOn(beanNamesFilter)
@@ -323,14 +322,14 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
             .containsAll(EXPECTED_BEANS);
     }
 
-    private void assertThatPgConnectionIsValid(@NonNull final ConfigurableApplicationContext context) {
+    private void assertThatPgConnectionIsValid(final ConfigurableApplicationContext context) {
         assertThat(context.getBean("pgConnection", PgConnection.class))
             .isNotNull()
             .satisfies(c -> assertThat(c.getHost())
                 .isEqualTo(PgHostImpl.ofUrl("jdbc:postgresql://192.168.1.1:6432")));
     }
 
-    private void setMocks(@NonNull final Connection connectionMock) throws SQLException {
+    private void setMocks(final Connection connectionMock) throws SQLException {
         when(DATA_SOURCE_MOCK.getConnection())
             .thenReturn(connectionMock);
         final DatabaseMetaData metaDataMock = mock(DatabaseMetaData.class);

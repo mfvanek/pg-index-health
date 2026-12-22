@@ -21,7 +21,6 @@ import io.r2dbc.spi.Result;
 import io.r2dbc.spi.Row;
 import io.r2dbc.spi.RowMetadata;
 import io.r2dbc.spi.Statement;
-import org.jspecify.annotations.NonNull;
 import org.springframework.boot.r2dbc.autoconfigure.R2dbcConnectionDetails;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -80,17 +79,16 @@ abstract class AutoConfigurationTestBase {
         !CONNECTION_DETAILS_BEAN_NAME.equals(b);
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner();
 
-    @NonNull
     protected ApplicationContextRunner assertWithTestConfig() {
         return contextRunner.withUserConfiguration(DatabaseStructureHealthR2dbcAutoConfiguration.class, DatabaseStructureChecksAutoConfiguration.class);
     }
 
-    protected static <C extends ConfigurableApplicationContext> void initialize(@NonNull final C applicationContext) {
+    protected static <C extends ConfigurableApplicationContext> void initialize(final C applicationContext) {
         final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
         context.registerBean(STANDARD_CONNECTION_FACTORY_BEAN_NAME, ConnectionFactory.class, () -> CONNECTION_FACTORY_MOCK);
     }
 
-    protected static <C extends ConfigurableApplicationContext> void initializeCustom(@NonNull final C applicationContext) {
+    protected static <C extends ConfigurableApplicationContext> void initializeCustom(final C applicationContext) {
         final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
         context.registerBean(CUSTOM_CONNECTION_FACTORY_BEAN_NAME, ConnectionFactory.class, () -> CONNECTION_FACTORY_MOCK);
     }
@@ -98,18 +96,18 @@ abstract class AutoConfigurationTestBase {
     /**
      * Registers the only connection factory of the application with a name that is neither standard nor configured.
      */
-    protected static <C extends ConfigurableApplicationContext> void initializeWithOtherName(@NonNull final C applicationContext) {
+    protected static <C extends ConfigurableApplicationContext> void initializeWithOtherName(final C applicationContext) {
         final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
         context.registerBean(OTHER_CONNECTION_FACTORY_BEAN_NAME, ConnectionFactory.class, () -> CONNECTION_FACTORY_MOCK);
     }
 
-    protected static <C extends ConfigurableApplicationContext> void registerConnectionDetails(@NonNull final C applicationContext,
-                                                                                            @NonNull final ConnectionFactoryOptions options) {
+    protected static <C extends ConfigurableApplicationContext> void registerConnectionDetails(final C applicationContext,
+                                                                                            final ConnectionFactoryOptions options) {
         final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
         context.registerBean(CONNECTION_DETAILS_BEAN_NAME, R2dbcConnectionDetails.class, () -> () -> options);
     }
 
-    protected void assertThatBeansPresent(@NonNull final ConfigurableApplicationContext context) {
+    protected void assertThatBeansPresent(final ConfigurableApplicationContext context) {
         assertThat(context.getBeanDefinitionNames())
             .isNotEmpty()
             .filteredOn(beanNamesFilter)
@@ -120,7 +118,7 @@ abstract class AutoConfigurationTestBase {
                 .isInstanceOfAny(EXPECTED_TYPES));
     }
 
-    protected void assertThatBeansAbsent(@NonNull final ConfigurableApplicationContext context) {
+    protected void assertThatBeansAbsent(final ConfigurableApplicationContext context) {
         assertThat(context.getBeansOfType(DatabaseStructureHealthR2dbcProperties.class))
             .isEmpty();
         assertThat(context.getBeanDefinitionNames())
@@ -129,7 +127,7 @@ abstract class AutoConfigurationTestBase {
             .isEmpty();
     }
 
-    protected void assertThatPgConnectionHasUrl(@NonNull final ConfigurableApplicationContext context, @NonNull final String expectedUrl) {
+    protected void assertThatPgConnectionHasUrl(final ConfigurableApplicationContext context, final String expectedUrl) {
         assertThat(context.getBean("pgConnection", PgConnection.class))
             .isNotNull()
             .satisfies(c -> assertThat(c.getHost().getPgUrl())

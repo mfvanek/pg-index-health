@@ -18,7 +18,6 @@ import io.github.mfvanek.pg.model.column.ColumnWithSerialType;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.predicates.SkipBySequenceNamePredicate;
 import io.github.mfvanek.pg.model.predicates.SkipTablesByNamePredicate;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -27,7 +26,7 @@ import static io.github.mfvanek.pg.core.support.AbstractCheckOnHostAssert.assert
 
 class PrimaryKeysWithSerialTypesCheckOnHostTest extends DatabaseAwareTestBase {
 
-    private final DatabaseCheckOnHost<@NonNull ColumnWithSerialType> check = new PrimaryKeysWithSerialTypesCheckOnHost(getJdbcPgConnection());
+    private final DatabaseCheckOnHost<ColumnWithSerialType> check = new PrimaryKeysWithSerialTypesCheckOnHost(getJdbcPgConnection());
 
     @Test
     void shouldSatisfyContract() {

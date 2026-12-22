@@ -16,7 +16,6 @@ import io.github.mfvanek.pg.model.column.Column;
 import io.github.mfvanek.pg.model.constraint.ForeignKey;
 import io.github.mfvanek.pg.model.constraint.ForeignKeyCycle;
 import io.github.mfvanek.pg.model.context.PgContext;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +29,7 @@ import static org.mockito.Mockito.when;
 @Tag("fast")
 class ForeignKeyCycleExtractorTest {
 
-    private final DbRowExtractor<@NonNull ForeignKeyCycle> extractor = ForeignKeyCycleExtractor.of();
+    private final DbRowExtractor<ForeignKeyCycle> extractor = ForeignKeyCycleExtractor.of();
 
     @Test
     void shouldCreateInstance() {

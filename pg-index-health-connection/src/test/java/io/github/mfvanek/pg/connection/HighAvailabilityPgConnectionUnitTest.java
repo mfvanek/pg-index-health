@@ -13,7 +13,6 @@ package io.github.mfvanek.pg.connection;
 import io.github.mfvanek.pg.connection.fixtures.support.LogsCaptor;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import org.awaitility.Awaitility;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -149,7 +148,6 @@ class HighAvailabilityPgConnectionUnitTest {
             .thenThrow(RuntimeException.class);
     }
 
-    @NonNull
     private List<PgConnection> prepareConnections() {
         when(firstConnectionMocks.pgConnection.getHost())
             .thenReturn(PgHostImpl.ofUrl("jdbc:postgresql://localhost-1:5432"));

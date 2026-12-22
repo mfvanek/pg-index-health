@@ -19,7 +19,6 @@ import io.github.mfvanek.pg.core.fixtures.support.DatabaseConfigurer;
 import io.github.mfvanek.pg.core.fixtures.support.StatisticsAwareTestBase;
 import io.github.mfvanek.pg.health.checks.cluster.StandardChecksOnCluster;
 import io.github.mfvanek.pg.model.context.PgContext;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -164,13 +163,11 @@ class StandardHealthLoggerTest extends StatisticsAwareTestBase {
         });
     }
 
-    @NonNull
     private static String getExpectedValueForDefaultSchema(final CheckNameAware check) {
         final LoggingKey key = SimpleLoggingKeyAdapter.of(check);
         return key.getSubKeyName() + ":0";
     }
 
-    @NonNull
     private static Predicate<String> ofKey(final CheckNameAware check) {
         return new SimpleLoggingKeyPredicate(SimpleLoggingKeyAdapter.of(check));
     }

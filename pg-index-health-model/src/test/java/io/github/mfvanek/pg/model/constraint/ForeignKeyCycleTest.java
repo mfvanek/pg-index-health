@@ -13,7 +13,6 @@ package io.github.mfvanek.pg.model.constraint;
 import io.github.mfvanek.pg.model.context.PgContext;
 import io.github.mfvanek.pg.model.dbobject.PgObjectType;
 import nl.jqno.equalsverifier.EqualsVerifier;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -181,7 +180,6 @@ class ForeignKeyCycleTest {
             .isGreaterThan(secondName);
     }
 
-    @NonNull
     private ForeignKeyCycle prepare() {
         final PgContext ctx = PgContext.ofDefault();
         return ForeignKeyCycle.of(

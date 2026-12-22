@@ -14,7 +14,6 @@ import io.github.mfvanek.pg.generator.support.GeneratorTestBase;
 import io.github.mfvanek.pg.model.column.Column;
 import io.github.mfvanek.pg.model.column.ColumnNameAware;
 import io.github.mfvanek.pg.model.context.PgContext;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,7 +64,6 @@ class DropDefaultValueGeneratorTest extends GeneratorTestBase {
             .isEqualTo("ALTER TABLE IF EXISTS s1.t1 ALTER COLUMN col1 DROP DEFAULT;");
     }
 
-    @NonNull
     private ColumnNameAware column() {
         final PgContext ctx = PgContext.ofDefault();
         return Column.ofBigint(ctx, "s1.t1", "col1");
