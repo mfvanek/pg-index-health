@@ -31,8 +31,6 @@ pgConnection.executeQuery(query, parameters, extractor, Duration.ofMinutes(5L));
 Checks always use the default timeout.
 
 **Slow logins.** Add `loginTimeout` (in seconds) to the JDBC URL: `jdbc:postgresql://host:5432/db?loginTimeout=30`.
-For a URL with several hosts passed to `JdbcPgConnectionFactory.dataSourceFor(...)`, `loginTimeout` covers all hosts together,
-so set `connectTimeout` less than `loginTimeout`; otherwise an unreachable host takes the whole time.
 
 **Your own `DataSource`.** The library limits only queries, not the time to get a connection.
 Set `loginTimeout` in the URL and the maximum time to wait for a connection in the settings of your pool.

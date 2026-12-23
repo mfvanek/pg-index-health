@@ -57,15 +57,30 @@ public class HighAvailabilityPgConnectionFactoryImpl implements HighAvailability
      * @throws NoSuchElementException if none of the hosts is the primary; errors of the skipped hosts are suppressed in it
      */
     @Override
+    @SuppressWarnings("checkstyle:IllegalCatch")
     public HighAvailabilityPgConnection of(final ConnectionCredentials credentials) {
         Objects.requireNonNull(credentials, "credentials cannot be null");
         final Map<String, PgConnection> connectionsToAllHostsInCluster = new LinkedHashMap<>();
-        for (final Map.Entry<String, String> host : credentials.getNameWithPortAndUrlForEachHost()) {
-            connectionsToAllHostsInCluster.computeIfAbsent(host.getKey(),
-                h -> pgConnectionFactory.forUrl(host.getValue(), credentials.getUserName(), credentials.getPassword()));
+        try {
+            for (final Map.Entry<String, String> host : credentials.getNameWithPortAndUrlForEachHost()) {
+                connectionsToAllHostsInCluster.computeIfAbsent(host.getKey(),
+                    h -> pgConnectionFactory.forUrl(host.getValue(), credentials.getUserName(), credentials.getPassword()));
+            }
+            final PgConnection connectionToPrimary = findConnectionToPrimary(connectionsToAllHostsInCluster);
+            return HighAvailabilityPgConnectionImpl.of(connectionToPrimary, connectionsToAllHostsInCluster.values());
+        } catch (RuntimeException ex) {
+            connectionsToAllHostsInCluster.values().forEach(c -> closeAfterError(c, ex));
+            throw ex;
         }
-        final PgConnection connectionToPrimary = findConnectionToPrimary(connectionsToAllHostsInCluster);
-        return HighAvailabilityPgConnectionImpl.of(connectionToPrimary, connectionsToAllHostsInCluster.values());
+    }
+
+    @SuppressWarnings("checkstyle:IllegalCatch")
+    private static void closeAfterError(final PgConnection connection, final RuntimeException error) {
+        try {
+            connection.close();
+        } catch (RuntimeException ex) {
+            error.addSuppressed(ex);
+        }
     }
 
     @SuppressWarnings("checkstyle:IllegalCatch")

@@ -18,10 +18,13 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.List;
 import java.util.logging.Level;
+import java.util.logging.LogRecord;
 
 import static io.github.mfvanek.pg.connection.support.PgConnectionMocks.connectionTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 
 @Tag("fast")
 class HighAvailabilityPgConnectionImplTest {
@@ -83,5 +86,23 @@ class HighAvailabilityPgConnectionImplTest {
         assertThatThrownBy(() -> HighAvailabilityPgConnectionImpl.of(primary, connectionsOnlyToReplicas))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("connectionsToAllHostsInCluster have to contain a connection to the primary");
+    }
+
+    @Test
+    void closeShouldCloseConnectionsToAllHostsEvenIfSomeOfThemFail() {
+        // The order of the hosts is not defined, so both of them fail
+        doThrow(new IllegalStateException("primary")).when(primary).close();
+        doThrow(new IllegalStateException("replica")).when(replica).close();
+        try (LogsCaptor logsCaptor = new LogsCaptor(HighAvailabilityPgConnectionImpl.class, Level.WARNING)) {
+            HighAvailabilityPgConnectionImpl.of(primary, List.of(primary, replica)).close();
+
+            verify(primary).close();
+            verify(replica).close();
+            assertThat(logsCaptor.getLogs())
+                .extracting(LogRecord::getMessage)
+                .containsExactlyInAnyOrder(
+                    "Cannot close the connection to host " + primary.getHost(),
+                    "Cannot close the connection to host " + replica.getHost());
+        }
     }
 }

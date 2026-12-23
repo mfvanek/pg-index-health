@@ -27,9 +27,9 @@ class JdbcPgConnectionFactoryTest {
 
     @Test
     void forUrlTest() {
-        try (LogsCaptor logsCaptor = new LogsCaptor(JdbcPgConnectionFactory.class, Level.FINEST)) {
-            final PgConnection pgConnection = pgConnectionFactory.forUrl(
-                "jdbc:postgresql://localhost:5432/postgres?prepareThreshold=0&password=secret&preparedStatementCacheQueries=0", "postgres", "postgres");
+        try (LogsCaptor logsCaptor = new LogsCaptor(JdbcPgConnectionFactory.class, Level.FINEST);
+             PgConnection pgConnection = pgConnectionFactory.forUrl(
+                 "jdbc:postgresql://localhost:5432/postgres?prepareThreshold=0&password=secret&preparedStatementCacheQueries=0", "postgres", "postgres")) {
             assertThat(pgConnection)
                 .isNotNull()
                 .extracting(c -> c.getHost().getPgUrl())

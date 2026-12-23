@@ -23,6 +23,8 @@ public interface PgConnectionFactory {
      * Creates a {@code PgConnection} object using the given PostgreSQL connection URL, username, and password.
      * The method establishes a connection to the specified PostgreSQL database and provides
      * an abstraction for interacting with it.
+     * <p>
+     * The caller must close the created connection.
      *
      * @param pgUrl the connection URL to the PostgreSQL database; must not be null or blank
      * @param userName the username for database authentication; must not be null or blank

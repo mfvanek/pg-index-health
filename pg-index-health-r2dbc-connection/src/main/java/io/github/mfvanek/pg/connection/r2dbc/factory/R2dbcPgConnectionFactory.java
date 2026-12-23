@@ -22,7 +22,6 @@ import io.github.mfvanek.pg.model.validation.Validators;
 import io.r2dbc.pool.ConnectionPool;
 import io.r2dbc.pool.ConnectionPoolConfiguration;
 import io.r2dbc.spi.ConnectionFactories;
-import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.ConnectionFactoryOptions;
 import io.r2dbc.spi.ValidationDepth;
 
@@ -33,7 +32,7 @@ import java.util.logging.Logger;
 /**
  * An R2DBC implementation of the {@link PgConnectionFactory} interface.
  * <p>
- * Every created connection gets its own connection pool with a single connection.
+ * Every created connection gets its own connection pool with a single connection; closing the connection closes the pool.
  * The pool validates a connection on the server before giving it out, as the JDBC implementation does.
  * Connecting and logging in to the database takes no longer than 10 seconds.
  * The R2DBC driver for PostgreSQL ({@code org.postgresql:r2dbc-postgresql}) must be on the classpath:
@@ -50,7 +49,7 @@ import java.util.logging.Logger;
  * @see R2dbcPgUrlParser
  * @since 0.61.0
  */
-public class R2dbcPgConnectionFactory implements PgConnectionFactory {
+public final class R2dbcPgConnectionFactory implements PgConnectionFactory {
 
     private static final Logger LOGGER = Logger.getLogger(R2dbcPgConnectionFactory.class.getName());
     private static final Duration MAX_CREATE_CONNECTION_TIME = Duration.ofSeconds(10L);
@@ -114,27 +113,12 @@ public class R2dbcPgConnectionFactory implements PgConnectionFactory {
         final PgHost host = PgHostImpl.ofUrl(PgUrlValidators.r2dbcUrlNotBlankAndValid(pgUrl));
         LOGGER.fine(() -> String.format(Locale.ROOT, "Creating %s with pgUrl = %s, userName = %s, password = %s",
             PgConnection.class.getSimpleName(), R2dbcPgUrlParser.maskCredentials(pgUrl), userName, "*****"));
-        final ConnectionFactory connectionFactory = connectionFactoryFor(pgUrl, userName, password);
-        return R2dbcPgConnection.of(connectionFactory, host);
+        return R2dbcPgConnection.ofOwned(createPool(pgUrl, userName, password), host);
     }
 
-    /**
-     * Provides a pooled {@link ConnectionFactory} configured with the specified PostgreSQL connection URL, username, and password.
-     * <p>
-     * The pool holds a single connection; all options of the URL are passed to the driver.
-     * A connection pool in the URL ({@code r2dbc:pool:postgresql://...}) is replaced with this pool, its options are ignored.
-     * Unless the URL sets {@code statementTimeout} or the statement timeout is disabled, it is equal to the statement timeout of the factory.
-     *
-     * @param pgUrl    the connection URL to the PostgreSQL database in R2DBC format
-     *                 (e.g. {@code r2dbc:postgresql://host:5432/db_name}); must not be null or blank
-     * @param userName the username for database authentication; must not be null or blank
-     * @param password the password for database authentication; must not be null or blank
-     * @return a pooled {@link ConnectionFactory} instance configured for the provided PostgreSQL connection details
-     * @throws IllegalArgumentException if the URL has invalid format
-     */
-    public ConnectionFactory connectionFactoryFor(final String pgUrl,
-                                                  final String userName,
-                                                  final String password) {
+    private ConnectionPool createPool(final String pgUrl,
+                                      final String userName,
+                                      final String password) {
         final String pgUrlWithoutPool = R2dbcPgUrlParser.withoutConnectionPool(pgUrl);
         Validators.notBlank(userName, "userName");
         Validators.notBlank(password, "password");

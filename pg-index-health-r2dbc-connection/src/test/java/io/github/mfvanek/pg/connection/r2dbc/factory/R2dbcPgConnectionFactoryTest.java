@@ -10,22 +10,24 @@
 
 package io.github.mfvanek.pg.connection.r2dbc.factory;
 
+import io.github.mfvanek.pg.connection.HighAvailabilityPgConnection;
 import io.github.mfvanek.pg.connection.PgConnection;
+import io.github.mfvanek.pg.connection.PrimaryHostDeterminerImpl;
 import io.github.mfvanek.pg.connection.factory.ConnectionCredentials;
+import io.github.mfvanek.pg.connection.factory.HighAvailabilityPgConnectionFactoryImpl;
 import io.github.mfvanek.pg.connection.fixtures.support.LogsCaptor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
-import io.github.mfvanek.pg.connection.r2dbc.R2dbcPgConnection;
 import io.github.mfvanek.pg.connection.r2dbc.support.R2dbcAwareTestBase;
-import io.r2dbc.pool.ConnectionPool;
-import io.r2dbc.spi.ConnectionFactory;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 
@@ -40,8 +42,8 @@ class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
     @Test
     void forUrlShouldCreateWorkingConnection() {
         final ConnectionCredentials credentials = getConnectionCredentials();
-        try (LogsCaptor logsCaptor = new LogsCaptor(R2dbcPgConnectionFactory.class, Level.FINEST)) {
-            final PgConnection pgConnection = pgConnectionFactory.forUrl(getR2dbcUrl(), credentials.getUserName(), credentials.getPassword());
+        try (LogsCaptor logsCaptor = new LogsCaptor(R2dbcPgConnectionFactory.class, Level.FINEST);
+             PgConnection pgConnection = pgConnectionFactory.forUrl(getR2dbcUrl(), credentials.getUserName(), credentials.getPassword())) {
             assertThat(pgConnection.getHost())
                 .isEqualTo(getHost())
                 .satisfies(h -> assertThat(h.getPgUrl()).isEqualTo(getR2dbcUrl()));
@@ -57,8 +59,8 @@ class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
     void forUrlShouldReplaceConnectionPoolAndMaskCredentials() {
         final ConnectionCredentials credentials = getConnectionCredentials();
         final String pgUrl = getR2dbcUrl().replace("r2dbc:postgresql://", "r2dbc:pool:postgresql://other_user:secret@") + "?maxSize=3";
-        try (LogsCaptor logsCaptor = new LogsCaptor(R2dbcPgConnectionFactory.class, Level.FINEST)) {
-            final PgConnection pgConnection = pgConnectionFactory.forUrl(pgUrl, credentials.getUserName(), credentials.getPassword());
+        try (LogsCaptor logsCaptor = new LogsCaptor(R2dbcPgConnectionFactory.class, Level.FINEST);
+             PgConnection pgConnection = pgConnectionFactory.forUrl(pgUrl, credentials.getUserName(), credentials.getPassword())) {
             assertThat(pgConnection.getHost())
                 .isEqualTo(getHost())
                 .satisfies(h -> assertThat(h.getPgUrl()).isEqualTo(pgUrl));
@@ -71,76 +73,78 @@ class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
         }
     }
 
+    @SuppressWarnings("ConstantConditions")
     @Test
-    void forUrlShouldValidateUrlBeforeCreatingPool() {
-        final CountingPgConnectionFactory countingFactory = new CountingPgConnectionFactory();
-        assertThatThrownBy(() -> countingFactory.forUrl("r2dbc:postgresql:failover://host-1,host-2/db_name", "user", "password"))
+    void forUrlWithInvalidArguments() {
+        assertThatThrownBy(() -> pgConnectionFactory.forUrl(null, "user", "password"))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("pgUrl cannot be null");
+        assertThatThrownBy(() -> pgConnectionFactory.forUrl("r2dbc:postgresql:failover://host-1,host-2/db_name", "user", "password"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl couldn't contain multiple hosts");
-        assertThatThrownBy(() -> countingFactory.forUrl("jdbc:postgresql://localhost:5432/postgres", "user", "password"))
+        assertThatThrownBy(() -> pgConnectionFactory.forUrl("jdbc:postgresql://localhost:5432/postgres", "user", "password"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl has invalid format");
-        assertThatThrownBy(() -> countingFactory.forUrl(" ", "user", "password"))
+        assertThatThrownBy(() -> pgConnectionFactory.forUrl(" ", "user", "password"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl cannot be blank");
-        assertThat(countingFactory.createdPools)
-            .hasValue(0);
+        assertThatThrownBy(() -> pgConnectionFactory.forUrl("r2dbc:postgresql://localhost:5432/postgres", " ", "password"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("userName cannot be blank");
+        assertThatThrownBy(() -> pgConnectionFactory.forUrl("r2dbc:postgresql://localhost:5432/postgres", "user", " "))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("password cannot be blank");
     }
 
     @Test
-    void connectionFactoryForShouldSetStatementTimeout() {
+    void closeShouldCloseOnlyPoolsCreatedByFactory() {
         final ConnectionCredentials credentials = getConnectionCredentials();
-        final SqlQuery query = SqlQuery.of("show statement_timeout");
-        final PgConnection withDefaultStatementTimeout = R2dbcPgConnection.of(
-            pgConnectionFactory.connectionFactoryFor(getR2dbcUrl(), credentials.getUserName(), credentials.getPassword()),
-            getHost());
-        assertThat(withDefaultStatementTimeout.executeQuery(query, row -> row.getString("statement_timeout")))
+        final SqlQuery query = SqlQuery.of("select count(*) as sessions from pg_stat_activity where application_name = 'closed_with_ha_connection'");
+        final PgConnection connectionWithOwnFactory = getR2dbcPgConnection();
+        try (HighAvailabilityPgConnection ignored = new HighAvailabilityPgConnectionFactoryImpl(pgConnectionFactory, new PrimaryHostDeterminerImpl())
+            .ofUrl(getR2dbcUrl() + "?applicationName=closed_with_ha_connection", credentials.getUserName(), credentials.getPassword())) {
+            assertThat(connectionWithOwnFactory.executeQuery(query, row -> row.getLong("sessions")))
+                .containsExactly(1L);
+        }
+        // The connection factory of the user stays open
+        connectionWithOwnFactory.close();
+        Awaitility
+            .await()
+            .atMost(Duration.ofSeconds(5L))
+            .untilAsserted(() -> assertThat(connectionWithOwnFactory.executeQuery(query, row -> row.getLong("sessions")))
+                .containsExactly(0L));
+    }
+
+    @Test
+    void forUrlShouldCreatePoolWithSingleConnection() {
+        final ConnectionCredentials credentials = getConnectionCredentials();
+        final SqlQuery query = SqlQuery.of("select pg_backend_pid() as pid from pg_sleep(0.3)");
+        try (PgConnection pgConnection = pgConnectionFactory.forUrl(getR2dbcUrl(), credentials.getUserName(), credentials.getPassword())) {
+            final CompletableFuture<List<Long>> concurrentQuery = CompletableFuture.supplyAsync(() -> pgConnection.executeQuery(query, row -> row.getLong("pid")));
+            assertThat(pgConnection.executeQuery(query, row -> row.getLong("pid")))
+                .as("both queries are executed in the same session")
+                .isEqualTo(concurrentQuery.join());
+        }
+    }
+
+    @Test
+    void forUrlShouldSetStatementTimeout() {
+        assertThat(getStatementTimeout(pgConnectionFactory, ""))
             .containsExactly("4min");
-        final PgConnection withCustomStatementTimeout = R2dbcPgConnection.of(
-            new R2dbcPgConnectionFactory(Duration.ofSeconds(3L)).connectionFactoryFor(getR2dbcUrl(), credentials.getUserName(), credentials.getPassword()),
-            getHost());
-        assertThat(withCustomStatementTimeout.executeQuery(query, row -> row.getString("statement_timeout")))
+        final R2dbcPgConnectionFactory withCustomTimeout = new R2dbcPgConnectionFactory(Duration.ofSeconds(3L));
+        assertThat(getStatementTimeout(withCustomTimeout, ""))
             .containsExactly("3s");
-        final PgConnection withStatementTimeoutFromUrl = R2dbcPgConnection.of(
-            new R2dbcPgConnectionFactory(Duration.ofSeconds(3L)).connectionFactoryFor(getR2dbcUrl() + "?statementTimeout=5s", credentials.getUserName(), credentials.getPassword()),
-            getHost());
-        assertThat(withStatementTimeoutFromUrl.executeQuery(query, row -> row.getString("statement_timeout")))
+        assertThat(getStatementTimeout(withCustomTimeout, "?statementTimeout=5s"))
             .containsExactly("5s");
-        final PgConnection withoutStatementTimeout = R2dbcPgConnection.of(
-            new R2dbcPgConnectionFactory(Duration.ofSeconds(3L), false).connectionFactoryFor(getR2dbcUrl(), credentials.getUserName(), credentials.getPassword()),
-            getHost());
-        assertThat(withoutStatementTimeout.executeQuery(query, row -> row.getString("statement_timeout")))
+        assertThat(getStatementTimeout(new R2dbcPgConnectionFactory(Duration.ofSeconds(3L), false), ""))
             .containsExactly("0");
     }
 
-    @Test
-    void connectionFactoryForShouldCreatePoolWithSingleConnection() {
-        final ConnectionFactory connectionFactory = pgConnectionFactory.connectionFactoryFor(
-            "r2dbc:pool:postgresql:failover://host-1:6432,host-2/db_name?targetServerType=primary&maxSize=5", "user", "password");
-        assertThat(connectionFactory)
-            .isInstanceOfSatisfying(ConnectionPool.class, pool -> {
-                assertThat(pool.getMetadata().getName())
-                    .isEqualTo("PostgreSQL");
-                assertThat(pool.getMetrics())
-                    .hasValueSatisfying(m -> assertThat(m.getMaxAllocatedSize()).isEqualTo(1));
-            });
-    }
-
-    @SuppressWarnings("ConstantConditions")
-    @Test
-    void connectionFactoryForWithInvalidArguments() {
-        assertThatThrownBy(() -> pgConnectionFactory.connectionFactoryFor(null, "user", "password"))
-            .isInstanceOf(NullPointerException.class)
-            .hasMessage("pgUrl cannot be null");
-        assertThatThrownBy(() -> pgConnectionFactory.connectionFactoryFor("jdbc:postgresql://localhost:5432/postgres", "user", "password"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("pgUrl has invalid format");
-        assertThatThrownBy(() -> pgConnectionFactory.connectionFactoryFor("r2dbc:postgresql://localhost:5432/postgres", " ", "password"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("userName cannot be blank");
-        assertThatThrownBy(() -> pgConnectionFactory.connectionFactoryFor("r2dbc:postgresql://localhost:5432/postgres", "user", " "))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("password cannot be blank");
+    private static List<String> getStatementTimeout(final R2dbcPgConnectionFactory factory, final String urlParameters) {
+        final ConnectionCredentials credentials = getConnectionCredentials();
+        try (PgConnection pgConnection = factory.forUrl(getR2dbcUrl() + urlParameters, credentials.getUserName(), credentials.getPassword())) {
+            return pgConnection.executeQuery(SqlQuery.of("show statement_timeout"), row -> row.getString("statement_timeout"));
+        }
     }
 
     @SuppressWarnings("ConstantConditions")
@@ -189,17 +193,6 @@ class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
             assertThatThrownBy(() -> pgConnection.executeQuery(query, parameters, row -> row.getLong("n"), queryTimeout))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageStartingWith("Timeout on blocking read");
-        }
-    }
-
-    private static final class CountingPgConnectionFactory extends R2dbcPgConnectionFactory {
-
-        private final AtomicInteger createdPools = new AtomicInteger();
-
-        @Override
-        public ConnectionFactory connectionFactoryFor(final String pgUrl, final String userName, final String password) {
-            createdPools.incrementAndGet();
-            return super.connectionFactoryFor(pgUrl, userName, password);
         }
     }
 }

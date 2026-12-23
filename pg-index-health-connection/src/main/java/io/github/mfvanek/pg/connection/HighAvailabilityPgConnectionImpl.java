@@ -72,6 +72,7 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
     @Override
     public void close() {
         executorService.shutdownNow();
+        connectionsToAllHostsInCluster.forEach(HighAvailabilityPgConnectionImpl::closeConnection);
     }
 
     /**
@@ -134,6 +135,15 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
                 LOGGER.log(Level.WARNING, e, () -> "Exception during primary detection for host " + pgConnection.getHost());
             }
         });
+    }
+
+    @SuppressWarnings("checkstyle:IllegalCatch")
+    private static void closeConnection(final PgConnection pgConnection) {
+        try {
+            pgConnection.close();
+        } catch (RuntimeException e) {
+            LOGGER.log(Level.WARNING, e, () -> "Cannot close the connection to host " + pgConnection.getHost());
+        }
     }
 
     private static void shouldContainsConnectionToPrimary(final PgConnection connectionToPrimary,

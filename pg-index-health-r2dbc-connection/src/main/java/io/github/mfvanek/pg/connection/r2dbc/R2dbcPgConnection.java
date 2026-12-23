@@ -20,6 +20,7 @@ import io.github.mfvanek.pg.connection.host.R2dbcPgUrlParser;
 import io.github.mfvanek.pg.connection.query.BindMarkers;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
+import io.r2dbc.spi.Closeable;
 import io.r2dbc.spi.Connection;
 import io.r2dbc.spi.ConnectionFactories;
 import io.r2dbc.spi.ConnectionFactory;
@@ -28,6 +29,7 @@ import io.r2dbc.spi.R2dbcException;
 import io.r2dbc.spi.Statement;
 import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
@@ -68,15 +70,20 @@ public final class R2dbcPgConnection implements PgConnection {
             coalesce(inet_server_port(), current_setting('port')::integer)::bigint as port,
             current_database()::text as database_name""";
     private static final Duration SERVER_ADDRESS_QUERY_TIMEOUT = Duration.ofSeconds(10L);
+    private static final Duration CLOSE_TIMEOUT = Duration.ofSeconds(10L);
     private static final String IPV4_MAPPED_IPV6_PREFIX = "::ffff:";
 
     private final ConnectionFactory connectionFactory;
     private final PgHost host;
+    @Nullable
+    private final Closeable ownedPool;
 
     private R2dbcPgConnection(final ConnectionFactory connectionFactory,
-                              final PgHost host) {
+                              final PgHost host,
+                              @Nullable final Closeable ownedPool) {
         this.connectionFactory = validateConnectionFactory(connectionFactory);
         this.host = Objects.requireNonNull(host, "host cannot be null");
+        this.ownedPool = ownedPool;
     }
 
     /**
@@ -147,6 +154,24 @@ public final class R2dbcPgConnection implements PgConnection {
 
     /**
      * {@inheritDoc}
+     * <p>
+     * Only a connection created with {@code ofOwned(...)} owns its connection factory.
+     *
+     * @throws io.github.mfvanek.pg.connection.exception.PgSqlException if the connection factory cannot be closed
+     * @throws IllegalStateException if the connection factory is not closed within 10 seconds or the method is called on a non-blocking thread
+     * @since 0.61.0
+     */
+    @Override
+    public void close() {
+        if (ownedPool != null) {
+            Mono.from(ownedPool.close())
+                .onErrorMap(R2dbcException.class, R2dbcExceptions::wrap)
+                .block(CLOSE_TIMEOUT);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
      */
     @Override
     public boolean equals(final Object other) {
@@ -181,13 +206,28 @@ public final class R2dbcPgConnection implements PgConnection {
 
     /**
      * Constructs a {@code PgConnection} object with given connection factory and host.
+     * <p>
+     * The connection factory belongs to the caller: closing the connection does not close it.
      *
      * @param connectionFactory a factory for connections to the physical database; must not be null
      * @param host              information about database host; must not be null
      * @return {@code PgConnection}
      */
     public static PgConnection of(final ConnectionFactory connectionFactory, final PgHost host) {
-        return new R2dbcPgConnection(connectionFactory, host);
+        return new R2dbcPgConnection(connectionFactory, host, null);
+    }
+
+    /**
+     * Constructs a {@code PgConnection} object that owns the given connection factory: closing the connection closes the connection factory.
+     *
+     * @param connectionFactory a closeable factory for connections to the physical database, e.g. a connection pool; must not be null
+     * @param host              information about database host; must not be null
+     * @param <T>               the type of the connection factory
+     * @return {@code PgConnection}
+     * @since 0.61.0
+     */
+    public static <T extends ConnectionFactory & Closeable> PgConnection ofOwned(final T connectionFactory, final PgHost host) {
+        return new R2dbcPgConnection(connectionFactory, host, connectionFactory);
     }
 
     /**

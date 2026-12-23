@@ -12,6 +12,7 @@ package io.github.mfvanek.pg.connection.jdbc;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.PrimaryHostFinder;
+import io.github.mfvanek.pg.connection.exception.PgSqlException;
 import io.github.mfvanek.pg.connection.factory.PgConnectionValidators;
 import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
 import io.github.mfvanek.pg.connection.host.PgHost;
@@ -60,10 +61,13 @@ public final class JdbcPgConnection implements PgConnection {
 
     private final DataSource dataSource;
     private final PgHost host;
+    @Nullable
+    private final AutoCloseable ownedPool;
 
-    private JdbcPgConnection(final DataSource dataSource, final PgHost host) {
+    private JdbcPgConnection(final DataSource dataSource, final PgHost host, @Nullable final AutoCloseable ownedPool) {
         this.dataSource = validateDataSource(dataSource);
         this.host = Objects.requireNonNull(host, "host cannot be null");
+        this.ownedPool = ownedPool;
     }
 
     /**
@@ -111,6 +115,26 @@ public final class JdbcPgConnection implements PgConnection {
 
     /**
      * {@inheritDoc}
+     * <p>
+     * Only a connection created with {@code ofOwned(...)} owns its data source.
+     *
+     * @throws PgSqlException if the data source cannot be closed
+     * @since 0.61.0
+     */
+    @Override
+    @SuppressWarnings("checkstyle:IllegalCatch")
+    public void close() {
+        if (ownedPool != null) {
+            try {
+                ownedPool.close();
+            } catch (Exception e) {
+                throw new PgSqlException(e.getMessage(), null, e);
+            }
+        }
+    }
+
+    /**
+     * {@inheritDoc}
      */
     @Override
     public boolean equals(final Object other) {
@@ -145,6 +169,8 @@ public final class JdbcPgConnection implements PgConnection {
 
     /**
      * Constructs a {@code PgConnection} object with given dataSource and host.
+     * <p>
+     * The data source belongs to the caller: closing the connection does not close it.
      *
      * @param dataSource a factory for connections to the physical database; must not be null
      * @param host       information about database host; must not be null
@@ -153,7 +179,20 @@ public final class JdbcPgConnection implements PgConnection {
      * @see PgHost
      */
     public static PgConnection of(final DataSource dataSource, final PgHost host) {
-        return new JdbcPgConnection(dataSource, host);
+        return new JdbcPgConnection(dataSource, host, null);
+    }
+
+    /**
+     * Constructs a {@code PgConnection} object that owns the given dataSource: closing the connection closes the data source.
+     *
+     * @param dataSource a closeable factory for connections to the physical database, e.g. a connection pool; must not be null
+     * @param host       information about database host; must not be null
+     * @param <T>        the type of the data source
+     * @return {@code PgConnection}
+     * @since 0.61.0
+     */
+    public static <T extends DataSource & AutoCloseable> PgConnection ofOwned(final T dataSource, final PgHost host) {
+        return new JdbcPgConnection(dataSource, host, dataSource);
     }
 
     /**
@@ -227,7 +266,7 @@ public final class JdbcPgConnection implements PgConnection {
                                     final Predicate<PgConnection> check) {
         // A short-lived data source: it is closed right after the check
         try (BasicDataSource dataSourceToHost = PgConnectionHelper.createDataSource(pgUrl, userName, password)) {
-            return check.test(new JdbcPgConnection(dataSourceToHost, host));
+            return check.test(of(dataSourceToHost, host));
         } catch (SQLException ex) {
             throw JdbcExceptions.wrap(ex);
         }

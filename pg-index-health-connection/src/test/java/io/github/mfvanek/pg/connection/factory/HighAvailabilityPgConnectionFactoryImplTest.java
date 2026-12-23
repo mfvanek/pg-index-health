@@ -17,6 +17,7 @@ import io.github.mfvanek.pg.connection.fixtures.support.LogsCaptor;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
@@ -160,6 +161,31 @@ class HighAvailabilityPgConnectionFactoryImplTest {
             .satisfies(e -> assertThat(e.getSuppressed())
                 .extracting(Throwable::getMessage)
                 .containsExactly("host-1 is unreachable", "host-2 is unreachable"));
+    }
+
+    @Test
+    void shouldCloseCreatedConnectionsOnError() {
+        final List<PgConnection> createdConnections = new ArrayList<>();
+        final HighAvailabilityPgConnectionFactory failingFactory = new HighAvailabilityPgConnectionFactoryImpl((pgUrl, userName, password) -> {
+            if (pgUrl.contains("host-3")) {
+                throw new IllegalStateException("cannot create a connection to host-3");
+            }
+            final PgConnection connection = connectionTo(pgUrl);
+            doAnswer(i -> {
+                throw new IllegalStateException("cannot close " + connection.getHost().getName());
+            }).when(connection).close();
+            createdConnections.add(connection);
+            return connection;
+        }, primaryHostDeterminer);
+        assertThatThrownBy(() -> failingFactory.ofUrl("jdbc:postgresql://host-1:6432,host-2:6432,host-3:6432/db_name", "postgres", "postgres"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("cannot create a connection to host-3")
+            .satisfies(e -> assertThat(e.getSuppressed())
+                .extracting(Throwable::getMessage)
+                .containsExactly("cannot close host-1", "cannot close host-2"));
+        assertThat(createdConnections)
+            .hasSize(2)
+            .allSatisfy(c -> verify(c).close());
     }
 
     @Test

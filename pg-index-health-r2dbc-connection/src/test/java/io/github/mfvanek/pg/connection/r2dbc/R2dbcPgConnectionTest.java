@@ -21,6 +21,7 @@ import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
 import io.github.mfvanek.pg.connection.r2dbc.factory.R2dbcPgConnectionFactory;
 import io.github.mfvanek.pg.connection.r2dbc.support.R2dbcAwareTestBase;
+import io.r2dbc.pool.ConnectionPool;
 import io.r2dbc.spi.Connection;
 import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.R2dbcException;
@@ -52,6 +53,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+@SuppressWarnings("checkstyle:ClassFanOutComplexity")
 class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
 
     @Test
@@ -237,21 +239,21 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     @Test
     void executeQueryShouldFailOnTimeout() {
         final ConnectionCredentials credentials = getConnectionCredentials();
-        // A single pooled connection with a statement timeout greater than the timeout of the first query
-        final ConnectionFactory connectionFactory = new R2dbcPgConnectionFactory()
-            .connectionFactoryFor(getR2dbcUrl() + "?statementTimeout=1500ms", credentials.getUserName(), credentials.getPassword());
-        final PgConnection connection = R2dbcPgConnection.of(connectionFactory, getHost());
         final SqlQuery query = SqlQuery.of("select pg_sleep(5)::text as s");
         final DbRowExtractor<String> extractor = row -> row.getString("s");
         final Map<String, Object> parameters = Map.of();
         final Duration queryTimeout = Duration.ofMillis(500L);
-        assertThatThrownBy(() -> connection.executeQuery(query, parameters, extractor, queryTimeout))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessageStartingWith("Timeout on blocking read");
+        // The statement timeout is greater than the timeout of the query
+        try (PgConnection connection = new R2dbcPgConnectionFactory()
+            .forUrl(getR2dbcUrl() + "?statementTimeout=1500ms", credentials.getUserName(), credentials.getPassword())) {
+            assertThatThrownBy(() -> connection.executeQuery(query, parameters, extractor, queryTimeout))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageStartingWith("Timeout on blocking read");
 
-        // The database cancels the timed out query by statement_timeout, so the single pooled connection is free again
-        assertThat(connection.executeQuery(SqlQuery.of("select 1 as n"), row -> row.getLong("n")))
-            .containsExactly(1L);
+            // The database cancels the timed out query by statement_timeout, so the single connection of the pool is free again
+            assertThat(connection.executeQuery(SqlQuery.of("select 1 as n"), row -> row.getLong("n")))
+                .containsExactly(1L);
+        }
     }
 
     @Test
@@ -307,6 +309,21 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
             .hasMessage("timeout must be positive");
     }
 
+    @Test
+    void closeShouldCloseOnlyOwnedConnectionFactory() {
+        final ConnectionPool poolMock = mock(ConnectionPool.class);
+        R2dbcPgConnection.of(poolMock, getHost()).close();
+        verifyNoInteractions(poolMock);
+
+        final R2dbcException error = mock(R2dbcException.class);
+        when(poolMock.close())
+            .thenReturn(Mono.error(error));
+        final PgConnection owningConnection = R2dbcPgConnection.ofOwned(poolMock, getHost());
+        assertThatThrownBy(owningConnection::close)
+            .isInstanceOf(PgSqlException.class)
+            .hasCause(error);
+    }
+
     @SuppressWarnings("ConstantConditions")
     @Test
     void equalsAndHashCode() {
@@ -344,7 +361,7 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     @Test
     void equalsHashCodeShouldAdhereContracts() {
         EqualsVerifier.forClass(R2dbcPgConnection.class)
-            .withIgnoredFields("connectionFactory")
+            .withIgnoredFields("connectionFactory", "ownedPool")
             .verify();
     }
 

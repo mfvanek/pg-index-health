@@ -95,4 +95,12 @@
         <exclude name="ConstructorCallsOverridableMethod"/> <!-- useless -->
         <exclude name="AvoidCatchingGenericException"/> <!-- useless -->
     </rule>
+
+    <!-- The default types and PgConnection: usually it does not own its pool, so there is nothing to close -->
+    <rule ref="category/java/errorprone.xml/CloseResource">
+        <properties>
+            <property name="allowedResourceTypes"
+                      value="java.io.ByteArrayOutputStream,java.io.ByteArrayInputStream,java.io.StringWriter,java.io.CharArrayWriter,java.util.stream.Stream,java.util.stream.IntStream,java.util.stream.LongStream,java.util.stream.DoubleStream,io.github.mfvanek.pg.connection.PgConnection"/>
+        </properties>
+    </rule>
 </ruleset>

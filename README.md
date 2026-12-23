@@ -61,6 +61,8 @@ Add one of the connection artifacts below to connect to the database
   The Spring Boot starter brings the artifact transitively.
 * `JdbcPgConnectionFactory` creates a connection with its own single-connection pool (Apache Commons DBCP2) from a URL.
   `JdbcPgConnection.of(...)` and `JdbcPgConnection.ofUrl(...)` wrap your own `javax.sql.DataSource`.
+* Close connections created by the factory: `close()` closes their pools. A `DataSource` passed to `of(...)` or `ofUrl(...)` is never closed
+  (see the [migration guide](doc/migration/v.0.61.0/closing-connections.md)).
 * Each query is limited to 120 seconds by default, also with your own `DataSource`; to execute your own query longer,
   pass the timeout to `PgConnection.executeQuery(query, parameters, extractor, queryTimeout)`. Checks always use the default timeout.
   The timeout does not include the time to get a connection from your `DataSource`: limit it in its settings (e.g. `loginTimeout` in the URL).
@@ -79,6 +81,7 @@ Add one of the connection artifacts below to connect to the database
 * Add the `io.github.mfvanek:pg-index-health-r2dbc-connection` artifact and the R2DBC driver `org.postgresql:r2dbc-postgresql`
   (the driver is not brought transitively).
 * `R2dbcPgConnectionFactory` creates a connection with its own single-connection pool (r2dbc-pool) from a URL; a `pool:` in the URL is replaced with it.
+  Close connections created by the factory in the same way as for JDBC.
 * Each query is limited to 120 seconds by default, including the time to connect; another timeout is passed in the same way as for JDBC.
 * `R2dbcPgConnectionFactory` also sets `statementTimeout` to 240 seconds unless the URL sets it. For longer queries use `new R2dbcPgConnectionFactory(statementTimeout)`:
   the value must be from 1 millisecond to about 24.8 days (`Integer.MAX_VALUE` milliseconds, the limit of `statement_timeout` in PostgreSQL).

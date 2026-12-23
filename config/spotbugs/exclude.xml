@@ -12,6 +12,11 @@
             <Class name="io.github.mfvanek.pg.connection.r2dbc.R2dbcPgConnection"/>
         </Or>
     </Match>
+    <!-- The original exception is rethrown after closing the created connections -->
+    <Match>
+        <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
+        <Class name="io.github.mfvanek.pg.connection.factory.HighAvailabilityPgConnectionFactoryImpl"/>
+    </Match>
     <!-- The query text comes from SqlQuery written by developers; all values are bound as parameters -->
     <Match>
         <Bug pattern="SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING"/>

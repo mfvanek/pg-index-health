@@ -39,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -214,7 +215,7 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
     @Test
     void equalsHashCodeShouldAdhereContracts() {
         EqualsVerifier.forClass(JdbcPgConnection.class)
-            .withIgnoredFields("dataSource")
+            .withIgnoredFields("dataSource", "ownedPool")
             .verify();
     }
 
@@ -268,6 +269,23 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
         final String urlWithMultipleHosts = getUrl().replaceFirst("(//[^/]+)/", "$1,unreachable-host:5432/");
         assertThat(JdbcPgConnection.ofUrl(getDataSource(), urlWithMultipleHosts, getUserName(), getPassword()).getHost())
             .isEqualTo(getHost());
+    }
+
+    @Test
+    void closeShouldCloseOnlyOwnedDataSource() throws SQLException {
+        final BasicDataSource dataSourceMock = mock(BasicDataSource.class);
+        JdbcPgConnection.of(dataSourceMock, getHost()).close();
+        verifyNoInteractions(dataSourceMock);
+
+        JdbcPgConnection.ofOwned(dataSourceMock, getHost()).close();
+        verify(dataSourceMock).close();
+
+        doThrow(new SQLException("Cannot close connection pool")).when(dataSourceMock).close();
+        final PgConnection owningConnection = JdbcPgConnection.ofOwned(dataSourceMock, getHost());
+        assertThatThrownBy(owningConnection::close)
+            .isInstanceOf(PgSqlException.class)
+            .hasMessage("Cannot close connection pool")
+            .hasCauseInstanceOf(SQLException.class);
     }
 
     @Test

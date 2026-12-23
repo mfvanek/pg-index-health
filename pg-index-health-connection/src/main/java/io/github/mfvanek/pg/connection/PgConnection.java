@@ -21,12 +21,14 @@ import java.util.Map;
 
 /**
  * A connection to a specific PostgreSQL host that executes queries without exposing the nature of the driver.
+ * <p>
+ * A connection created by a {@link io.github.mfvanek.pg.connection.factory.PgConnectionFactory} owns its connection pool: close it when it is no longer needed.
  *
  * @author Ivan Vakhrushev
  * @see HostAware
  * @see PgHost
  */
-public interface PgConnection extends HostAware {
+public interface PgConnection extends HostAware, AutoCloseable {
 
     /**
      * The default timeout of a query execution: 2 minutes.
@@ -85,4 +87,14 @@ public interface PgConnection extends HostAware {
     default <T> List<T> executeQuery(final SqlQuery query, final DbRowExtractor<T> extractor) {
         return executeQuery(query, Map.of(), extractor);
     }
+
+    /**
+     * Closes the connection pool if this connection owns it; otherwise does nothing.
+     * <p>
+     * A connection that owns its pool must not be used after closing.
+     *
+     * @since 0.61.0
+     */
+    @Override
+    void close();
 }
