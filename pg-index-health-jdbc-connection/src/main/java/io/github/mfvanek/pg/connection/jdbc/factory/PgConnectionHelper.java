@@ -14,6 +14,8 @@ import io.github.mfvanek.pg.connection.host.PgUrlValidators;
 import io.github.mfvanek.pg.model.validation.Validators;
 import org.apache.commons.dbcp2.BasicDataSource;
 
+import java.time.Duration;
+
 /**
  * Utility class for creating and configuring PostgreSQL data sources.
  * <p>
@@ -21,6 +23,9 @@ import org.apache.commons.dbcp2.BasicDataSource;
  * instances with PostgreSQL-specific connection settings and credentials.
  */
 public final class PgConnectionHelper {
+
+    private static final String LOGIN_TIMEOUT_SECONDS = "10";
+    private static final Duration VALIDATION_TIMEOUT = Duration.ofSeconds(5L);
 
     private PgConnectionHelper() {
         throw new UnsupportedOperationException();
@@ -34,6 +39,9 @@ public final class PgConnectionHelper {
      * <p>
      * The connection pool is configured with a maximum of one active connection,
      * one idle connection, and one open prepared statement.
+     * <p>
+     * Connecting and logging in to the database is limited to 10 seconds unless the URL sets {@code loginTimeout};
+     * the validation of a pooled connection is limited to 5 seconds.
      *
      * @param pgUrl    PostgreSQL JDBC connection URL; must not be blank and must be valid
      * @param userName database username; must not be blank
@@ -59,7 +67,10 @@ public final class PgConnectionHelper {
         dataSource.setDriverClassName("org.postgresql.Driver");
         dataSource.setUsername(userName);
         dataSource.setPassword(password);
-        dataSource.setValidationQuery("select 1");
+        // Without a validation query the pool calls Connection.isValid(): unlike a query, it fails in time even if the host has stopped answering
+        dataSource.setValidationQueryTimeout(VALIDATION_TIMEOUT);
+        // The driver prefers the value from the URL
+        dataSource.addConnectionProperty("loginTimeout", LOGIN_TIMEOUT_SECONDS);
         dataSource.setMaxTotal(1);
         dataSource.setMaxIdle(1);
         dataSource.setMaxOpenPreparedStatements(1);

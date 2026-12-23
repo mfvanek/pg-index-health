@@ -15,7 +15,9 @@ import org.apache.commons.dbcp2.BasicDataSource;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.Locale;
+import java.util.Map;
 import javax.sql.DataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,7 +41,9 @@ class PgConnectionHelperTest {
                 assertThat(ds.getDriverClassName()).isEqualTo("org.postgresql.Driver");
                 assertThat(ds.getUserName()).isEqualTo("postgres_user");
                 assertThat(ds.getPassword()).isEqualTo("postgres_pwd");
-                assertThat(ds.getValidationQuery()).isEqualTo("select 1");
+                assertThat(ds.getValidationQuery()).isNull();
+                assertThat(ds.getValidationQueryTimeoutDuration()).isEqualTo(Duration.ofSeconds(5L));
+                assertThat(ds).extracting("connectionProperties").isEqualTo(Map.of("loginTimeout", "10"));
                 assertThat(ds.getMaxTotal()).isEqualTo(1);
                 assertThat(ds.getMaxIdle()).isEqualTo(1);
                 assertThat(ds.getMaxOpenPreparedStatements()).isEqualTo(1);

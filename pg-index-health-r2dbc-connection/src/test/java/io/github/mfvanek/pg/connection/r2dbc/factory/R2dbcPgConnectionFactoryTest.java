@@ -20,7 +20,11 @@ import io.r2dbc.pool.ConnectionPool;
 import io.r2dbc.spi.ConnectionFactory;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.time.Duration;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -88,9 +92,14 @@ class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
         final ConnectionCredentials credentials = getConnectionCredentials();
         final SqlQuery query = SqlQuery.of("show statement_timeout");
         final PgConnection withDefaultStatementTimeout = R2dbcPgConnection.of(
-            new R2dbcPgConnectionFactory(Duration.ofSeconds(3L)).connectionFactoryFor(getR2dbcUrl(), credentials.getUserName(), credentials.getPassword()),
+            pgConnectionFactory.connectionFactoryFor(getR2dbcUrl(), credentials.getUserName(), credentials.getPassword()),
             getHost());
         assertThat(withDefaultStatementTimeout.executeQuery(query, row -> row.getString("statement_timeout")))
+            .containsExactly("4min");
+        final PgConnection withCustomStatementTimeout = R2dbcPgConnection.of(
+            new R2dbcPgConnectionFactory(Duration.ofSeconds(3L)).connectionFactoryFor(getR2dbcUrl(), credentials.getUserName(), credentials.getPassword()),
+            getHost());
+        assertThat(withCustomStatementTimeout.executeQuery(query, row -> row.getString("statement_timeout")))
             .containsExactly("3s");
         final PgConnection withStatementTimeoutFromUrl = R2dbcPgConnection.of(
             new R2dbcPgConnectionFactory(Duration.ofSeconds(3L)).connectionFactoryFor(getR2dbcUrl() + "?statementTimeout=5s", credentials.getUserName(), credentials.getPassword()),
@@ -169,12 +178,18 @@ class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
     }
 
     @Test
-    void forUrlShouldUseTimeoutOfFactory() {
-        final PgConnection pgConnection = new R2dbcPgConnectionFactory(Duration.ofSeconds(3L))
-            .forUrl("r2dbc:postgresql://localhost:5432/postgres", "user", "password");
-        assertThat(pgConnection)
-            .hasToString("R2dbcPgConnection{host=PgHostImpl{pgUrl='r2dbc:postgresql://localhost:5432/postgres', hostName=localhost, port=5432, maybePrimary=true}, " +
-                "timeout=PT3S}");
+    void executeQueryShouldFailOnTimeoutWhenHostDoesNotAnswer() throws IOException {
+        // Connections are accepted by the operating system, but nobody reads from them
+        try (ServerSocket silentHost = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
+            final PgConnection pgConnection = pgConnectionFactory.forUrl(
+                "r2dbc:postgresql://" + silentHost.getInetAddress().getHostAddress() + ':' + silentHost.getLocalPort() + "/postgres", "user", "password");
+            final SqlQuery query = SqlQuery.of("select 1 as n");
+            final Map<String, Object> parameters = Map.of();
+            final Duration queryTimeout = Duration.ofMillis(500L);
+            assertThatThrownBy(() -> pgConnection.executeQuery(query, parameters, row -> row.getLong("n"), queryTimeout))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageStartingWith("Timeout on blocking read");
+        }
     }
 
     private static final class CountingPgConnectionFactory extends R2dbcPgConnectionFactory {

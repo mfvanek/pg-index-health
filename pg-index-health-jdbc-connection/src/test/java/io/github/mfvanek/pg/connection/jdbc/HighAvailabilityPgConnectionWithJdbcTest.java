@@ -13,12 +13,19 @@ package io.github.mfvanek.pg.connection.jdbc;
 import io.github.mfvanek.pg.connection.HighAvailabilityPgConnection;
 import io.github.mfvanek.pg.connection.HighAvailabilityPgConnectionImpl;
 import io.github.mfvanek.pg.connection.PgConnection;
+import io.github.mfvanek.pg.connection.PrimaryHostDeterminerImpl;
+import io.github.mfvanek.pg.connection.factory.HighAvailabilityPgConnectionFactoryImpl;
 import io.github.mfvanek.pg.connection.fixtures.support.LogsCaptor;
+import io.github.mfvanek.pg.connection.host.HostAware;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.connection.jdbc.factory.JdbcPgConnectionFactory;
 import io.github.mfvanek.pg.connection.jdbc.support.DatabaseAwareTestBase;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.time.Duration;
 import java.util.List;
 import java.util.logging.Level;
@@ -45,6 +52,23 @@ class HighAvailabilityPgConnectionWithJdbcTest extends DatabaseAwareTestBase {
                     .hasSize(2)
                     .containsExactlyInAnyOrder(primary, replica)
                     .isUnmodifiable();
+            }
+        }
+    }
+
+    @Test
+    void shouldSkipHostThatDoesNotAnswer() throws IOException {
+        // Connections are accepted by the operating system, but nobody reads from them. An IP address goes before "localhost" in alphabetical order
+        try (ServerSocket silentHost = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
+            final String silentHostUrl = "jdbc:postgresql://" + silentHost.getInetAddress().getHostAddress() + ':' + silentHost.getLocalPort() +
+                "/postgres?sslmode=disable&loginTimeout=1";
+            try (HighAvailabilityPgConnection haPgConnection = new HighAvailabilityPgConnectionFactoryImpl(new JdbcPgConnectionFactory(), new PrimaryHostDeterminerImpl())
+                .ofUrls(List.of(silentHostUrl, getUrl()), getUserName(), getPassword())) {
+                assertThat(haPgConnection.getConnectionToPrimary().getHost())
+                    .isEqualTo(getHost());
+                assertThat(haPgConnection.getConnectionsToAllHostsInCluster())
+                    .extracting(HostAware::getHost)
+                    .containsExactlyInAnyOrder(PgHostImpl.ofUrl(silentHostUrl), getHost());
             }
         }
     }

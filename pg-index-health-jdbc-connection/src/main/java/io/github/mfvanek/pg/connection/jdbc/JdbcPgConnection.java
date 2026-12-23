@@ -12,6 +12,7 @@ package io.github.mfvanek.pg.connection.jdbc;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.PrimaryHostFinder;
+import io.github.mfvanek.pg.connection.factory.PgConnectionValidators;
 import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
@@ -28,6 +29,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -39,6 +41,14 @@ import javax.sql.DataSource;
 
 /**
  * A JDBC implementation of {@code PgConnection} interface on top of a {@link DataSource} with awareness of real host.
+ * <p>
+ * The result of a query is awaited for no longer than the given timeout: when it expires, the driver cancels the query on the server.
+ * The timeout is rounded up to a whole second and limited to about 24.8 days ({@link Integer#MAX_VALUE} milliseconds).
+ * If the server does not answer at all, the query fails 10 seconds later and the JDBC connection is closed.
+ * <p>
+ * The timeout does not include the time to get a connection from the {@link DataSource}: limit it in the settings of your data source
+ * (e.g. with the {@code loginTimeout} parameter of the PostgreSQL JDBC driver, which is not set by default,
+ * and with the maximum time to wait for a connection from the pool).
  *
  * @author Ivan Vakhrushev
  * @see PgConnection
@@ -70,14 +80,18 @@ public final class JdbcPgConnection implements PgConnection {
     @Override
     public <T> List<T> executeQuery(final SqlQuery query,
                                     final Map<String, ?> parameters,
-                                    final DbRowExtractor<T> extractor) {
+                                    final DbRowExtractor<T> extractor,
+                                    final Duration queryTimeout) {
         Objects.requireNonNull(query, "query cannot be null");
         Objects.requireNonNull(extractor, "extractor cannot be null");
+        PgConnectionValidators.timeoutIsPositive(queryTimeout);
         final List<Object> values = query.resolveParameterValues(parameters);
         final String sql = query.render(BindMarkers.QUESTION_MARK);
         LOGGER.fine(() -> String.format(Locale.ROOT, "Executing query on host %s with parameters %s: %s", host.getName(), values, sql));
         try (Connection connection = dataSource.getConnection();
+             QueryTimeLimit timeLimit = QueryTimeLimit.of(connection, queryTimeout);
              PreparedStatement statement = connection.prepareStatement(sql)) {
+            timeLimit.applyTo(statement);
             for (int i = 0; i < values.size(); ++i) {
                 statement.setObject(i + 1, values.get(i));
             }

@@ -25,6 +25,10 @@ import javax.sql.DataSource;
  * Provides methods to create PostgreSQL-specific database connections and data sources.
  * This class utilizes internal helper methods to configure and construct {@link PgConnection}
  * and {@link DataSource} instances based on provided connection details.
+ * <p>
+ * Every created connection gets its own connection pool with a single connection.
+ * Connecting and logging in to the database takes no longer than 10 seconds,
+ * unless the URL sets the {@code loginTimeout} parameter of the PostgreSQL JDBC driver.
  *
  * @see JdbcPgConnection
  * @since 0.61.0
@@ -57,6 +61,9 @@ public class JdbcPgConnectionFactory implements PgConnectionFactory {
      * Provides a {@link DataSource} object configured with the specified PostgreSQL connection URL,
      * username, and password. The returned {@code DataSource} can be used to manage and obtain
      * database connections efficiently.
+     * <p>
+     * Unless the URL sets {@code loginTimeout}, it is equal to 10 seconds. For a URL with several hosts it covers connecting to all of them,
+     * so set {@code connectTimeout} less than {@code loginTimeout} in such a URL: otherwise an unreachable host takes the whole time.
      *
      * @param pgUrl the connection URL to the PostgreSQL database; must not be null or blank
      * @param userName the username for database authentication; must not be null or blank

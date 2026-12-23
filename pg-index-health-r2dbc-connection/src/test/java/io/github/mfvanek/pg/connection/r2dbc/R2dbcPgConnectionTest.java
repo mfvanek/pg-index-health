@@ -72,17 +72,6 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
         assertThatThrownBy(() -> R2dbcPgConnection.of(connectionFactory, null))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("host cannot be null");
-        assertThatThrownBy(() -> R2dbcPgConnection.of(connectionFactory, host, null))
-            .isInstanceOf(NullPointerException.class)
-            .hasMessage("timeout cannot be null");
-        final Duration zero = Duration.ZERO;
-        assertThatThrownBy(() -> R2dbcPgConnection.of(connectionFactory, host, zero))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("timeout must be positive");
-        final Duration negative = Duration.ofMillis(-1L);
-        assertThatThrownBy(() -> R2dbcPgConnection.of(connectionFactory, host, negative))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("timeout must be positive");
 
         assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(null, "r2dbc:postgresql://localhost:5432/postgres", null, null))
             .isInstanceOf(NullPointerException.class)
@@ -251,16 +240,17 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
         // A single pooled connection with a statement timeout greater than the timeout of the first query
         final ConnectionFactory connectionFactory = new R2dbcPgConnectionFactory()
             .connectionFactoryFor(getR2dbcUrl() + "?statementTimeout=1500ms", credentials.getUserName(), credentials.getPassword());
-        final PgConnection impatientConnection = R2dbcPgConnection.of(connectionFactory, getHost(), Duration.ofMillis(500L));
+        final PgConnection connection = R2dbcPgConnection.of(connectionFactory, getHost());
         final SqlQuery query = SqlQuery.of("select pg_sleep(5)::text as s");
         final DbRowExtractor<String> extractor = row -> row.getString("s");
-        assertThatThrownBy(() -> impatientConnection.executeQuery(query, extractor))
+        final Map<String, Object> parameters = Map.of();
+        final Duration queryTimeout = Duration.ofMillis(500L);
+        assertThatThrownBy(() -> connection.executeQuery(query, parameters, extractor, queryTimeout))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageStartingWith("Timeout on blocking read");
 
         // The database cancels the timed out query by statement_timeout, so the single pooled connection is free again
-        final PgConnection patientConnection = R2dbcPgConnection.of(connectionFactory, getHost(), Duration.ofSeconds(10L));
-        assertThat(patientConnection.executeQuery(SqlQuery.of("select 1 as n"), row -> row.getLong("n")))
+        assertThat(connection.executeQuery(SqlQuery.of("select 1 as n"), row -> row.getLong("n")))
             .containsExactly(1L);
     }
 
@@ -312,6 +302,9 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
         assertThatThrownBy(() -> connection.executeQuery(query, Map.of(), null))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("extractor cannot be null");
+        assertThatThrownBy(() -> connection.executeQuery(query, Map.of(), extractor, Duration.ZERO))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("timeout must be positive");
     }
 
     @SuppressWarnings("ConstantConditions")
@@ -351,7 +344,7 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     @Test
     void equalsHashCodeShouldAdhereContracts() {
         EqualsVerifier.forClass(R2dbcPgConnection.class)
-            .withIgnoredFields("connectionFactory", "timeout")
+            .withIgnoredFields("connectionFactory")
             .verify();
     }
 
@@ -359,7 +352,6 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     void toStringTest() {
         final PgConnection connection = R2dbcPgConnection.of(getConnectionFactory(), PgHostImpl.ofUrl("r2dbc:postgresql://user:password@primary:5432"));
         assertThat(connection)
-            .hasToString("R2dbcPgConnection{host=PgHostImpl{pgUrl='r2dbc:postgresql://*****@primary:5432', hostName=primary, port=5432, maybePrimary=true}, " +
-                "timeout=PT10M}");
+            .hasToString("R2dbcPgConnection{host=PgHostImpl{pgUrl='r2dbc:postgresql://*****@primary:5432', hostName=primary, port=5432, maybePrimary=true}}");
     }
 }

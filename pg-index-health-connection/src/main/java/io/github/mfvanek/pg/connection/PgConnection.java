@@ -15,6 +15,7 @@ import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -28,7 +29,16 @@ import java.util.Map;
 public interface PgConnection extends HostAware {
 
     /**
+     * The default timeout of a query execution: 2 minutes.
+     *
+     * @since 0.61.0
+     */
+    Duration DEFAULT_QUERY_TIMEOUT = Duration.ofMinutes(2L);
+
+    /**
      * Executes the given query with the given values of named parameters and maps every row of the result.
+     * <p>
+     * The default timeout is used.
      *
      * @param query      the query to execute; must not be null
      * @param parameters the values of named parameters used in the query; must not be null
@@ -37,9 +47,29 @@ public interface PgConnection extends HostAware {
      * @return a list of mapped rows; never null
      * @throws IllegalArgumentException if the query uses a parameter that is not specified
      * @throws io.github.mfvanek.pg.connection.exception.PgSqlException if a database access error occurs
+     * @see #DEFAULT_QUERY_TIMEOUT
      * @since 0.61.0
      */
-    <T> List<T> executeQuery(SqlQuery query, Map<String, ?> parameters, DbRowExtractor<T> extractor);
+    default <T> List<T> executeQuery(final SqlQuery query, final Map<String, ?> parameters, final DbRowExtractor<T> extractor) {
+        return executeQuery(query, parameters, extractor, DEFAULT_QUERY_TIMEOUT);
+    }
+
+    /**
+     * Executes the given query with the given timeout.
+     * <p>
+     * Whether the time to connect to the database is included in the timeout depends on the implementation.
+     *
+     * @param query        the query to execute; must not be null
+     * @param parameters   the values of named parameters used in the query; must not be null
+     * @param extractor    the extractor used to map each row of the query result; must not be null
+     * @param queryTimeout the maximum time to wait for the result of the query; must be positive
+     * @param <T>          the type of the result
+     * @return a list of mapped rows; never null
+     * @throws IllegalArgumentException if the query uses a parameter that is not specified or the timeout is not positive
+     * @throws io.github.mfvanek.pg.connection.exception.PgSqlException if a database access error occurs
+     * @since 0.61.0
+     */
+    <T> List<T> executeQuery(SqlQuery query, Map<String, ?> parameters, DbRowExtractor<T> extractor, Duration queryTimeout);
 
     /**
      * Executes the given query without named parameters and maps every row of the result.

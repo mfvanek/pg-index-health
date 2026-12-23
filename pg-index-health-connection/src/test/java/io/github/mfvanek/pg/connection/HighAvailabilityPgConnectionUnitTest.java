@@ -86,7 +86,7 @@ class HighAvailabilityPgConnectionUnitTest {
             Awaitility
                 .await()
                 .atMost(Duration.ofSeconds(10L))
-                .untilAsserted(() -> verify(firstConnectionMocks.pgConnection, atLeast(10)).executeQuery(any(), any()));
+                .untilAsserted(() -> verify(firstConnectionMocks.pgConnection, atLeast(10)).executeQuery(any(), any(), any(), any()));
         }
     }
 
@@ -137,12 +137,12 @@ class HighAvailabilityPgConnectionUnitTest {
 
     private static void initMocks(final ConnectionMocks connectionMocks, final boolean primary) {
         connectionMocks.primary.set(primary);
-        when(connectionMocks.pgConnection.executeQuery(any(), any()))
+        when(connectionMocks.pgConnection.executeQuery(any(), any(), any(), any()))
             .thenAnswer(invocation -> List.of(connectionMocks.primary.get()));
     }
 
     private static void initMocksWithException(final ConnectionMocks connectionMocks) {
-        when(connectionMocks.pgConnection.executeQuery(any(), any()))
+        when(connectionMocks.pgConnection.executeQuery(any(), any(), any(), any()))
             .thenThrow(RuntimeException.class);
     }
 

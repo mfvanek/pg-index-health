@@ -13,12 +13,15 @@ package io.github.mfvanek.pg.connection.factory;
 import io.github.mfvanek.pg.connection.HighAvailabilityPgConnection;
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.PrimaryHostDeterminer;
+import io.github.mfvanek.pg.connection.fixtures.support.LogsCaptor;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
 
 import static io.github.mfvanek.pg.connection.support.PgConnectionMocks.connectionTo;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -146,7 +149,35 @@ class HighAvailabilityPgConnectionFactoryImplTest {
         when(primaryHostDeterminer.isPrimary(any(PgConnection.class))).thenReturn(Boolean.FALSE);
         assertThatThrownBy(() -> connectionFactory.ofUrl("jdbc:postgresql://host-1:6432,host-2:6432/db_name", "postgres", "postgres"))
             .isInstanceOf(NoSuchElementException.class)
-            .hasMessageStartingWith("Connection to primary host not found in ");
+            .hasMessageStartingWith("Connection to primary host not found in ")
+            .satisfies(e -> assertThat(e.getSuppressed()).isEmpty());
+
+        when(primaryHostDeterminer.isPrimary(any(PgConnection.class)))
+            .thenThrow(new IllegalStateException("host-1 is unreachable"), new IllegalStateException("host-2 is unreachable"));
+        assertThatThrownBy(() -> connectionFactory.ofUrl("jdbc:postgresql://host-1:6432,host-2:6432/db_name", "postgres", "postgres"))
+            .isInstanceOf(NoSuchElementException.class)
+            .hasMessageStartingWith("Connection to primary host not found in ")
+            .satisfies(e -> assertThat(e.getSuppressed())
+                .extracting(Throwable::getMessage)
+                .containsExactly("host-1 is unreachable", "host-2 is unreachable"));
+    }
+
+    @Test
+    void shouldSkipFailedHostWhileLookingForPrimary() {
+        when(primaryHostDeterminer.isPrimary(any(PgConnection.class)))
+            .thenThrow(new IllegalStateException("host-1 is unreachable"))
+            .thenReturn(Boolean.TRUE);
+        try (LogsCaptor logsCaptor = new LogsCaptor(HighAvailabilityPgConnectionFactoryImpl.class, Level.WARNING);
+             HighAvailabilityPgConnection haPgConnection = connectionFactory.ofUrl("jdbc:postgresql://host-1:6432,host-2:6432/db_name", "postgres", "postgres")) {
+            assertThat(haPgConnection.getConnectionToPrimary().getHost().getName())
+                .isEqualTo("host-2");
+            assertThat(haPgConnection.getConnectionsToAllHostsInCluster())
+                .extracting(c -> c.getHost().getName())
+                .containsExactlyInAnyOrder("host-1", "host-2");
+            assertThat(logsCaptor.getLogs())
+                .extracting(LogRecord::getMessage)
+                .containsExactly("Host host-1:6432 is skipped while looking for the primary: its role cannot be determined");
+        }
     }
 
     @Test

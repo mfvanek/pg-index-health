@@ -25,6 +25,7 @@ import org.mockito.MockedConstruction;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -126,6 +127,24 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
     }
 
     @Test
+    void executeQueryShouldFailOnTimeout() throws SQLException {
+        final SqlQuery query = SqlQuery.of("select pg_sleep(5)::text as s");
+        final DbRowExtractor<String> extractor = row -> row.getString("s");
+        final PgConnection connection = getJdbcPgConnection();
+        final Map<String, Object> parameters = Map.of();
+        final Duration queryTimeout = Duration.ofMillis(100L);
+        assertThatThrownBy(() -> connection.executeQuery(query, parameters, extractor, queryTimeout))
+            .isInstanceOf(PgSqlException.class)
+            .hasFieldOrPropertyWithValue("sqlState", "57014");
+
+        try (Connection connectionFromPool = getDataSource().getConnection()) {
+            assertThat(connectionFromPool.getNetworkTimeout())
+                .as("the pool does not reset the network timeout itself")
+                .isZero();
+        }
+    }
+
+    @Test
     void executeQueryShouldFailWhenParameterIsNotSpecified() {
         final DataSource dataSourceMock = mock(DataSource.class);
         final PgConnection connection = JdbcPgConnection.of(dataSourceMock, getHost());
@@ -153,6 +172,9 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
         assertThatThrownBy(() -> connection.executeQuery(query, Map.of(), null))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("extractor cannot be null");
+        assertThatThrownBy(() -> connection.executeQuery(query, Map.of(), extractor, Duration.ZERO))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("timeout must be positive");
     }
 
     @SuppressWarnings("ConstantConditions")
