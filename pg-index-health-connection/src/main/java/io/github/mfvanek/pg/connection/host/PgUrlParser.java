@@ -90,14 +90,17 @@ public sealed interface PgUrlParser permits AbstractPgUrlParser {
     String buildCommonUrlToPrimary(Set<String> pgUrls, Map<String, String> urlParameters);
 
     /**
-     * Hides credentials ({@code user:password@}) in the given URL, so it can be logged safely.
+     * Hides credentials ({@code user:password@}) and values of the {@code password} and {@code sslpassword} parameters (ignoring case)
+     * in the given URL, so it can be logged safely.
      * <p>
-     * For example, {@code r2dbc:postgresql://user:secret@host:5432/db} turns into {@code r2dbc:postgresql://*****@host:5432/db}.
-     * Parameters of the URL are not changed. The characters {@code /}, {@code ?} and {@code #} in the user name and password
+     * For example, {@code r2dbc:postgresql://user:secret@host:5432/db} turns into {@code r2dbc:postgresql://*****@host:5432/db}
+     * and {@code jdbc:postgresql://host:5432/db?user=x&password=secret} turns into {@code jdbc:postgresql://host:5432/db?user=x&password=*****}.
+     * Other parameters of the URL, including {@code user}, are not changed.
+     * The characters {@code /}, {@code ?} and {@code #} in the user name and password before the host
      * must be percent-encoded, as the drivers require; otherwise the credentials cannot be found in the URL.
      *
      * @param pgUrl the PostgreSQL connection URL; must be valid and non-blank
-     * @return the URL with masked credentials or the given URL if it has no credentials
+     * @return the URL with masked credentials and passwords or the given URL if it has none of them
      * @since 0.61.0
      */
     String maskCredentials(String pgUrl);

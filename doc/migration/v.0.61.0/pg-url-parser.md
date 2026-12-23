@@ -7,7 +7,7 @@ It is now a sealed interface for URLs of any supported driver, and each driver h
 
 | Class              | Accepted URLs                                                                                                    | Static methods |
 |--------------------|------------------------------------------------------------------------------------------------------------------|----------------|
-| `JdbcPgUrlParser`  | `jdbc:postgresql://host1:port1,host2:port2/db?params`                                                            | `supports`, `buildCommonUrlToPrimary` |
+| `JdbcPgUrlParser`  | `jdbc:postgresql://host1:port1,host2:port2/db?params`                                                            | `supports`, `buildCommonUrlToPrimary`, `maskCredentials` |
 | `R2dbcPgUrlParser` | `r2dbc:postgresql://host:port/db`, `r2dbc:postgresql:failover://host1:port1,host2:port2/db`, the same with `r2dbcs:` and `pool:` | `supports`, `buildCommonUrlToPrimary`, `maskCredentials`, `withoutConnectionPool` |
 
 Use the utility class when the kind of URL is known, and `PgUrlParser.forUrl(pgUrl)` otherwise:
@@ -65,7 +65,8 @@ IPv6 addresses (`[::1]:5432`) are not supported by either parser.
 - `extractNameWithPortAndUrlForEachHost(...)` keeps the credentials of an R2DBC URL (`user:password@`) in the URL of each host,
   so that it can be used to connect like the original URL.
 - `PgHostImpl.toString()` masks the user name and password given before the host (`r2dbc:postgresql://*****@host:5432/db`).
-  A password given as a URL parameter (`?password=...`) is not masked. `PgHostImpl.getPgUrl()` returns the URL unchanged.
+  Values of the `password` and `sslpassword` URL parameters are masked too (`?password=*****`).
+  `PgHostImpl.getPgUrl()` returns the URL unchanged.
 
 ### Migration
 

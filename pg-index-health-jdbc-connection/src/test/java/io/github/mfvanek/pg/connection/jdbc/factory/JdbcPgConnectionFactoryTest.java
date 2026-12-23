@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.logging.Level;
+import java.util.logging.LogRecord;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,13 +27,18 @@ class JdbcPgConnectionFactoryTest {
 
     @Test
     void forUrlTest() {
-        try (LogsCaptor ignored = new LogsCaptor(JdbcPgConnectionFactory.class, Level.FINEST)) {
+        try (LogsCaptor logsCaptor = new LogsCaptor(JdbcPgConnectionFactory.class, Level.FINEST)) {
             final PgConnection pgConnection = pgConnectionFactory.forUrl(
-                "jdbc:postgresql://localhost:5432/postgres?prepareThreshold=0&preparedStatementCacheQueries=0", "postgres", "postgres");
+                "jdbc:postgresql://localhost:5432/postgres?prepareThreshold=0&password=secret&preparedStatementCacheQueries=0", "postgres", "postgres");
             assertThat(pgConnection)
                 .isNotNull()
                 .extracting(c -> c.getHost().getPgUrl())
-                .isEqualTo("jdbc:postgresql://localhost:5432/postgres?prepareThreshold=0&preparedStatementCacheQueries=0");
+                .isEqualTo("jdbc:postgresql://localhost:5432/postgres?prepareThreshold=0&password=secret&preparedStatementCacheQueries=0");
+            assertThat(logsCaptor.getLogs())
+                .extracting(LogRecord::getMessage)
+                .containsExactly("Creating PgConnection with pgUrl = " +
+                    "jdbc:postgresql://localhost:5432/postgres?prepareThreshold=0&password=*****&preparedStatementCacheQueries=0, " +
+                    "userName = postgres, password = *****");
         }
     }
 }

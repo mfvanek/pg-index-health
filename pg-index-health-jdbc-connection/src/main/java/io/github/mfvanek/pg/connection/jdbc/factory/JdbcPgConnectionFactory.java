@@ -12,6 +12,7 @@ package io.github.mfvanek.pg.connection.jdbc.factory;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.factory.PgConnectionFactory;
+import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
 
@@ -47,9 +48,8 @@ public class JdbcPgConnectionFactory implements PgConnectionFactory {
                                final String userName,
                                final String password) {
         final DataSource dataSource = dataSourceFor(pgUrl, userName, password);
-        // Log only after validation: a valid JDBC URL cannot contain credentials, while an invalid one (e.g. an R2DBC URL) may
         LOGGER.fine(() -> String.format(Locale.ROOT, "Creating %s with pgUrl = %s, userName = %s, password = %s",
-            PgConnection.class.getSimpleName(), pgUrl, userName, "*****"));
+            PgConnection.class.getSimpleName(), JdbcPgUrlParser.maskCredentials(pgUrl), userName, "*****"));
         return JdbcPgConnection.of(dataSource, PgHostImpl.ofUrl(pgUrl));
     }
 

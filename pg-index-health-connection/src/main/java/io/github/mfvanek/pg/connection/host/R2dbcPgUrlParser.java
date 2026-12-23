@@ -83,10 +83,11 @@ public final class R2dbcPgUrlParser {
     }
 
     /**
-     * Hides credentials ({@code user:password@}) in the given URL, so it can be logged safely.
+     * Hides credentials ({@code user:password@}) and values of the {@code password} and {@code sslPassword} parameters (ignoring case)
+     * in the given URL, so it can be logged safely.
      *
      * @param pgUrl the PostgreSQL R2DBC connection URL; must be valid and non-blank
-     * @return the URL with masked credentials or the given URL if it has no credentials
+     * @return the URL with masked credentials and passwords or the given URL if it has none of them
      * @see PgUrlParser#maskCredentials(String)
      */
     public static String maskCredentials(final String pgUrl) {

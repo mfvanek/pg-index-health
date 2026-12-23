@@ -97,6 +97,11 @@ class PgHostImplTest {
     void toStringTest() {
         assertThat(PgHostImpl.ofUrl("jdbc:postgresql://primary:5432"))
             .hasToString("PgHostImpl{pgUrl='jdbc:postgresql://primary:5432', hostName=primary, port=5432, maybePrimary=true}");
+        final PgHost hostWithPassword = PgHostImpl.ofUrl("jdbc:postgresql://primary:5432/db_name?user=x&password=secret");
+        assertThat(hostWithPassword)
+            .hasToString("PgHostImpl{pgUrl='jdbc:postgresql://primary:5432/db_name?user=x&password=*****', hostName=primary, port=5432, maybePrimary=true}");
+        assertThat(hostWithPassword.getPgUrl())
+            .isEqualTo("jdbc:postgresql://primary:5432/db_name?user=x&password=secret");
     }
 
     @SuppressWarnings("ConstantConditions")
