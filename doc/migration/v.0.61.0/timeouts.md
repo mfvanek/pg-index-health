@@ -42,7 +42,7 @@ Create your own pool (`io.r2dbc:r2dbc-pool`) with a longer limit; closing the co
 // connectionFactory connects to pgUrl with your credentials
 ConnectionPool pool = new ConnectionPool(ConnectionPoolConfiguration.builder(connectionFactory)
     .initialSize(0)
-    .maxSize(1)
+    .maxSize(2)
     .maxCreateConnectionTime(Duration.ofSeconds(30L))
     .build());
 PgConnection pgConnection = R2dbcPgConnection.ofOwned(pool, PgHostImpl.ofUrl(pgUrl));

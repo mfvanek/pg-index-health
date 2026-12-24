@@ -44,7 +44,7 @@ class PgConnectionHelperTest {
                 assertThat(ds.getValidationQuery()).isNull();
                 assertThat(ds.getValidationQueryTimeoutDuration()).isEqualTo(Duration.ofSeconds(5L));
                 assertThat(ds).extracting("connectionProperties").isEqualTo(Map.of("loginTimeout", "10", "socketTimeout", "132"));
-                assertThat(ds.getMaxTotal()).isEqualTo(1);
+                assertThat(ds.getMaxTotal()).isEqualTo(2);
                 assertThat(ds.getMaxIdle()).isEqualTo(1);
                 assertThat(ds.getUrl())
                     .isNotBlank()

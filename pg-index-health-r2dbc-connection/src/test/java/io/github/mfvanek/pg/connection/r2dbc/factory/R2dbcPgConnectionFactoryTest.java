@@ -117,14 +117,14 @@ class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
     }
 
     @Test
-    void forUrlShouldCreatePoolWithSingleConnection() {
+    void forUrlShouldCreatePoolWithTwoConnections() {
         final ConnectionCredentials credentials = getConnectionCredentials();
-        final SqlQuery query = SqlQuery.of("select pg_backend_pid() as pid from pg_sleep(0.3)");
+        final SqlQuery query = SqlQuery.of("select pg_backend_pid() as pid from pg_sleep(0.5)");
         try (PgConnection pgConnection = pgConnectionFactory.forUrl(getR2dbcUrl(), credentials.getUserName(), credentials.getPassword())) {
             final CompletableFuture<List<Long>> concurrentQuery = CompletableFuture.supplyAsync(() -> pgConnection.executeQuery(query, row -> row.getLong("pid")));
             assertThat(pgConnection.executeQuery(query, row -> row.getLong("pid")))
-                .as("both queries are executed in the same session")
-                .isEqualTo(concurrentQuery.join());
+                .as("the queries are executed at the same time in different sessions")
+                .isNotEqualTo(concurrentQuery.join());
         }
     }
 

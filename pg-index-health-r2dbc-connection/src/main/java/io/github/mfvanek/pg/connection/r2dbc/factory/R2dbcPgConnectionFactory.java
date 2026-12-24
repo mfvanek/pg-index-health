@@ -32,7 +32,8 @@ import java.util.logging.Logger;
 /**
  * An R2DBC implementation of the {@link PgConnectionFactory} interface.
  * <p>
- * Every created connection gets its own connection pool with a single connection; closing the connection closes the pool.
+ * Every created connection gets its own connection pool; closing the connection closes the pool.
+ * The pool has up to two connections: the second one is opened only when the first one is busy, e.g. to look for the primary host during a long query.
  * The pool validates a connection on the server before giving it out, as the JDBC implementation does.
  * An attempt to connect and log in to the database takes no longer than 10 seconds; if it fails, the pool makes one more attempt.
  * The {@code connectTimeout} option in the URL does not extend this limit: if logging in takes longer, pass your own connection pool
@@ -42,7 +43,7 @@ import java.util.logging.Logger;
  * it is discovered by {@link ConnectionFactories}.
  * <p>
  * By default, the factory sets the {@code statementTimeout} option to twice the {@link PgConnection#DEFAULT_QUERY_TIMEOUT}, so the database eventually cancels
- * a query that the connection has stopped waiting for; until then the query occupies the only connection of the pool. The driver sends this option as a startup parameter of the connection.
+ * a query that the connection has stopped waiting for; until then the query occupies a connection of the pool. The driver sends this option as a startup parameter of the connection.
  * If you execute queries with a longer timeout, pass a statement timeout that is not shorter: otherwise the database cancels them earlier.
  * Disable it with {@link #R2dbcPgConnectionFactory(Duration, boolean)} if a connection pooler rejects unknown startup parameters
  * (e.g. PgBouncer without {@code statement_timeout} in {@code ignore_startup_parameters}).
@@ -135,7 +136,7 @@ public final class R2dbcPgConnectionFactory implements PgConnectionFactory {
         final ConnectionFactoryOptions options = optionsBuilder.build();
         final ConnectionPoolConfiguration poolConfiguration = ConnectionPoolConfiguration.builder(ConnectionFactories.get(options))
             .initialSize(0)
-            .maxSize(1)
+            .maxSize(2)
             .maxCreateConnectionTime(MAX_CREATE_CONNECTION_TIME)
             .validationDepth(ValidationDepth.REMOTE)
             .maxValidationTime(MAX_VALIDATION_TIME)

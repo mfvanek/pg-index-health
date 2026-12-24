@@ -43,7 +43,8 @@ public final class PgConnectionHelper {
      * The data source is configured with the PostgreSQL JDBC driver, the specified
      * connection credentials, and default connection pool settings.
      * <p>
-     * The connection pool is configured with a maximum of one active connection and one idle connection.
+     * The connection pool is configured with a maximum of two active connections and one idle connection:
+     * the second connection is opened only when the first one is busy, e.g. to look for the primary host during a long query.
      * <p>
      * Connecting and logging in to the database is limited to 10 seconds unless the URL sets {@code loginTimeout};
      * the validation of a pooled connection is limited to 5 seconds.
@@ -92,7 +93,7 @@ public final class PgConnectionHelper {
         // The driver prefers the values from the URL
         dataSource.addConnectionProperty("loginTimeout", LOGIN_TIMEOUT_SECONDS);
         dataSource.addConnectionProperty("socketTimeout", String.valueOf(SOCKET_TIMEOUT.toSeconds()));
-        dataSource.setMaxTotal(1);
+        dataSource.setMaxTotal(2);
         dataSource.setMaxIdle(1);
     }
 }

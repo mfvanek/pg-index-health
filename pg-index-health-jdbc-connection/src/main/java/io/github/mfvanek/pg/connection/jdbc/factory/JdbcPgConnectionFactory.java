@@ -23,7 +23,8 @@ import java.util.logging.Logger;
 /**
  * A JDBC implementation of the {@link PgConnectionFactory} interface.
  * <p>
- * Every created connection gets its own connection pool with a single connection; closing the connection closes the pool.
+ * Every created connection gets its own connection pool; closing the connection closes the pool.
+ * The pool has up to two connections: the second one is opened only when the first one is busy, e.g. to look for the primary host during a long query.
  * Connecting and logging in to the database takes no longer than 10 seconds,
  * unless the URL sets the {@code loginTimeout} parameter of the PostgreSQL JDBC driver.
  * Waiting for data from the server takes no longer than {@link PgConnection#DEFAULT_QUERY_TIMEOUT} plus 10%,
