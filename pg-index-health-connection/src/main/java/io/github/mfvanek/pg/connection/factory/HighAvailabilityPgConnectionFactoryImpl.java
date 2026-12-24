@@ -15,10 +15,14 @@ import io.github.mfvanek.pg.connection.HighAvailabilityPgConnectionImpl;
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.PrimaryHostDeterminer;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Implementation of {@code HighAvailabilityPgConnectionFactory} for creating connections to
@@ -26,6 +30,8 @@ import java.util.Objects;
  * the primary host and all replicas within the cluster.
  */
 public class HighAvailabilityPgConnectionFactoryImpl implements HighAvailabilityPgConnectionFactory {
+
+    private static final Logger LOGGER = Logger.getLogger(HighAvailabilityPgConnectionFactoryImpl.class.getName());
 
     private final PgConnectionFactory pgConnectionFactory;
     private final PrimaryHostDeterminer primaryHostDeterminer;
@@ -47,25 +53,51 @@ public class HighAvailabilityPgConnectionFactoryImpl implements HighAvailability
 
     /**
      * {@inheritDoc}
+     *
+     * @throws NoSuchElementException if none of the hosts is the primary; errors of the skipped hosts are suppressed in it
      */
     @Override
+    @SuppressWarnings("checkstyle:IllegalCatch")
     public HighAvailabilityPgConnection of(final ConnectionCredentials credentials) {
         Objects.requireNonNull(credentials, "credentials cannot be null");
         final Map<String, PgConnection> connectionsToAllHostsInCluster = new LinkedHashMap<>();
-        for (final Map.Entry<String, String> host : credentials.getNameWithPortAndUrlForEachHost()) {
-            connectionsToAllHostsInCluster.computeIfAbsent(host.getKey(),
-                h -> pgConnectionFactory.forUrl(host.getValue(), credentials.getUserName(), credentials.getPassword()));
+        try {
+            for (final Map.Entry<String, String> host : credentials.getNameWithPortAndUrlForEachHost()) {
+                connectionsToAllHostsInCluster.computeIfAbsent(host.getKey(),
+                    h -> pgConnectionFactory.forUrl(host.getValue(), credentials.getUserName(), credentials.getPassword()));
+            }
+            final PgConnection connectionToPrimary = findConnectionToPrimary(connectionsToAllHostsInCluster);
+            return HighAvailabilityPgConnectionImpl.of(connectionToPrimary, connectionsToAllHostsInCluster.values());
+        } catch (RuntimeException ex) {
+            connectionsToAllHostsInCluster.values().forEach(c -> closeAfterError(c, ex));
+            throw ex;
         }
-        final PgConnection connectionToPrimary = findConnectionToPrimary(connectionsToAllHostsInCluster);
-        return HighAvailabilityPgConnectionImpl.of(connectionToPrimary, connectionsToAllHostsInCluster.values());
     }
 
+    @SuppressWarnings("checkstyle:IllegalCatch")
+    private static void closeAfterError(final PgConnection connection, final RuntimeException error) {
+        try {
+            connection.close();
+        } catch (RuntimeException ex) {
+            error.addSuppressed(ex);
+        }
+    }
+
+    @SuppressWarnings("checkstyle:IllegalCatch")
     private PgConnection findConnectionToPrimary(final Map<String, PgConnection> connectionsToAllHostsInCluster) {
-        for (final PgConnection pgConnection : connectionsToAllHostsInCluster.values()) {
-            if (primaryHostDeterminer.isPrimary(pgConnection)) {
-                return pgConnection;
+        final List<RuntimeException> errors = new ArrayList<>();
+        for (final Map.Entry<String, PgConnection> host : connectionsToAllHostsInCluster.entrySet()) {
+            try {
+                if (primaryHostDeterminer.isPrimary(host.getValue())) {
+                    return host.getValue();
+                }
+            } catch (RuntimeException ex) {
+                LOGGER.log(Level.WARNING, ex, () -> "Host " + host.getKey() + " is skipped while looking for the primary: its role cannot be determined");
+                errors.add(ex);
             }
         }
-        throw new NoSuchElementException("Connection to primary host not found in " + connectionsToAllHostsInCluster);
+        final NoSuchElementException notFound = new NoSuchElementException("Connection to primary host not found in " + connectionsToAllHostsInCluster);
+        errors.forEach(notFound::addSuppressed);
+        throw notFound;
     }
 }

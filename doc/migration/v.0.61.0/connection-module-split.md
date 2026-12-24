@@ -22,7 +22,7 @@ they no longer bring JDBC and DBCP2 into the classpath.
 |-------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
 | `io.github.mfvanek.pg.connection.PgConnectionImpl`                            | `io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection`                                |
 | `io.github.mfvanek.pg.connection.factory.PgConnectionFactoryImpl`             | `io.github.mfvanek.pg.connection.jdbc.factory.JdbcPgConnectionFactory`                 |
-| `PgConnectionFactory.dataSourceFor(pgUrl, userName, password)`                | Removed from the interface; available as `JdbcPgConnectionFactory.dataSourceFor(...)`  |
+| `PgConnectionFactory.dataSourceFor(pgUrl, userName, password)`                | Removed: create a `DataSource` yourself                                                |
 | `new PgSqlException(SQLException cause)`                                      | `new PgSqlException(message, sqlState, cause)`                                         |
 | JPMS: `requires io.github.mfvanek.pg.connection` gave access to JDBC classes   | `requires io.github.mfvanek.pg.connection.jdbc` (it requires the API module transitively) |
 
@@ -79,11 +79,16 @@ final DataSource ds = factory.dataSourceFor(pgUrl, userName, password);
 // after
 import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
 import io.github.mfvanek.pg.connection.jdbc.factory.JdbcPgConnectionFactory;
+import org.postgresql.ds.PGSimpleDataSource;
 
 // userName and password are used only for a databaseUrl with several hosts: to find the primary host (null: taken from the URL)
 final PgConnection pgConnection = JdbcPgConnection.ofUrl(dataSource, databaseUrl, userName, password);
-final JdbcPgConnectionFactory factory = new JdbcPgConnectionFactory();
-final DataSource ds = factory.dataSourceFor(pgUrl, userName, password);
+final PgConnectionFactory factory = new JdbcPgConnectionFactory();
+// PgConnectionFactory no longer creates data sources: use your own connection pool or the DataSource of the driver
+final PGSimpleDataSource ds = new PGSimpleDataSource();
+ds.setUrl(pgUrl);
+ds.setUser(userName);
+ds.setPassword(password);
 ```
 
 `JdbcPgConnection.ofUrl(dataSource, databaseUrl)` is replaced with `JdbcPgConnection.ofUrl(dataSource, databaseUrl, userName, password)`.

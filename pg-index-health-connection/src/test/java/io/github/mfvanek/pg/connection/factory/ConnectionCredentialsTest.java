@@ -112,9 +112,9 @@ class ConnectionCredentialsTest {
         assertThat(credentials)
             .hasToString("ConnectionCredentials{connectionUrls=[jdbc:postgresql://localhost/postgres], userName='user', password='*****'}");
 
-        credentials = ConnectionCredentials.of(List.of(DEFAULT_URL, "jdbc:postgresql://host1:5432/postgres"), "user", "pswrd");
+        credentials = ConnectionCredentials.of(List.of(DEFAULT_URL, "jdbc:postgresql://host1:5432/postgres?password=secret"), "user", "pswrd");
         assertThat(credentials)
-            .hasToString("ConnectionCredentials{connectionUrls=[jdbc:postgresql://host1:5432/postgres, jdbc:postgresql://localhost/postgres], userName='user', password='*****'}");
+            .hasToString("ConnectionCredentials{connectionUrls=[jdbc:postgresql://host1:5432/postgres?password=*****, jdbc:postgresql://localhost/postgres], userName='user', password='*****'}");
 
         credentials = ConnectionCredentials.of(List.of("r2dbc:postgresql://other:secret@host1:5432/postgres", "r2dbc:postgresql://host2:5432/postgres"), "user", "pswrd");
         assertThat(credentials)

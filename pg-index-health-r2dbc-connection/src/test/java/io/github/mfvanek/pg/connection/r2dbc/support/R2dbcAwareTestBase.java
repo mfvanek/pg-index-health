@@ -15,9 +15,12 @@ import io.github.mfvanek.pg.connection.factory.ConnectionCredentials;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.r2dbc.R2dbcPgConnection;
-import io.github.mfvanek.pg.connection.r2dbc.factory.R2dbcPgConnectionFactory;
 import io.github.mfvanek.pg.testing.PostgreSqlContainerWrapper;
+import io.r2dbc.pool.ConnectionPool;
+import io.r2dbc.pool.ConnectionPoolConfiguration;
+import io.r2dbc.spi.ConnectionFactories;
 import io.r2dbc.spi.ConnectionFactory;
+import io.r2dbc.spi.ConnectionFactoryOptions;
 
 /**
  * Base class for tests that query the PostgreSQL container through R2DBC.
@@ -73,6 +76,14 @@ public abstract class R2dbcAwareTestBase {
     }
 
     private static ConnectionFactory createConnectionFactory() {
-        return new R2dbcPgConnectionFactory().connectionFactoryFor(getR2dbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        final ConnectionFactoryOptions options = ConnectionFactoryOptions.parse(getR2dbcUrl())
+            .mutate()
+            .option(ConnectionFactoryOptions.USER, POSTGRES.getUsername())
+            .option(ConnectionFactoryOptions.PASSWORD, POSTGRES.getPassword())
+            .build();
+        return new ConnectionPool(ConnectionPoolConfiguration.builder(ConnectionFactories.get(options))
+            .initialSize(0)
+            .maxSize(1)
+            .build());
     }
 }

@@ -174,6 +174,8 @@ class R2dbcPgUrlParserTest {
             .isEqualTo("r2dbc:postgresql://host-1:5432/@db_name");
         assertThat(R2dbcPgUrlParser.maskCredentials("r2dbc:postgresql://host-1?user=a@b"))
             .isEqualTo("r2dbc:postgresql://host-1?user=a@b");
+        assertThat(R2dbcPgUrlParser.maskCredentials("r2dbc:postgresql://user:secret@host-1/db_name?sslPassword=secret&sslMode=require"))
+            .isEqualTo("r2dbc:postgresql://*****@host-1/db_name?sslPassword=*****&sslMode=require");
         assertThatThrownBy(() -> R2dbcPgUrlParser.maskCredentials(null))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("pgUrl cannot be null");

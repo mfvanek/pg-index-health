@@ -40,8 +40,8 @@ public final class PgConnectionMocks {
         final PgConnection pgConnection = connectionTo(pgUrl);
         final DbRow row = mock(DbRow.class);
         when(row.getBoolean("is_primary")).thenReturn(primary);
-        when(pgConnection.executeQuery(any(), any()))
-            .thenAnswer(invocation -> List.of(invocation.<DbRowExtractor<Boolean>>getArgument(1).extractData(row)));
+        when(pgConnection.executeQuery(any(), any(), any(), any()))
+            .thenAnswer(invocation -> List.of(invocation.<DbRowExtractor<Boolean>>getArgument(2).extractData(row)));
         return pgConnection;
     }
 }
