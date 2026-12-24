@@ -48,7 +48,7 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
         Objects.requireNonNull(connectionToPrimary, "connectionToPrimary");
         final Set<PgConnection> defensiveCopy = Set.copyOf(Objects.requireNonNull(connectionsToAllHostsInCluster, "connectionsToAllHostsInCluster"));
         shouldContainsConnectionToPrimary(connectionToPrimary, defensiveCopy);
-        this.executorService = Executors.newSingleThreadScheduledExecutor();
+        this.executorService = Executors.newSingleThreadScheduledExecutor(HighAvailabilityPgConnectionImpl::newPrimaryUpdaterThread);
         this.cachedConnectionToPrimary = new AtomicReference<>(connectionToPrimary);
         this.connectionsToAllHostsInCluster = defensiveCopy;
         this.connectionsToClose.addAll(connectionsToAllHostsInCluster);
@@ -118,6 +118,13 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
         final HighAvailabilityPgConnectionImpl highAvailabilityPgConnection = new HighAvailabilityPgConnectionImpl(connectionToPrimary, connectionsToAllHostsInCluster, primaryHostDeterminer);
         highAvailabilityPgConnection.startPrimaryUpdater(primaryRefreshIntervalMilliseconds);
         return highAvailabilityPgConnection;
+    }
+
+    private static Thread newPrimaryUpdaterThread(final Runnable task) {
+        final Thread thread = new Thread(task, "pg-index-health-primary-updater");
+        // A connection that is not closed must not prevent the JVM from exiting
+        thread.setDaemon(true);
+        return thread;
     }
 
     private void startPrimaryUpdater(final long primaryRefreshIntervalMilliseconds) {

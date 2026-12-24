@@ -76,6 +76,10 @@ class HighAvailabilityPgConnectionImplTest {
                     .isUnmodifiable();
                 assertThat(haPgConnection.getConnectionToPrimary())
                     .isSameAs(primary);
+                assertThat(Thread.getAllStackTraces().keySet())
+                    .filteredOn(thread -> "pg-index-health-primary-updater".equals(thread.getName()))
+                    .isNotEmpty()
+                    .allMatch(Thread::isDaemon);
             }
         }
     }

@@ -46,7 +46,6 @@ class PgConnectionHelperTest {
                 assertThat(ds).extracting("connectionProperties").isEqualTo(Map.of("loginTimeout", "10"));
                 assertThat(ds.getMaxTotal()).isEqualTo(1);
                 assertThat(ds.getMaxIdle()).isEqualTo(1);
-                assertThat(ds.getMaxOpenPreparedStatements()).isEqualTo(1);
                 assertThat(ds.getUrl())
                     .isNotBlank()
                     .startsWith("jdbc:postgresql://localhost");

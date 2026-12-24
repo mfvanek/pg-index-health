@@ -14,6 +14,9 @@ Previously the pools created by the factories were never closed: each closed `Hi
 
 If one of the connections cannot be closed, `HighAvailabilityPgConnection.close()` logs a warning and closes the others.
 
+The background thread that looks for the current primary is a daemon thread named `pg-index-health-primary-updater`:
+a `HighAvailabilityPgConnection` that is not closed no longer prevents the JVM from exiting.
+
 `JdbcPgConnectionFactory` (formerly `PgConnectionFactoryImpl`) is `final`.
 
 ### How to migrate
