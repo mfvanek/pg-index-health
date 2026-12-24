@@ -8,12 +8,12 @@ A host that accepts a connection but never answers no longer blocks the library 
 |--------------------------------------------------------------------|---------------------------------|-----------------------------------------------------------------------|
 | A query via `JdbcPgConnection`                                     | not limited                     | 120 seconds (`PgConnection.DEFAULT_QUERY_TIMEOUT`), as in `R2dbcPgConnection` |
 | Connecting and logging in, pool of `JdbcPgConnectionFactory`       | not limited                     | 10 seconds, unless the URL sets `loginTimeout`                        |
-| Connecting and logging in, pool of `R2dbcPgConnectionFactory`      | new in 0.61.0                   | 10 seconds                                                            |
+| Connecting and logging in, pool of `R2dbcPgConnectionFactory`      | new in 0.61.0                   | 10 seconds for an attempt, up to two attempts                         |
 | The query of `PrimaryHostDeterminerImpl`                           | not limited                     | 10 seconds                                                            |
 | `HighAvailabilityPgConnectionFactory` when a host is unreachable   | failed with the error of the host, if the host was checked before the primary | skips the host with a warning in the log; the host stays in the cluster |
 
-A JDBC query that exceeds the timeout fails with `PgSqlException` and SQLSTATE `57014`.
-If the host has stopped answering, the query fails 10 seconds after the timeout, and the JDBC connection is closed.
+A query that exceeds the timeout fails with `PgSqlException` and SQLSTATE `57014` in both drivers.
+If the host has stopped answering, a JDBC query fails 10 seconds after the timeout, and the JDBC connection is closed.
 A shorter network timeout (e.g. `socketTimeout` in the URL) still applies.
 
 If no host is the primary, `HighAvailabilityPgConnectionFactory` throws `NoSuchElementException`, and the errors of the hosts are suppressed in it.
@@ -21,7 +21,7 @@ This includes the case when all hosts are unreachable or the password is wrong: 
 
 ### How to migrate
 
-**Queries longer than 120 seconds.** The timeout applies to each query separately. Pass a longer one to your own query:
+**Queries longer than 120 seconds.** The timeout applies to each query separately. Pass a longer one to your own query, up to 24 hours (`PgConnection.MAX_QUERY_TIMEOUT`):
 
 ```java
 pgConnection.executeQuery(query, parameters, extractor, Duration.ofMinutes(5L));

@@ -44,7 +44,7 @@ import javax.sql.DataSource;
  * A JDBC implementation of {@code PgConnection} interface on top of a {@link DataSource} with awareness of real host.
  * <p>
  * The result of a query is awaited for no longer than the given timeout: when it expires, the driver cancels the query on the server.
- * The timeout is rounded up to a whole second and limited to about 24.8 days ({@link Integer#MAX_VALUE} milliseconds).
+ * The timeout is rounded up to a whole second and limited to {@link PgConnection#MAX_QUERY_TIMEOUT}.
  * If the server does not answer at all, the query fails 10 seconds later and the JDBC connection is closed.
  * <p>
  * The timeout does not include the time to get a connection from the {@link DataSource}: limit it in the settings of your data source

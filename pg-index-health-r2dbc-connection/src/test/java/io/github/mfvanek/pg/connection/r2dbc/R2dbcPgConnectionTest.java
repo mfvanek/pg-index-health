@@ -25,6 +25,7 @@ import io.r2dbc.pool.ConnectionPool;
 import io.r2dbc.spi.Connection;
 import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.R2dbcException;
+import io.r2dbc.spi.R2dbcNonTransientResourceException;
 import io.r2dbc.spi.Result;
 import io.r2dbc.spi.Row;
 import io.r2dbc.spi.RowMetadata;
@@ -37,9 +38,11 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.concurrent.TimeoutException;
 import java.util.function.BiFunction;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -247,13 +250,47 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
         try (PgConnection connection = new R2dbcPgConnectionFactory()
             .forUrl(getR2dbcUrl() + "?statementTimeout=1500ms", credentials.getUserName(), credentials.getPassword())) {
             assertThatThrownBy(() -> connection.executeQuery(query, parameters, extractor, queryTimeout))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageStartingWith("Timeout on blocking read");
+                .isInstanceOf(PgSqlException.class)
+                .hasMessage("The query is not completed within PT0.5S")
+                .hasFieldOrPropertyWithValue("sqlState", "57014");
 
             // The database cancels the timed out query by statement_timeout, so the single connection of the pool is free again
             assertThat(connection.executeQuery(SqlQuery.of("select 1 as n"), row -> row.getLong("n")))
                 .containsExactly(1L);
         }
+    }
+
+    @Test
+    void executeQueryShouldAcceptVeryLongTimeout() {
+        assertThat(getR2dbcPgConnection().executeQuery(SqlQuery.of("select 1 as n"), Map.of(), row -> row.getLong("n"), ChronoUnit.FOREVER.getDuration()))
+            .containsExactly(1L);
+    }
+
+    @Test
+    void executeQueryShouldFailWhenConnectionCannotBeObtained() {
+        final SqlQuery query = SqlQuery.of("select 1 as n");
+        final DbRowExtractor<Long> extractor = row -> row.getLong("n");
+        final ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
+        // The pool reports a timeout of connecting in this way
+        doReturn(Mono.error(new TimeoutException("host does not answer")), Mono.error(new R2dbcNonTransientResourceException("wrong password", "28P01")))
+            .when(connectionFactoryMock).create();
+        final PgConnection connectionWithMock = R2dbcPgConnection.of(connectionFactoryMock, getHost());
+        assertThatThrownBy(() -> connectionWithMock.executeQuery(query, extractor))
+            .isInstanceOf(PgSqlException.class)
+            .hasMessage("Cannot get a connection: host does not answer")
+            .hasFieldOrPropertyWithValue("sqlState", null)
+            .hasCauseInstanceOf(TimeoutException.class);
+        assertThatThrownBy(() -> connectionWithMock.executeQuery(query, extractor))
+            .isInstanceOf(PgSqlException.class)
+            .hasMessage("wrong password")
+            .hasFieldOrPropertyWithValue("sqlState", "28P01");
+
+        final ConnectionCredentials credentials = getConnectionCredentials();
+        final PgConnection closedConnection = new R2dbcPgConnectionFactory().forUrl(getR2dbcUrl(), credentials.getUserName(), credentials.getPassword());
+        closedConnection.close();
+        assertThatThrownBy(() -> closedConnection.executeQuery(query, extractor))
+            .isInstanceOf(PgSqlException.class)
+            .hasMessage("Cannot get a connection: Pool has been shut down");
     }
 
     @Test
@@ -317,11 +354,14 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
 
         final R2dbcException error = mock(R2dbcException.class);
         when(poolMock.close())
-            .thenReturn(Mono.error(error));
+            .thenReturn(Mono.error(error), Mono.error(new TimeoutException()));
         final PgConnection owningConnection = R2dbcPgConnection.ofOwned(poolMock, getHost());
         assertThatThrownBy(owningConnection::close)
             .isInstanceOf(PgSqlException.class)
             .hasCause(error);
+        assertThatThrownBy(owningConnection::close)
+            .isInstanceOf(PgSqlException.class)
+            .hasMessage("The connection factory is not closed within PT10S");
     }
 
     @SuppressWarnings("ConstantConditions")

@@ -13,6 +13,7 @@ package io.github.mfvanek.pg.connection.r2dbc.factory;
 import io.github.mfvanek.pg.connection.HighAvailabilityPgConnection;
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.PrimaryHostDeterminerImpl;
+import io.github.mfvanek.pg.connection.exception.PgSqlException;
 import io.github.mfvanek.pg.connection.factory.ConnectionCredentials;
 import io.github.mfvanek.pg.connection.factory.HighAvailabilityPgConnectionFactoryImpl;
 import io.github.mfvanek.pg.connection.fixtures.support.LogsCaptor;
@@ -191,8 +192,9 @@ class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
             final Map<String, Object> parameters = Map.of();
             final Duration queryTimeout = Duration.ofMillis(500L);
             assertThatThrownBy(() -> pgConnection.executeQuery(query, parameters, row -> row.getLong("n"), queryTimeout))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageStartingWith("Timeout on blocking read");
+                .isInstanceOf(PgSqlException.class)
+                .hasMessage("The query is not completed within PT0.5S")
+                .hasFieldOrPropertyWithValue("sqlState", "57014");
         }
     }
 }

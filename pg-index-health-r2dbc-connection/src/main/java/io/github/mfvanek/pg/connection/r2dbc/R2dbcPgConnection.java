@@ -12,6 +12,7 @@ package io.github.mfvanek.pg.connection.r2dbc;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.PrimaryHostFinder;
+import io.github.mfvanek.pg.connection.exception.PgSqlException;
 import io.github.mfvanek.pg.connection.factory.PgConnectionValidators;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
@@ -33,10 +34,12 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
 
@@ -56,6 +59,7 @@ import java.util.logging.Logger;
  * If you pass a {@link ConnectionFactory} of your application with a connection pool, the next query of the application
  * may get this connection and wait for the query to finish. Set {@code statementTimeout} of that connection factory
  * not greater than the timeout or use a separate connection factory: {@code R2dbcPgConnectionFactory} sets the statement timeout by default.
+ * When the database cancels such a query later, nobody waits for its result, so Reactor logs the error as dropped ({@code onErrorDropped}).
  *
  * @author Ivan Vakhrushev
  * @see PgConnection
@@ -71,6 +75,7 @@ public final class R2dbcPgConnection implements PgConnection {
             current_database()::text as database_name""";
     private static final Duration SERVER_ADDRESS_QUERY_TIMEOUT = Duration.ofSeconds(10L);
     private static final Duration CLOSE_TIMEOUT = Duration.ofSeconds(10L);
+    private static final String QUERY_CANCELED = "57014";
     private static final String IPV4_MAPPED_IPV6_PREFIX = "::ffff:";
 
     private final ConnectionFactory connectionFactory;
@@ -99,7 +104,9 @@ public final class R2dbcPgConnection implements PgConnection {
      * <p>
      * The timeout includes the time to connect to the database.
      *
-     * @throws IllegalStateException if the result is not received within the timeout or the method is called on a non-blocking thread
+     * @throws PgSqlException        if the query fails, a connection cannot be obtained or the result is not received within the timeout
+     *                               (SQLSTATE {@code 57014} in the last case)
+     * @throws IllegalStateException if the method is called on a non-blocking thread
      */
     @Override
     public <T> List<T> executeQuery(final SqlQuery query,
@@ -131,12 +138,15 @@ public final class R2dbcPgConnection implements PgConnection {
                                       final List<Object> values,
                                       final DbRowExtractor<T> extractor) {
         final List<T> executionResult = Flux.usingWhen(
-                connectionFactory.create(),
+                Mono.from(connectionFactory.create())
+                    .onErrorMap(e -> !(e instanceof R2dbcException), e -> new PgSqlException("Cannot get a connection: " + e.getMessage(), null, e)),
                 connection -> execute(connection, sql, values, extractor),
                 Connection::close)
             .onErrorMap(R2dbcException.class, R2dbcExceptions::wrap)
             .collectList()
-            .block(timeout);
+            .timeout(Collections.min(List.of(timeout, MAX_QUERY_TIMEOUT)))
+            .onErrorMap(TimeoutException.class, e -> new PgSqlException("The query is not completed within " + timeout, QUERY_CANCELED, e))
+            .block();
         return Objects.requireNonNull(executionResult);
     }
 
@@ -157,8 +167,8 @@ public final class R2dbcPgConnection implements PgConnection {
      * <p>
      * Only a connection created with {@code ofOwned(...)} owns its connection factory.
      *
-     * @throws io.github.mfvanek.pg.connection.exception.PgSqlException if the connection factory cannot be closed
-     * @throws IllegalStateException if the connection factory is not closed within 10 seconds or the method is called on a non-blocking thread
+     * @throws PgSqlException        if the connection factory cannot be closed or is not closed within 10 seconds
+     * @throws IllegalStateException if the method is called on a non-blocking thread
      * @since 0.61.0
      */
     @Override
@@ -166,7 +176,9 @@ public final class R2dbcPgConnection implements PgConnection {
         if (ownedPool != null) {
             Mono.from(ownedPool.close())
                 .onErrorMap(R2dbcException.class, R2dbcExceptions::wrap)
-                .block(CLOSE_TIMEOUT);
+                .timeout(CLOSE_TIMEOUT)
+                .onErrorMap(TimeoutException.class, e -> new PgSqlException("The connection factory is not closed within " + CLOSE_TIMEOUT, null, e))
+                .block();
         }
     }
 

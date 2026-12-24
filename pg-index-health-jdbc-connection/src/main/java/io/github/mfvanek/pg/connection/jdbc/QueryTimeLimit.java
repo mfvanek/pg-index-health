@@ -10,6 +10,8 @@
 
 package io.github.mfvanek.pg.connection.jdbc;
 
+import io.github.mfvanek.pg.connection.PgConnection;
+
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -29,9 +31,6 @@ import java.util.List;
 final class QueryTimeLimit implements AutoCloseable {
 
     private static final Duration CANCELLATION_TIME = Duration.ofSeconds(10L);
-    // The network timeout is an int number of milliseconds
-    private static final Duration MAX_QUERY_TIMEOUT = Duration.ofMillis(Integer.MAX_VALUE).minus(CANCELLATION_TIME);
-    private static final long ALMOST_SECOND_NANOS = 999_999_999L;
 
     private final Connection connection;
     private final Duration queryTimeout;
@@ -44,7 +43,7 @@ final class QueryTimeLimit implements AutoCloseable {
     }
 
     static QueryTimeLimit of(final Connection connection, final Duration timeout) throws SQLException {
-        final Duration queryTimeout = Collections.min(List.of(timeout, MAX_QUERY_TIMEOUT));
+        final Duration queryTimeout = Collections.min(List.of(timeout, PgConnection.MAX_QUERY_TIMEOUT));
         final int networkTimeout = Math.toIntExact(queryTimeout.plus(CANCELLATION_TIME).toMillis());
         final int initialNetworkTimeout = connection.getNetworkTimeout();
         // Zero means no limit; a shorter timeout set by the user is kept
@@ -54,7 +53,7 @@ final class QueryTimeLimit implements AutoCloseable {
 
     void applyTo(final Statement statement) throws SQLException {
         // Rounded up to a whole second: zero would mean no limit
-        statement.setQueryTimeout(Math.toIntExact(queryTimeout.plusNanos(ALMOST_SECOND_NANOS).toSeconds()));
+        statement.setQueryTimeout(Math.toIntExact(queryTimeout.plusSeconds(1L).minusNanos(1L).toSeconds()));
     }
 
     @Override

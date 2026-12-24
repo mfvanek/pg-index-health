@@ -58,9 +58,9 @@ class QueryTimeLimitTest {
         when(connection.isClosed()).thenReturn(Boolean.TRUE);
         try (QueryTimeLimit timeLimit = QueryTimeLimit.of(connection, ChronoUnit.FOREVER.getDuration())) {
             timeLimit.applyTo(statement);
-            verify(statement).setQueryTimeout(2_147_474);
+            verify(statement).setQueryTimeout(86_400);
         }
         verify(connection).setNetworkTimeout(any(), anyInt());
-        verify(connection).setNetworkTimeout(any(), eq(Integer.MAX_VALUE));
+        verify(connection).setNetworkTimeout(any(), eq(86_410_000));
     }
 }

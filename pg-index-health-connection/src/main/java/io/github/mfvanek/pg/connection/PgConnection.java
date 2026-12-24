@@ -38,6 +38,13 @@ public interface PgConnection extends HostAware, AutoCloseable {
     Duration DEFAULT_QUERY_TIMEOUT = Duration.ofMinutes(2L);
 
     /**
+     * The maximum timeout of a query execution: 24 hours. A longer timeout is reduced to it.
+     *
+     * @since 0.61.0
+     */
+    Duration MAX_QUERY_TIMEOUT = Duration.ofDays(1L);
+
+    /**
      * Executes the given query with the given values of named parameters and maps every row of the result.
      * <p>
      * The default timeout is used.
@@ -64,7 +71,8 @@ public interface PgConnection extends HostAware, AutoCloseable {
      * @param query        the query to execute; must not be null
      * @param parameters   the values of named parameters used in the query; must not be null
      * @param extractor    the extractor used to map each row of the query result; must not be null
-     * @param queryTimeout the maximum time to wait for the result of the query; must be positive
+     * @param queryTimeout the maximum time to wait for the result of the query; must be positive;
+     *                     a timeout longer than {@link #MAX_QUERY_TIMEOUT} is reduced to it
      * @param <T>          the type of the result
      * @return a list of mapped rows; never null
      * @throws IllegalArgumentException if the query uses a parameter that is not specified or the timeout is not positive
