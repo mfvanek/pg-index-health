@@ -66,7 +66,8 @@ Add one of the connection artifacts below to connect to the database
 * Each query is limited to 120 seconds by default, also with your own `DataSource`; to execute your own query longer,
   pass the timeout to `PgConnection.executeQuery(query, parameters, extractor, queryTimeout)`. Checks always use the default timeout.
   The timeout does not include the time to get a connection from your `DataSource`: limit it in its settings (e.g. `loginTimeout` in the URL).
-  The factory limits connecting and logging in to 10 seconds unless the URL sets `loginTimeout`
+  The factory limits connecting and logging in to 10 seconds unless the URL sets `loginTimeout`,
+  and waiting for data from the server to 132 seconds unless the URL sets `socketTimeout`: set it for queries longer than 120 seconds
   (see the [migration guide](doc/migration/v.0.61.0/timeouts.md)).
 * URLs to a single host (`jdbc:postgresql://host:5432/db`) and to several hosts (`jdbc:postgresql://host1:5432,host2:5432/db`) are supported.
   The port of a host is optional and defaults to `5432`; credentials (`user:password@`) in the URL are not supported, as in the JDBC driver.

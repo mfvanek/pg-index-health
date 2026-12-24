@@ -26,6 +26,8 @@ import java.util.logging.Logger;
  * Every created connection gets its own connection pool with a single connection; closing the connection closes the pool.
  * Connecting and logging in to the database takes no longer than 10 seconds,
  * unless the URL sets the {@code loginTimeout} parameter of the PostgreSQL JDBC driver.
+ * Waiting for data from the server takes no longer than {@link PgConnection#DEFAULT_QUERY_TIMEOUT} plus 10%,
+ * unless the URL sets the {@code socketTimeout} parameter: set it to execute a query with a timeout longer than the default one.
  *
  * @see JdbcPgConnection
  * @since 0.61.0

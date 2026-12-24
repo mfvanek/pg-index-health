@@ -10,6 +10,7 @@
 
 package io.github.mfvanek.pg.connection.jdbc.factory;
 
+import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.host.PgUrlValidators;
 import io.github.mfvanek.pg.model.validation.Validators;
 import org.apache.commons.dbcp2.BasicDataSource;
@@ -26,6 +27,8 @@ import java.util.regex.Pattern;
 public final class PgConnectionHelper {
 
     private static final String LOGIN_TIMEOUT_SECONDS = "10";
+    // 10% longer than the default query timeout: a query must be cancelled before the connection is broken
+    private static final Duration SOCKET_TIMEOUT = PgConnection.DEFAULT_QUERY_TIMEOUT.multipliedBy(110L).dividedBy(100L);
     private static final Duration VALIDATION_TIMEOUT = Duration.ofSeconds(5L);
     private static final Pattern ONE_SLASH_AFTER_HOSTS = Pattern.compile("jdbc:postgresql://[^/?]+/[^/?]*(\\?.*)?");
     private static final Pattern INVALID_ESCAPE = Pattern.compile("%(?!\\p{XDigit}{2})");
@@ -44,6 +47,9 @@ public final class PgConnectionHelper {
      * <p>
      * Connecting and logging in to the database is limited to 10 seconds unless the URL sets {@code loginTimeout};
      * the validation of a pooled connection is limited to 5 seconds.
+     * <p>
+     * Waiting for data from the server is limited to {@link PgConnection#DEFAULT_QUERY_TIMEOUT} plus 10% unless the URL sets {@code socketTimeout}:
+     * without this limit, each login attempt to a host that does not answer would leave a waiting thread of the driver.
      *
      * @param pgUrl    PostgreSQL JDBC connection URL; must not be blank and must be valid
      * @param userName database username; must not be blank
@@ -83,8 +89,9 @@ public final class PgConnectionHelper {
         dataSource.setPassword(password);
         // Without a validation query the pool calls Connection.isValid(): unlike a query, it fails in time even if the host has stopped answering
         dataSource.setValidationQueryTimeout(VALIDATION_TIMEOUT);
-        // The driver prefers the value from the URL
+        // The driver prefers the values from the URL
         dataSource.addConnectionProperty("loginTimeout", LOGIN_TIMEOUT_SECONDS);
+        dataSource.addConnectionProperty("socketTimeout", String.valueOf(SOCKET_TIMEOUT.toSeconds()));
         dataSource.setMaxTotal(1);
         dataSource.setMaxIdle(1);
     }
