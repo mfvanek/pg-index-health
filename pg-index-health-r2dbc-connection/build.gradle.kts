@@ -21,6 +21,7 @@ dependencies {
     api(libs.r2dbc.spi)
     implementation(libs.r2dbc.pool)
     implementation(libs.reactor.core)
+    compileOnly(libs.r2dbc.postgresql)
 
     testImplementation(project(":pg-index-health-testing"))
     testImplementation(testFixtures(project(":pg-index-health-model")))

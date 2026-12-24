@@ -35,15 +35,15 @@ import java.util.logging.Logger;
  * Every created connection gets its own connection pool; closing the connection closes the pool.
  * The pool has up to two connections: the second one is opened only when the first one is busy, e.g. to look for the primary host during a long query.
  * The pool validates a connection on the server before giving it out, as the JDBC implementation does.
- * An attempt to connect and log in to the database takes no longer than 10 seconds; if it fails, the pool makes one more attempt.
+ * An attempt to connect and log in to the database takes no longer than 10 seconds; if it fails, the pool makes up to two more attempts.
  * The {@code connectTimeout} option in the URL does not extend this limit: if logging in takes longer, pass your own connection pool
  * to {@link R2dbcPgConnection#ofOwned(io.r2dbc.spi.ConnectionFactory, PgHost)}.
  * If a host accepts connections but does not answer, the driver keeps the socket of each failed attempt open until the host closes it.
  * The R2DBC driver for PostgreSQL ({@code org.postgresql:r2dbc-postgresql}) must be on the classpath:
  * it is discovered by {@link ConnectionFactories}.
  * <p>
- * By default, the factory sets the {@code statementTimeout} option to twice the {@link PgConnection#DEFAULT_QUERY_TIMEOUT}, so the database eventually cancels
- * a query that the connection has stopped waiting for; until then the query occupies a connection of the pool. The driver sends this option as a startup parameter of the connection.
+ * By default, the factory sets the {@code statementTimeout} option to twice the {@link PgConnection#DEFAULT_QUERY_TIMEOUT}, so the database stops
+ * a timed out query even if it has not received the cancel request. The driver sends this option as a startup parameter of the connection.
  * If you execute queries with a longer timeout, pass a statement timeout that is not shorter: otherwise the database cancels them earlier.
  * Disable it with {@link #R2dbcPgConnectionFactory(Duration, boolean)} if a connection pooler rejects unknown startup parameters
  * (e.g. PgBouncer without {@code statement_timeout} in {@code ignore_startup_parameters}).
@@ -137,6 +137,8 @@ public final class R2dbcPgConnectionFactory implements PgConnectionFactory {
         final ConnectionPoolConfiguration poolConfiguration = ConnectionPoolConfiguration.builder(ConnectionFactories.get(options))
             .initialSize(0)
             .maxSize(2)
+            // The server may have closed both idle connections: each of them takes an attempt before a new connection is opened
+            .acquireRetry(2)
             .maxCreateConnectionTime(MAX_CREATE_CONNECTION_TIME)
             .validationDepth(ValidationDepth.REMOTE)
             .maxValidationTime(MAX_VALIDATION_TIME)

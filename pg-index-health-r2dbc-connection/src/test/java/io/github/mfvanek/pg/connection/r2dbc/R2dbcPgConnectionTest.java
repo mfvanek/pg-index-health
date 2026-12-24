@@ -43,6 +43,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BiFunction;
 import java.util.logging.Level;
@@ -175,18 +176,23 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     private static ConnectionFactory connectionFactoryReturning(final String serverAddress) {
         final Row row = mock(Row.class);
         when(row.get("server_address", String.class)).thenReturn(serverAddress);
-        when(row.get("port", Number.class)).thenReturn(5432L);
+        when(row.get("port", Long.class)).thenReturn(5432L);
         when(row.get("database_name", String.class)).thenReturn("db");
         final Result result = mock(Result.class);
         when(result.map(any(BiFunction.class))).thenAnswer(invocation -> {
             final BiFunction<Row, RowMetadata, ?> mapper = invocation.getArgument(0);
             return Mono.fromCallable(() -> mapper.apply(row, mock(RowMetadata.class)));
         });
+        return connectionFactoryWith(Mono.just(result), Mono.empty());
+    }
+
+    // a connection factory that answers any query with the given result
+    private static ConnectionFactory connectionFactoryWith(final Mono<Result> result, final Mono<Void> closing) {
         final Statement statement = mock(Statement.class);
-        doReturn(Mono.just(result)).when(statement).execute();
+        doReturn(result).when(statement).execute();
         final Connection connection = mock(Connection.class);
         when(connection.createStatement(anyString())).thenReturn(statement);
-        doReturn(Mono.empty()).when(connection).close();
+        doReturn(closing).when(connection).close();
         final ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
         doReturn(Mono.just(connection)).when(connectionFactoryMock).create();
         return connectionFactoryMock;
@@ -241,28 +247,47 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     }
 
     @Test
-    void executeQueryShouldFailOnTimeout() {
-        final ConnectionCredentials credentials = getConnectionCredentials();
-        final SqlQuery query = SqlQuery.of("select pg_sleep(5)::text as s");
+    void executeQueryShouldCancelQueryOnTimeout() {
+        // The only connection of the pool is busy with the query
+        final PgConnection connection = getR2dbcPgConnection();
+        final SqlQuery backendPid = SqlQuery.of("select pg_backend_pid() as pid");
+        final DbRowExtractor<Long> pidExtractor = row -> row.getLong("pid");
+        final List<Long> pidBeforeTimeout = connection.executeQuery(backendPid, pidExtractor);
+
+        final SqlQuery query = SqlQuery.of("select pg_sleep(60)::text as s");
         final DbRowExtractor<String> extractor = row -> row.getString("s");
         final Map<String, Object> parameters = Map.of();
         final Duration queryTimeout = Duration.ofMillis(500L);
-        // The statement timeout is greater than the timeout of the query
-        try (PgConnection connection = new R2dbcPgConnectionFactory()
-            .forUrl(getR2dbcUrl() + "?statementTimeout=1500ms", credentials.getUserName(), credentials.getPassword())) {
-            assertThatThrownBy(() -> connection.executeQuery(query, parameters, extractor, queryTimeout))
-                .isInstanceOf(PgSqlException.class)
-                .hasMessage("The query is not completed within PT0.5S")
-                .hasFieldOrPropertyWithValue("sqlState", "57014");
+        assertThatThrownBy(() -> connection.executeQuery(query, parameters, extractor, queryTimeout))
+            .isInstanceOf(PgSqlException.class)
+            .hasMessage("The query is not completed within PT0.5S")
+            .hasFieldOrPropertyWithValue("sqlState", "57014");
 
-            // The database cancels the timed out query by statement_timeout: otherwise it would be executed for 5 seconds
-            final SqlQuery activeQueries = SqlQuery.of("select count(*) as n from pg_stat_activity where state = 'active' and query = 'select pg_sleep(5)::text as s'");
-            Awaitility
-                .await()
-                .atMost(Duration.ofSeconds(3L))
-                .untilAsserted(() -> assertThat(connection.executeQuery(activeQueries, row -> row.getLong("n")))
-                    .containsExactly(0L));
-        }
+        assertThat(connection.executeQuery(backendPid, pidExtractor))
+            .as("the busy connection must not return to the pool")
+            .isNotEqualTo(pidBeforeTimeout);
+        final SqlQuery activeQueries = SqlQuery.of("select count(*) as n from pg_stat_activity where state = 'active' and query = 'select pg_sleep(60)::text as s'");
+        Awaitility
+            .await()
+            .atMost(Duration.ofSeconds(3L))
+            .untilAsserted(() -> assertThat(connection.executeQuery(activeQueries, row -> row.getLong("n")))
+                .containsExactly(0L));
+    }
+
+    @Test
+    void executeQueryShouldCloseConnectionOfUnknownTypeOnTimeout() {
+        final CompletableFuture<Void> closing = new CompletableFuture<>();
+        final ConnectionFactory connectionFactoryMock = connectionFactoryWith(Mono.never(), Mono.fromRunnable(() -> closing.complete(null)));
+        final PgConnection connectionWithMock = R2dbcPgConnection.of(connectionFactoryMock, getHost());
+        final SqlQuery query = SqlQuery.of("select 1 as n");
+        final Map<String, Object> parameters = Map.of();
+        final DbRowExtractor<Long> extractor = row -> row.getLong("n");
+        final Duration queryTimeout = Duration.ofMillis(100L);
+        assertThatThrownBy(() -> connectionWithMock.executeQuery(query, parameters, extractor, queryTimeout))
+            .isInstanceOf(PgSqlException.class)
+            .hasMessage("The query is not completed within PT0.1S");
+        assertThat(closing)
+            .succeedsWithin(Duration.ofSeconds(3L));
     }
 
     @Test

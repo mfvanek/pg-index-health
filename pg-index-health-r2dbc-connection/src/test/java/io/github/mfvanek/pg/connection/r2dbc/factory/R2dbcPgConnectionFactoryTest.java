@@ -120,11 +120,22 @@ class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
     void forUrlShouldCreatePoolWithTwoConnections() {
         final ConnectionCredentials credentials = getConnectionCredentials();
         final SqlQuery query = SqlQuery.of("select pg_backend_pid() as pid from pg_sleep(0.5)");
-        try (PgConnection pgConnection = pgConnectionFactory.forUrl(getR2dbcUrl(), credentials.getUserName(), credentials.getPassword())) {
+        try (PgConnection pgConnection = pgConnectionFactory
+            .forUrl(getR2dbcUrl() + "?applicationName=pool_with_two_connections", credentials.getUserName(), credentials.getPassword())) {
             final CompletableFuture<List<Long>> concurrentQuery = CompletableFuture.supplyAsync(() -> pgConnection.executeQuery(query, row -> row.getLong("pid")));
             assertThat(pgConnection.executeQuery(query, row -> row.getLong("pid")))
                 .as("the queries are executed at the same time in different sessions")
                 .isNotEqualTo(concurrentQuery.join());
+
+            // As after a restart of the database: the server has closed all idle connections of the pool
+            final SqlQuery terminateQuery = SqlQuery.of("""
+                select pg_terminate_backend(pid, 5000) as terminated
+                from pg_stat_activity
+                where application_name = 'pool_with_two_connections'""");
+            assertThat(getR2dbcPgConnection().executeQuery(terminateQuery, row -> row.getBoolean("terminated")))
+                .containsExactly(Boolean.TRUE, Boolean.TRUE);
+            assertThat(pgConnection.executeQuery(query, row -> row.getLong("pid")))
+                .hasSize(1);
         }
     }
 

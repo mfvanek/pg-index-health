@@ -32,4 +32,15 @@ class DatabaseStructureHealthJdbcAutoConfigurationFilteringTest extends AutoConf
                     .isEmpty();
             });
     }
+
+    @Test
+    void withDataSourceAndWithoutSpringBootJdbc() {
+        // The connection details are ignored when Spring Boot JDBC support is not on the classpath of the application
+        assertWithTestConfig()
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .withInitializer(c -> registerConnectionDetails(c, URL_FROM_DETAILS))
+            .withClassLoader(new FilteredClassLoader(ConnectionDetailsUrlResolver.CONNECTION_DETAILS_CLASS_NAME::equals))
+            .run(context -> assertThatPgConnectionHasUrl(context, "jdbc:postgresql://localhost:5432"));
+    }
 }

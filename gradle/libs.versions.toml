@@ -32,6 +32,7 @@ spring-boot-v4-starter-test = { group = "org.springframework.boot", name = "spri
 spring-boot-v4-autoconfigure-processor = { group = "org.springframework.boot", name = "spring-boot-autoconfigure-processor", version.ref = "spring-boot-v4" }
 spring-boot-v4-configuration-processor = { group = "org.springframework.boot", name = "spring-boot-configuration-processor", version.ref = "spring-boot-v4" }
 spring-boot-v4-starter-liquibase = { group = "org.springframework.boot", name = "spring-boot-starter-liquibase", version.ref = "spring-boot-v4" }
+spring-boot-v4-jdbc = { group = "org.springframework.boot", name = "spring-boot-jdbc", version.ref = "spring-boot-v4" }
 spring-boot-v4-starter-jdbc-main = { group = "org.springframework.boot", name = "spring-boot-starter-jdbc", version.ref = "spring-boot-v4" }
 spring-boot-v4-starter-jdbc-test = { group = "org.springframework.boot", name = "spring-boot-starter-jdbc-test", version.ref = "spring-boot-v4" }
 spring-boot-v4-r2dbc = { group = "org.springframework.boot", name = "spring-boot-r2dbc", version.ref = "spring-boot-v4" }

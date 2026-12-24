@@ -23,8 +23,7 @@ import java.util.Objects;
  * <p>
  * Values are read the same way the JDBC implementation reads them:
  * <ul>
- *     <li>numeric values are read as {@link Number}, so any numeric PostgreSQL type can be read with {@link #getLong(String)}
- *     and {@link #getDouble(String)};</li>
+ *     <li>any numeric PostgreSQL type and {@code oid} can be read with {@link #getLong(String)} and {@link #getDouble(String)};</li>
  *     <li>SQL {@code NULL} of primitive values is read as {@code 0}, {@code 0.0} or {@code false};</li>
  *     <li>{@link OffsetDateTime} values have the {@link ZoneOffset#UTC} offset regardless of the time zone of the session.</li>
  * </ul>
@@ -61,8 +60,9 @@ public final class R2dbcDbRow implements DbRow {
      */
     @Override
     public long getLong(final String columnName) {
-        final Number value = row.get(columnName, Number.class);
-        return value == null ? 0L : value.longValue();
+        // Not Number: the driver would read oid as an Integer, and a value above Integer.MAX_VALUE would become negative
+        final Long value = row.get(columnName, Long.class);
+        return value == null ? 0L : value;
     }
 
     /**
@@ -70,8 +70,8 @@ public final class R2dbcDbRow implements DbRow {
      */
     @Override
     public double getDouble(final String columnName) {
-        final Number value = row.get(columnName, Number.class);
-        return value == null ? 0.0 : value.doubleValue();
+        final Double value = row.get(columnName, Double.class);
+        return value == null ? 0.0 : value;
     }
 
     /**
@@ -96,11 +96,13 @@ public final class R2dbcDbRow implements DbRow {
      * {@inheritDoc}
      * <p>
      * An {@link OffsetDateTime} value is converted to the {@link ZoneOffset#UTC} offset, as the JDBC driver returns it.
+     * The timestamps {@code infinity} and {@code -infinity} are read as {@link OffsetDateTime#MAX} and {@link OffsetDateTime#MIN}, also as in JDBC.
      */
     @Override
     public <T> @Nullable T getObject(final String columnName, final Class<T> type) {
         final T value = row.get(columnName, type);
-        if (value instanceof final OffsetDateTime dateTime) {
+        // MAX and MIN are out of range with any other offset
+        if (value instanceof final OffsetDateTime dateTime && !OffsetDateTime.MAX.equals(dateTime) && !OffsetDateTime.MIN.equals(dateTime)) {
             return type.cast(dateTime.withOffsetSameInstant(ZoneOffset.UTC));
         }
         return value;

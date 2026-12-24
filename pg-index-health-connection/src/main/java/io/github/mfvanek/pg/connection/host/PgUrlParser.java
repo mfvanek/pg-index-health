@@ -69,18 +69,6 @@ public sealed interface PgUrlParser permits AbstractPgUrlParser {
     boolean isReplicaUrl(String pgUrl);
 
     /**
-     * Returns the given PostgreSQL URL with the primary as the target server type ({@code targetServerType=primary}).
-     * <p>
-     * Any other target server type in the URL is replaced; without it the parameter is added.
-     * A driver then refuses to connect to a host that is not the primary.
-     *
-     * @param pgUrl the PostgreSQL connection URL; must be valid and non-blank
-     * @return the URL with {@code targetServerType=primary}
-     * @since 0.61.0
-     */
-    String withPrimaryTargetServerType(String pgUrl);
-
-    /**
      * Constructs a common (joint) PostgreSQL URL for a primary server.
      *
      * @param pgUrls        a set of PostgreSQL connection URLs

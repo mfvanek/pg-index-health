@@ -214,19 +214,6 @@ class R2dbcPgUrlParserTest {
     }
 
     @Test
-    void withPrimaryTargetServerType() {
-        assertThat(PARSER.withPrimaryTargetServerType("r2dbc:postgresql://user:password@host-1:6432/db_name?targetServerType=any&sslMode=require#fragment"))
-            .isEqualTo("r2dbc:postgresql://user:password@host-1:6432/db_name?sslMode=require&targetServerType=primary#fragment");
-        assertThat(PARSER.withPrimaryTargetServerType("r2dbc:pool:postgresql://host-1/db_name#a?b"))
-            .isEqualTo("r2dbc:pool:postgresql://host-1/db_name?targetServerType=primary#a?b");
-        assertThat(PARSER.withPrimaryTargetServerType("r2dbc:postgresql://host-1:6432"))
-            .isEqualTo("r2dbc:postgresql://host-1:6432?targetServerType=primary");
-        assertThatThrownBy(() -> PARSER.withPrimaryTargetServerType("jdbc:postgresql://host-1:6432/db_name"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("pgUrl has invalid format");
-    }
-
-    @Test
     void constructUrlParametersShouldAddDefaultValues() {
         assertThat(PARSER.constructUrlParameters(Map.of()))
             .isEqualTo("?connectTimeout=1s&hostRecheckTime=2s&targetServerType=primary");

@@ -148,7 +148,7 @@ abstract class AutoConfigurationTestBase {
     private static ConnectionFactory mockConnectionFactory() {
         final Row row = mock(Row.class);
         when(row.get("server_address", String.class)).thenReturn("db-container");
-        when(row.get("port", Number.class)).thenReturn(5432L);
+        when(row.get("port", Long.class)).thenReturn(5432L);
         when(row.get("database_name", String.class)).thenReturn("demo");
         final Result result = mock(Result.class);
         when(result.map(any(BiFunction.class))).thenAnswer(invocation -> {

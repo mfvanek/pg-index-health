@@ -279,17 +279,6 @@ class JdbcPgUrlParserTest {
         assertThat(PARSER.isReplicaUrl("jdbc:postgresql://host-1:6432/db_name?targetServerType=secondary&ssl=true&prepareThreshold=0&preparedStatementCacheQueries=0&sslmode=require")).isTrue();
     }
 
-    @Test
-    void withPrimaryTargetServerType() {
-        assertThat(PARSER.withPrimaryTargetServerType("jdbc:postgresql://host-1:6432/db_name?ssl=true&&targetServerType=secondary&sslmode=require"))
-            .isEqualTo("jdbc:postgresql://host-1:6432/db_name?ssl=true&sslmode=require&targetServerType=primary");
-        assertThat(PARSER.withPrimaryTargetServerType("jdbc:postgresql://host-1:6432/db#name?targetServerType=primary"))
-            .as("JDBC URLs have no fragment")
-            .isEqualTo("jdbc:postgresql://host-1:6432/db#name?targetServerType=primary");
-        assertThat(PARSER.withPrimaryTargetServerType("jdbc:postgresql://host-1:6432/db_name"))
-            .isEqualTo("jdbc:postgresql://host-1:6432/db_name?targetServerType=primary");
-    }
-
     @SuppressWarnings("ConstantConditions")
     @Test
     void isReplicaUrlWithInvalidUrl() {

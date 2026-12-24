@@ -55,7 +55,6 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
             .withPropertyValues("spring.r2dbc.url=r2dbc:pool:postgresql://localhost:5432/demo")
             .withInitializer(AutoConfigurationTestBase::initialize)
             .withInitializer(AutoConfigurationTestBase::initializeCustom)
-            .withInitializer(c -> registerConnectionDetails(c, FULL_OPTIONS))
             .run(context -> {
                 assertThatBeansPresent(context);
                 assertThatPgConnectionHasUrl(context, "r2dbc:pool:postgresql://localhost:5432/demo");
@@ -75,6 +74,16 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
     }
 
     @Test
+    void withUnresolvablePlaceholderInConnectionString() {
+        assertWithTestConfig()
+            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql://${UNKNOWN_HOST}:5432/demo")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .run(context -> assertThat(context)
+                .getFailure()
+                .hasStackTraceContaining("Could not resolve placeholder 'UNKNOWN_HOST'"));
+    }
+
+    @Test
     void withMissingCustomConnectionFactory() {
         assertWithTestConfig()
             .withPropertyValues("pg.index.health.test.connection-factory-bean-name=customConnectionFactory")
@@ -87,13 +96,15 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
 
     @Test
     void withConnectionFactoryAndFailoverConnectionString() {
-        // Hosts of a connection string to replicas cannot be primary: the error proves that the connection details are not used
+        // Spring Boot creates connection details from the URL property: they are ignored because they contain several hosts.
+        // Hosts of a connection string to replicas cannot be primary
+        final String failoverUrl = "r2dbc:postgresql:failover://host-1:5432,host-2:5432/demo?targetServerType=secondary";
         assertWithTestConfig()
-            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql:failover://host-1:5432,host-2:5432/demo?targetServerType=secondary",
+            .withPropertyValues("spring.r2dbc.url=" + failoverUrl,
                 "spring.r2dbc.username=demo",
                 "spring.r2dbc.password=secret")
             .withInitializer(AutoConfigurationTestBase::initialize)
-            .withInitializer(c -> registerConnectionDetails(c, FULL_OPTIONS))
+            .withInitializer(c -> registerConnectionDetails(c, ConnectionFactoryOptions.parse(failoverUrl)))
             .run(context -> assertThat(context)
                 .getFailure()
                 .hasRootCauseInstanceOf(NoSuchElementException.class)
@@ -131,9 +142,9 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
     @Test
     void withCustomConnectionFactory() {
         assertWithTestConfig()
-            .withPropertyValues("custom.r2dbc.url=r2dbcs:postgresql://localhost:5432/demo",
+            .withPropertyValues("custom.r2dbc.databaseUrl=r2dbcs:postgresql://localhost:5432/demo",
                 "pg.index.health.test.connection-factory-bean-name=customConnectionFactory",
-                "pg.index.health.test.r2dbc-url-property-name=custom.r2dbc.url")
+                "pg.index.health.test.r2dbc-url-property-name=custom.r2dbc.databaseUrl")
             .withInitializer(AutoConfigurationTestBase::initializeCustom)
             .run(context -> {
                 assertThatBeansPresent(context);
@@ -209,7 +220,11 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
 
     @Test
     void withConnectionDetails() {
+        // With @ServiceConnection the properties are not used: their hosts must not be connected to, and their placeholders may be unresolvable
         assertWithTestConfig()
+            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql:failover://${UNKNOWN_HOST}:5432,host-2:5432/demo",
+                "spring.r2dbc.username=${UNKNOWN_USER}",
+                "spring.r2dbc.password=${UNKNOWN_PASSWORD}")
             .withInitializer(AutoConfigurationTestBase::initialize)
             .withInitializer(c -> registerConnectionDetails(c, FULL_OPTIONS))
             .run(context -> {

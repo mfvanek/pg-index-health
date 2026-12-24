@@ -9,7 +9,7 @@ A host that accepts a connection but never answers no longer blocks the library 
 | A query via `JdbcPgConnection`                                     | not limited                     | 120 seconds (`PgConnection.DEFAULT_QUERY_TIMEOUT`), as in `R2dbcPgConnection` |
 | Connecting and logging in, pool of `JdbcPgConnectionFactory`       | not limited                     | 10 seconds, unless the URL sets `loginTimeout`                        |
 | Waiting for data from the server, pool of `JdbcPgConnectionFactory` | not limited                    | 132 seconds, unless the URL sets `socketTimeout`                      |
-| Connecting and logging in, pool of `R2dbcPgConnectionFactory`      | new in 0.61.0                   | 10 seconds for an attempt, up to two attempts                         |
+| Connecting and logging in, pool of `R2dbcPgConnectionFactory`      | new in 0.61.0                   | 10 seconds for an attempt, up to three attempts                       |
 | The query of `PrimaryHostDeterminerImpl`                           | not limited                     | 10 seconds                                                            |
 | `HighAvailabilityPgConnectionFactory` when a host is unreachable   | failed with the error of the host, if the host was checked before the primary | skips the host with a warning in the log; the host stays in the cluster |
 

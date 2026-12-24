@@ -7,8 +7,8 @@ It is now a sealed interface for URLs of any supported driver, and each driver h
 
 | Class              | Accepted URLs                                                                                                    | Static methods |
 |--------------------|------------------------------------------------------------------------------------------------------------------|----------------|
-| `JdbcPgUrlParser`  | `jdbc:postgresql://host1:port1,host2:port2/db?params`                                                            | `supports`, `buildCommonUrlToPrimary`, `maskCredentials` |
-| `R2dbcPgUrlParser` | `r2dbc:postgresql://host:port/db`, `r2dbc:postgresql:failover://host1:port1,host2:port2/db`, the same with `r2dbcs:` and `pool:` | `supports`, `buildCommonUrlToPrimary`, `maskCredentials`, `withoutConnectionPool` |
+| `JdbcPgUrlParser`  | `jdbc:postgresql://host1:port1,host2:port2/db?params`                                                            | `supports`, `hasMultipleHosts`, `buildCommonUrlToPrimary`, `maskCredentials` |
+| `R2dbcPgUrlParser` | `r2dbc:postgresql://host:port/db`, `r2dbc:postgresql:failover://host1:port1,host2:port2/db`, the same with `r2dbcs:` and `pool:` | `supports`, `hasMultipleHosts`, `buildCommonUrlToPrimary`, `maskCredentials`, `withoutConnectionPool` |
 
 Use the utility class when the kind of URL is known, and `PgUrlParser.forUrl(pgUrl)` otherwise:
 it returns the parser that supports the given URL. The interface cannot be implemented outside the library.
@@ -24,8 +24,7 @@ The legacy `r2dbc:postgres://` scheme is not supported.
 | `PgUrlParser.buildCommonUrlToPrimary(Set)`                      | `JdbcPgUrlParser.buildCommonUrlToPrimary(Set)`                                     |
 | `PgUrlParser.buildCommonUrlToPrimary(Set, Map)`                 | `JdbcPgUrlParser.buildCommonUrlToPrimary(Set, Map)`                                |
 
-New public methods of the interface: `supports`, `extractHostNames`, `isReplicaUrl` (previously package-private), `maskCredentials`
-and `withPrimaryTargetServerType` (sets `targetServerType=primary` in a URL).
+New public methods of the interface: `supports`, `extractHostNames`, `isReplicaUrl` (previously package-private) and `maskCredentials`.
 
 ### Behavior changes for JDBC URLs
 

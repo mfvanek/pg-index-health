@@ -8,20 +8,18 @@
  * Licensed under the Apache License 2.0
  */
 
-package io.github.mfvanek.pg.connection.host;
+package io.github.mfvanek.pg.spring.jdbc;
 
 import io.github.mfvanek.pg.model.fixtures.support.TestUtils;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@Tag("fast")
-class PgUrlPartsTest {
+class ConnectionDetailsUrlResolverTest {
 
     @Test
     void privateConstructor() {
-        assertThatThrownBy(() -> TestUtils.invokePrivateConstructor(PgUrlParts.class))
+        assertThatThrownBy(() -> TestUtils.invokePrivateConstructor(ConnectionDetailsUrlResolver.class))
             .isInstanceOf(UnsupportedOperationException.class);
     }
 }

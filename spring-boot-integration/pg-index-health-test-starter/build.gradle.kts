@@ -23,11 +23,15 @@ dependencies {
     api(project(":spring-boot-integration:pg-index-health-test-autoconfigure"))
 
     implementation(libs.spring.boot.v4.starter.root)
+    // JdbcConnectionDetails is used only when the application has Spring Boot JDBC support
+    compileOnly(libs.spring.boot.v4.jdbc)
 
     annotationProcessor(libs.spring.boot.v4.autoconfigure.processor)
     annotationProcessor(libs.spring.boot.v4.configuration.processor)
 
+    testImplementation(testFixtures(project(":pg-index-health-model")))
     testImplementation(libs.spring.boot.v4.starter.test)
+    testImplementation(libs.spring.boot.v4.jdbc)
     testImplementation(libs.arch.unit)
 
     testRuntimeOnly(libs.jdbc.postgresql)

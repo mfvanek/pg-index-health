@@ -14,6 +14,7 @@ import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.core.checks.common.DatabaseCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.StandardChecksOnHost;
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.support.GenericApplicationContext;
@@ -40,15 +41,19 @@ abstract class AutoConfigurationTestBase {
     protected static final Class<?>[] EXPECTED_TYPES = {PgConnection.class, DatabaseCheckOnHost.class};
     protected static final DataSource DATA_SOURCE_MOCK = mock(DataSource.class);
 
+    protected static final String URL_FROM_DETAILS = "jdbc:postgresql://container-host:6432/demo";
+
     private static final String CUSTOM_DATASOURCE_BEAN_NAME = "customDataSource";
     private static final String OTHER_DATASOURCE_BEAN_NAME = "postgresDataSource";
+    private static final String CONNECTION_DETAILS_BEAN_NAME = "jdbcConnectionDetails";
 
     protected final Predicate<String> beanNamesFilter = b -> !b.startsWith("org.springframework") &&
         !b.startsWith("pg.index.health.test") &&
         !b.endsWith("AutoConfiguration") &&
         !STANDARD_DATASOURCE_BEAN_NAME.equals(b) &&
         !CUSTOM_DATASOURCE_BEAN_NAME.equals(b) &&
-        !OTHER_DATASOURCE_BEAN_NAME.equals(b);
+        !OTHER_DATASOURCE_BEAN_NAME.equals(b) &&
+        !CONNECTION_DETAILS_BEAN_NAME.equals(b);
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner();
 
     protected ApplicationContextRunner assertWithTestConfig() {
@@ -71,6 +76,33 @@ abstract class AutoConfigurationTestBase {
     protected static <C extends ConfigurableApplicationContext> void initializeWithOtherName(final C applicationContext) {
         final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
         context.registerBean(OTHER_DATASOURCE_BEAN_NAME, DataSource.class, () -> DATA_SOURCE_MOCK);
+    }
+
+    protected static <C extends ConfigurableApplicationContext> void registerConnectionDetails(final C applicationContext, final String jdbcUrl) {
+        final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
+        // Not a mock: it cannot be created with a class loader that hides JdbcConnectionDetails
+        context.registerBean(CONNECTION_DETAILS_BEAN_NAME, JdbcConnectionDetails.class, () -> new JdbcConnectionDetails() {
+            @Override
+            public String getUsername() {
+                return "demo";
+            }
+
+            @Override
+            public String getPassword() {
+                return "secret";
+            }
+
+            @Override
+            public String getJdbcUrl() {
+                return jdbcUrl;
+            }
+        });
+    }
+
+    protected void assertThatPgConnectionHasUrl(final ConfigurableApplicationContext context, final String expectedUrl) {
+        assertThat(context.getBean("pgConnection", PgConnection.class))
+            .satisfies(c -> assertThat(c.getHost().getPgUrl())
+                .isEqualTo(expectedUrl));
     }
 
     protected void assertThatBeansAreNotNullBean(final ConfigurableApplicationContext context) {

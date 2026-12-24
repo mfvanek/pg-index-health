@@ -11,7 +11,6 @@
 package io.github.mfvanek.pg.spring.r2dbc;
 
 import io.github.mfvanek.pg.connection.PgConnection;
-import io.github.mfvanek.pg.connection.host.R2dbcPgUrlParser;
 import io.github.mfvanek.pg.connection.r2dbc.R2dbcPgConnection;
 import io.r2dbc.spi.ConnectionFactory;
 import org.springframework.beans.factory.BeanFactory;
@@ -27,6 +26,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.util.ClassUtils;
 
+import static io.github.mfvanek.pg.spring.r2dbc.DatabaseStructureHealthR2dbcCondition.readProperty;
 import static io.github.mfvanek.pg.spring.r2dbc.DatabaseStructureHealthR2dbcProperties.STANDARD_CONNECTION_FACTORY_BEAN_NAME;
 
 /**
@@ -34,12 +34,12 @@ import static io.github.mfvanek.pg.spring.r2dbc.DatabaseStructureHealthR2dbcProp
  * <p>
  * The host of the {@link PgConnection} bean is determined in the following order:
  * <ol>
+ *     <li>from the {@code R2dbcConnectionDetails} bean of Spring Boot (e.g. created by {@code @ServiceConnection})
+ *     when the standard {@code connectionFactory} bean is used and the connection details contain a single host;</li>
  *     <li>from the R2DBC URL property ({@code spring.r2dbc.url} by default) when it contains a real host;
  *     for a {@code failover} URL with several hosts the primary host is found with the credentials
  *     from the {@code spring.r2dbc.username} and {@code spring.r2dbc.password} properties,
  *     which are required for such a URL (the credentials {@code user:password@} of the URL are not used);</li>
- *     <li>from the {@code R2dbcConnectionDetails} bean of Spring Boot (e.g. created by {@code @ServiceConnection})
- *     when the standard {@code connectionFactory} bean is used;</li>
  *     <li>from the database itself (e.g. for a Testcontainers URL {@code r2dbc:tc:postgresql:...}), see {@link R2dbcPgConnection#ofUrl(ConnectionFactory, String, String, String)}.</li>
  * </ol>
  *
@@ -107,21 +107,20 @@ public class DatabaseStructureHealthR2dbcAutoConfiguration {
         }
         // Spring Boot creates the connection details only for its own connection factory
         final boolean useConnectionDetails = beanExists && standardBeanName;
-        final String r2dbcUrl = environment.getProperty(properties.getR2dbcUrlPropertyName(), "");
-        return R2dbcPgConnection.ofUrl(connectionFactory, resolveR2dbcUrl(r2dbcUrl, useConnectionDetails, beanFactory, resourceLoader),
-            environment.getProperty(properties.getR2dbcUsernamePropertyName()), environment.getProperty(properties.getR2dbcPasswordPropertyName()));
+        final String r2dbcUrl = resolveR2dbcUrl(readProperty(environment, properties.getR2dbcUrlPropertyName()), useConnectionDetails, beanFactory, resourceLoader);
+        // A placeholder that cannot be resolved is an error only in the URL that is used
+        return R2dbcPgConnection.ofUrl(connectionFactory, environment.resolveRequiredPlaceholders(r2dbcUrl),
+            readProperty(environment, properties.getR2dbcUsernamePropertyName()), readProperty(environment, properties.getR2dbcPasswordPropertyName()));
     }
 
     private static String resolveR2dbcUrl(final String r2dbcUrl,
                                           final boolean useConnectionDetails,
                                           final BeanFactory beanFactory,
                                           final ResourceLoader resourceLoader) {
-        // A supported URL is passed as is, even with several hosts
-        if (!useConnectionDetails || R2dbcPgUrlParser.supports(r2dbcUrl) ||
-            !ClassUtils.isPresent(ConnectionDetailsUrlResolver.CONNECTION_DETAILS_CLASS_NAME, resourceLoader.getClassLoader())) {
+        if (!useConnectionDetails || !ClassUtils.isPresent(ConnectionDetailsUrlResolver.CONNECTION_DETAILS_CLASS_NAME, resourceLoader.getClassLoader())) {
             return r2dbcUrl;
         }
-        // Without a real host in the URL and in the connection details, the host is obtained from the database
+        // With @ServiceConnection the connection factory ignores the URL property: its hosts must not be connected to
         return ConnectionDetailsUrlResolver.resolve(beanFactory)
             .orElse(r2dbcUrl);
     }
