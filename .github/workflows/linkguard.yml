@@ -9,8 +9,8 @@ jobs:
   linkguard:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: Aws-Abdulsattar/Linkguard@v0.4.0
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: Aws-Abdulsattar/Linkguard@4f53a3435bdac2ed95a70f5bcfd38d3d24cbc7bb # v0.4.0
         with:
           path: .
           internal-only: "true"
