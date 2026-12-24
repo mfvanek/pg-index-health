@@ -94,7 +94,7 @@ public sealed interface PgUrlParser permits AbstractPgUrlParser {
      * in the given URL, so it can be logged safely.
      * <p>
      * For example, {@code r2dbc:postgresql://user:secret@host:5432/db} turns into {@code r2dbc:postgresql://*****@host:5432/db}
-     * and {@code jdbc:postgresql://host:5432/db?user=x&password=secret} turns into {@code jdbc:postgresql://host:5432/db?user=x&password=*****}.
+     * and the parameter {@code password=secret} turns into {@code password=*****}.
      * Other parameters of the URL, including {@code user}, are not changed.
      * The characters {@code /}, {@code ?} and {@code #} in the user name and password before the host
      * must be percent-encoded, as the drivers require; otherwise the credentials cannot be found in the URL.
