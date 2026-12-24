@@ -27,6 +27,11 @@ import java.util.Objects;
  * <p>
  * Named parameters inside string literals, quoted identifiers, comments and array slices are not recognized;
  * a type cast ({@code ::}) is not a parameter either.
+ * Dollar-quoted strings ({@code $$...$$}) are not supported: named parameters are recognized inside them, so use ordinary quotes.
+ * <p>
+ * The rest of the text is passed to the driver as is. The JDBC driver treats a question mark as a bind marker,
+ * so PostgreSQL operators with it ({@code ?}, {@code ?|}, {@code ?&}, {@code @?}) work only with R2DBC,
+ * and their escaped form ({@code ??}) works only with JDBC. Functions such as {@code jsonb_exists(data, 'key')} work with both drivers.
  *
  * @author Ivan Vakhrushev
  * @since 0.61.0
