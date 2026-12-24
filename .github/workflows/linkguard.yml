@@ -1,0 +1,16 @@
+name: Linkguard
+on:
+  push:
+    branches: [master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  linkguard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Aws-Abdulsattar/Linkguard@v0.4.0
+        with:
+          path: .
+          internal-only: "true"
