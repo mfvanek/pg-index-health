@@ -35,6 +35,8 @@ import java.util.logging.Logger;
  * Every created connection gets its own connection pool with a single connection; closing the connection closes the pool.
  * The pool validates a connection on the server before giving it out, as the JDBC implementation does.
  * An attempt to connect and log in to the database takes no longer than 10 seconds; if it fails, the pool makes one more attempt.
+ * The {@code connectTimeout} option in the URL does not extend this limit: if logging in takes longer, pass your own connection pool
+ * to {@link R2dbcPgConnection#ofOwned(io.r2dbc.spi.ConnectionFactory, PgHost)}.
  * If a host accepts connections but does not answer, the driver keeps the socket of each failed attempt open until the host closes it.
  * The R2DBC driver for PostgreSQL ({@code org.postgresql:r2dbc-postgresql}) must be on the classpath:
  * it is discovered by {@link ConnectionFactories}.

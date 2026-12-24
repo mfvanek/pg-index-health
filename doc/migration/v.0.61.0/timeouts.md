@@ -33,7 +33,23 @@ pgConnection.executeQuery(query, parameters, extractor, Duration.ofMinutes(5L));
 also set `socketTimeout` (in seconds) in the URL, at least 10 seconds longer than your timeout: `jdbc:postgresql://host:5432/db?socketTimeout=310`.
 Checks always use the default timeout.
 
-**Slow logins.** Add `loginTimeout` (in seconds) to the JDBC URL: `jdbc:postgresql://host:5432/db?loginTimeout=30`.
+**Slow logins, JDBC.** Add `loginTimeout` (in seconds) to the URL: `jdbc:postgresql://host:5432/db?loginTimeout=30`.
+
+**Slow logins, R2DBC.** `connectTimeout` in the URL does not extend the limit of `R2dbcPgConnectionFactory`.
+Create your own pool (`io.r2dbc:r2dbc-pool`) with a longer limit; closing the connection closes the pool:
+
+```java
+// connectionFactory connects to pgUrl with your credentials
+ConnectionPool pool = new ConnectionPool(ConnectionPoolConfiguration.builder(connectionFactory)
+    .initialSize(0)
+    .maxSize(1)
+    .maxCreateConnectionTime(Duration.ofSeconds(30L))
+    .build());
+PgConnection pgConnection = R2dbcPgConnection.ofOwned(pool, PgHostImpl.ofUrl(pgUrl));
+```
+
+The 10 seconds of `PrimaryHostDeterminerImpl` include logging in with R2DBC. If it takes longer,
+`HighAvailabilityPgConnectionFactoryImpl` does not find the primary and throws `NoSuchElementException`.
 
 **Your own `DataSource`.** The library limits only queries, not the time to get a connection.
 Set `loginTimeout` in the URL and the maximum time to wait for a connection in the settings of your pool.
