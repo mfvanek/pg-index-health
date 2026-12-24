@@ -15,6 +15,7 @@ import io.github.mfvanek.pg.connection.query.SqlQuery;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -37,5 +38,18 @@ class PgConnectionTest {
         assertThat(pgConnection.executeQuery(query, extractor))
             .containsExactly(1L);
         verify(pgConnection).executeQuery(query, Map.of(), extractor);
+    }
+
+    @Test
+    void executeQueryWithoutTimeoutShouldUseDefaultTimeout() {
+        final PgConnection pgConnection = mock(PgConnection.class);
+        final SqlQuery query = SqlQuery.of("select :value as n");
+        final Map<String, Object> parameters = Map.of("value", 1L);
+        final DbRowExtractor<Long> extractor = row -> row.getLong("n");
+        when(pgConnection.executeQuery(query, parameters, extractor)).thenCallRealMethod();
+        when(pgConnection.executeQuery(query, parameters, extractor, Duration.ofMinutes(2L))).thenReturn(List.of(1L));
+
+        assertThat(pgConnection.executeQuery(query, parameters, extractor))
+            .containsExactly(1L);
     }
 }

@@ -71,6 +71,19 @@ public final class JdbcPgUrlParser {
     }
 
     /**
+     * Hides values of the {@code password} and {@code sslpassword} parameters (ignoring case) in the given URL, so it can be logged safely.
+     *
+     * @param pgUrl the PostgreSQL JDBC connection URL; must be valid and non-blank
+     * @return the URL with masked passwords or the given URL if it has no passwords
+     * @throws IllegalArgumentException if the URL is blank or has an unsupported format
+     * @see PgUrlParser#maskCredentials(String)
+     * @since 0.61.0
+     */
+    public static String maskCredentials(final String pgUrl) {
+        return JdbcPgUrlParserImpl.INSTANCE.maskCredentials(pgUrl);
+    }
+
+    /**
      * Constructs a common (joint) PostgreSQL JDBC URL for a primary server.
      * <p>
      * Duplicated URLs are ignored.

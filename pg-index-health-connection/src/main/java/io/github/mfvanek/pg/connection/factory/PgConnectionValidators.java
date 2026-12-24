@@ -13,6 +13,7 @@ package io.github.mfvanek.pg.connection.factory;
 import io.github.mfvanek.pg.connection.host.PgUrlParser;
 import io.github.mfvanek.pg.model.validation.Validators;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 
@@ -49,6 +50,22 @@ public final class PgConnectionValidators {
     public static String passwordNotBlank(final String password) {
         Validators.notBlank(password, "password");
         return password;
+    }
+
+    /**
+     * Validates that a timeout is positive.
+     *
+     * @param timeout the timeout to validate; must not be null
+     * @return the validated timeout
+     * @throws IllegalArgumentException if the timeout is zero or negative
+     * @since 0.61.0
+     */
+    public static Duration timeoutIsPositive(final Duration timeout) {
+        Objects.requireNonNull(timeout, "timeout cannot be null");
+        if (timeout.isNegative() || timeout.isZero()) {
+            throw new IllegalArgumentException("timeout must be positive");
+        }
+        return timeout;
     }
 
     /**

@@ -27,6 +27,7 @@ dependencies {
     testImplementation(testFixtures(project(":pg-index-health-connection")))
     testImplementation("org.mockito:mockito-core")
     testImplementation(libs.equalsverifier)
+    testImplementation(libs.awaitility)
 
     testRuntimeOnly(libs.r2dbc.postgresql)
 }

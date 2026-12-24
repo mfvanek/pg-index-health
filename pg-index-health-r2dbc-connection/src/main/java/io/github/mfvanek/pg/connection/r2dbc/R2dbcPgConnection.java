@@ -12,6 +12,8 @@ package io.github.mfvanek.pg.connection.r2dbc;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.PrimaryHostFinder;
+import io.github.mfvanek.pg.connection.exception.PgSqlException;
+import io.github.mfvanek.pg.connection.factory.PgConnectionValidators;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.host.PgUrlValidators;
@@ -19,6 +21,7 @@ import io.github.mfvanek.pg.connection.host.R2dbcPgUrlParser;
 import io.github.mfvanek.pg.connection.query.BindMarkers;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
+import io.r2dbc.spi.Closeable;
 import io.r2dbc.spi.Connection;
 import io.r2dbc.spi.ConnectionFactories;
 import io.r2dbc.spi.ConnectionFactory;
@@ -27,13 +30,16 @@ import io.r2dbc.spi.R2dbcException;
 import io.r2dbc.spi.Statement;
 import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
 
@@ -53,6 +59,7 @@ import java.util.logging.Logger;
  * If you pass a {@link ConnectionFactory} of your application with a connection pool, the next query of the application
  * may get this connection and wait for the query to finish. Set {@code statementTimeout} of that connection factory
  * not greater than the timeout or use a separate connection factory: {@code R2dbcPgConnectionFactory} sets the statement timeout by default.
+ * When the database cancels such a query later, nobody waits for its result, so Reactor logs the error as dropped ({@code onErrorDropped}).
  *
  * @author Ivan Vakhrushev
  * @see PgConnection
@@ -60,29 +67,27 @@ import java.util.logging.Logger;
  */
 public final class R2dbcPgConnection implements PgConnection {
 
-    /**
-     * The default timeout of a query execution.
-     */
-    public static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(10L);
-
     private static final Logger LOGGER = Logger.getLogger(R2dbcPgConnection.class.getName());
     private static final String SERVER_ADDRESS_QUERY = """
         select
             host(inet_server_addr()) as server_address,
             coalesce(inet_server_port(), current_setting('port')::integer)::bigint as port,
             current_database()::text as database_name""";
+    private static final Duration CLOSE_TIMEOUT = Duration.ofSeconds(10L);
+    private static final String QUERY_CANCELED = "57014";
     private static final String IPV4_MAPPED_IPV6_PREFIX = "::ffff:";
 
     private final ConnectionFactory connectionFactory;
     private final PgHost host;
-    private final Duration timeout;
+    @Nullable
+    private final Closeable ownedPool;
 
     private R2dbcPgConnection(final ConnectionFactory connectionFactory,
                               final PgHost host,
-                              final Duration timeout) {
+                              @Nullable final Closeable ownedPool) {
         this.connectionFactory = validateConnectionFactory(connectionFactory);
         this.host = Objects.requireNonNull(host, "host cannot be null");
-        this.timeout = validateTimeout(timeout);
+        this.ownedPool = ownedPool;
     }
 
     /**
@@ -95,20 +100,26 @@ public final class R2dbcPgConnection implements PgConnection {
 
     /**
      * {@inheritDoc}
+     * <p>
+     * The timeout includes the time to connect to the database.
      *
-     * @throws IllegalStateException if the result is not received within the timeout or the method is called on a non-blocking thread
+     * @throws PgSqlException        if the query fails, a connection cannot be obtained or the result is not received within the timeout
+     *                               (SQLSTATE {@code 57014} in the last case)
+     * @throws IllegalStateException if the method is called on a non-blocking thread
      */
     @Override
     public <T> List<T> executeQuery(final SqlQuery query,
                                     final Map<String, ?> parameters,
-                                    final DbRowExtractor<T> extractor) {
+                                    final DbRowExtractor<T> extractor,
+                                    final Duration queryTimeout) {
         Objects.requireNonNull(query, "query cannot be null");
         Objects.requireNonNull(extractor, "extractor cannot be null");
+        PgConnectionValidators.timeoutIsPositive(queryTimeout);
         checkBlockingIsAllowed("executeQuery()");
         final List<Object> values = query.resolveParameterValues(parameters);
         final String sql = query.render(BindMarkers.DOLLAR_NUMBERED);
         LOGGER.fine(() -> String.format(Locale.ROOT, "Executing query on host %s with parameters %s: %s", host.getName(), values, sql));
-        final List<T> executionResult = select(connectionFactory, timeout, sql, values, extractor);
+        final List<T> executionResult = select(connectionFactory, queryTimeout, sql, values, extractor);
         LOGGER.fine(() -> "Query completed with result " + executionResult);
         return executionResult;
     }
@@ -126,12 +137,15 @@ public final class R2dbcPgConnection implements PgConnection {
                                       final List<Object> values,
                                       final DbRowExtractor<T> extractor) {
         final List<T> executionResult = Flux.usingWhen(
-                connectionFactory.create(),
+                Mono.from(connectionFactory.create())
+                    .onErrorMap(e -> !(e instanceof R2dbcException), e -> new PgSqlException("Cannot get a connection: " + e.getMessage(), null, e)),
                 connection -> execute(connection, sql, values, extractor),
                 Connection::close)
             .onErrorMap(R2dbcException.class, R2dbcExceptions::wrap)
             .collectList()
-            .block(timeout);
+            .timeout(Collections.min(List.of(timeout, MAX_QUERY_TIMEOUT)))
+            .onErrorMap(TimeoutException.class, e -> new PgSqlException("The query is not completed within " + timeout, QUERY_CANCELED, e))
+            .block();
         return Objects.requireNonNull(executionResult);
     }
 
@@ -145,6 +159,26 @@ public final class R2dbcPgConnection implements PgConnection {
         }
         return Flux.from(statement.execute())
             .concatMap(result -> result.map((row, metadata) -> extractor.extractData(R2dbcDbRow.of(row))));
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Only a connection created with {@code ofOwned(...)} owns its connection factory.
+     *
+     * @throws PgSqlException        if the connection factory cannot be closed or is not closed within 10 seconds
+     * @throws IllegalStateException if the method is called on a non-blocking thread
+     * @since 0.61.0
+     */
+    @Override
+    public void close() {
+        if (ownedPool != null) {
+            Mono.from(ownedPool.close())
+                .onErrorMap(R2dbcException.class, R2dbcExceptions::wrap)
+                .timeout(CLOSE_TIMEOUT)
+                .onErrorMap(TimeoutException.class, e -> new PgSqlException("The connection factory is not closed within " + CLOSE_TIMEOUT, null, e))
+                .block();
+        }
     }
 
     /**
@@ -178,36 +212,37 @@ public final class R2dbcPgConnection implements PgConnection {
     public String toString() {
         return R2dbcPgConnection.class.getSimpleName() + '{' +
             "host=" + host +
-            ", timeout=" + timeout +
             '}';
     }
 
     /**
-     * Constructs a {@code PgConnection} object with given connection factory, host and the default timeout.
+     * Constructs a {@code PgConnection} object with given connection factory and host.
+     * <p>
+     * The connection factory belongs to the caller: closing the connection does not close it.
      *
      * @param connectionFactory a factory for connections to the physical database; must not be null
      * @param host              information about database host; must not be null
      * @return {@code PgConnection}
-     * @see #DEFAULT_TIMEOUT
      */
     public static PgConnection of(final ConnectionFactory connectionFactory, final PgHost host) {
-        return of(connectionFactory, host, DEFAULT_TIMEOUT);
+        return new R2dbcPgConnection(connectionFactory, host, null);
     }
 
     /**
-     * Constructs a {@code PgConnection} object with given connection factory, host and timeout.
+     * Constructs a {@code PgConnection} object that owns the given connection factory: closing the connection closes the connection factory.
      *
-     * @param connectionFactory a factory for connections to the physical database; must not be null
+     * @param connectionFactory a closeable factory for connections to the physical database, e.g. a connection pool; must not be null
      * @param host              information about database host; must not be null
-     * @param timeout           the maximum time to wait for a query result; must be positive
+     * @param <T>               the type of the connection factory
      * @return {@code PgConnection}
+     * @since 0.61.0
      */
-    public static PgConnection of(final ConnectionFactory connectionFactory, final PgHost host, final Duration timeout) {
-        return new R2dbcPgConnection(connectionFactory, host, timeout);
+    public static <T extends ConnectionFactory & Closeable> PgConnection ofOwned(final T connectionFactory, final PgHost host) {
+        return new R2dbcPgConnection(connectionFactory, host, connectionFactory);
     }
 
     /**
-     * Constructs a {@code PgConnection} object with given connection factory, connection string and the default timeout.
+     * Constructs a {@code PgConnection} object with given connection factory and connection string.
      * <p>
      * When the connection string does not contain a real host ({@code null}, blank or a Testcontainers URL
      * {@code r2dbc:tc:postgresql:...}), the host is obtained from the database: {@code inet_server_addr()} and {@code inet_server_port()}.
@@ -216,6 +251,8 @@ public final class R2dbcPgConnection implements PgConnection {
      * or {@code localhost} for a connection via a Unix-domain socket or the IPv6 loopback address {@code ::1}
      * (for a Unix-domain socket the port is taken from the {@code port} setting of the server).
      * Other IPv6 addresses are not supported: pass a connection string with the host name instead.
+     * Obtaining the host takes no longer than {@link PgConnection#DEFAULT_QUERY_TIMEOUT}, including connecting to the database
+     * and, for a Testcontainers URL, starting the container.
      * <p>
      * When the connection string contains several hosts (e.g. {@code r2dbc:postgresql:failover://host-1:5432,host-2:5432/db?targetServerType=primary}),
      * the primary host is found among them with {@link PrimaryHostFinder}: a connection to each host is opened with the given credentials.
@@ -232,6 +269,7 @@ public final class R2dbcPgConnection implements PgConnection {
      * @throws NullPointerException             if the connection string contains several hosts and {@code userName} or {@code password} is null
      * @throws IllegalArgumentException         if the connection string contains several hosts and {@code userName} or {@code password} is blank
      * @throws java.util.NoSuchElementException if none of several hosts is the primary
+     * @throws PgSqlException                   if the host cannot be obtained from the database or is not obtained in time
      * @throws IllegalStateException            if a query is executed and the method is called on a non-blocking thread
      *                                          or if the host is obtained from the database and the server address is an IPv6 address other than {@code ::1}
      * @see R2dbcPgUrlParser
@@ -271,7 +309,7 @@ public final class R2dbcPgConnection implements PgConnection {
 
     private static String getUrlFromDatabase(final ConnectionFactory connectionFactory) {
         checkBlockingIsAllowed("ofUrl()");
-        final List<String> urls = select(connectionFactory, DEFAULT_TIMEOUT, SERVER_ADDRESS_QUERY, List.of(),
+        final List<String> urls = select(connectionFactory, DEFAULT_QUERY_TIMEOUT, SERVER_ADDRESS_QUERY, List.of(),
             row -> R2dbcPgUrlParser.URL_HEADER + toHostName(row.getObject("server_address", String.class)) + ':' + row.getLong("port") + '/' +
                 row.getString("database_name"));
         return urls.get(0);
@@ -303,13 +341,5 @@ public final class R2dbcPgConnection implements PgConnection {
             .option(ConnectionFactoryOptions.USER, userName)
             .option(ConnectionFactoryOptions.PASSWORD, password);
         return check.test(of(ConnectionFactories.get(options.build()), host));
-    }
-
-    private static Duration validateTimeout(final Duration timeout) {
-        Objects.requireNonNull(timeout, "timeout cannot be null");
-        if (timeout.isNegative() || timeout.isZero()) {
-            throw new IllegalArgumentException("timeout must be positive");
-        }
-        return timeout;
     }
 }

@@ -44,8 +44,23 @@ Every check receives all of them; a query may use any subset.
 A parameter used by the query but not specified causes `IllegalArgumentException`.
 
 Named parameters are not recognized inside string literals, quoted identifiers, comments and array slices;
-a type cast (`::text`) is not a parameter. A bare `?` is not a bind marker anymore: it is passed to the database as is,
-so PostgreSQL operators such as `jsonb ? 'key'` keep working.
+a type cast (`::text`) is not a parameter. A bare `?` does not get a value anymore: it is passed to the driver as is.
+
+### Queries that work with both drivers
+
+JDBC and R2DBC drivers treat some queries differently. Write them as follows:
+
+| Instead of                                                              | Works only with | Write                                                     |
+|-------------------------------------------------------------------------|-----------------|-----------------------------------------------------------|
+| `data ? 'key'`                                                          | R2DBC           | `jsonb_exists(data, 'key')`                               |
+| `data ?? 'key'`                                                         | JDBC            | `jsonb_exists(data, 'key')`                               |
+| `?\|`, `?&`, `@?`                                                       | R2DBC           | `jsonb_exists_any`, `jsonb_exists_all`, `jsonb_path_exists` |
+| `$$text with :name$$`                                                   | none            | `'text with :name'`                                       |
+| `DbRow.getStringArray(...)` for an array of another type than `text[]`  | R2DBC           | `value::text[]` in the query                              |
+| `DbRow.getLong(...)` for `text`, `DbRow.getBoolean(...)` for `integer`  | JDBC            | `value::bigint`, `value::boolean` in the query            |
+
+The functions `jsonb_exists*` implement the operators, but they are not described in the PostgreSQL documentation and do not use GIN indexes.
+If you need an index, use the operator in the form that your driver supports.
 
 ### How to migrate
 

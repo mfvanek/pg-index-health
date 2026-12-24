@@ -35,7 +35,9 @@ public interface HighAvailabilityPgConnection extends AutoCloseable {
     Set<PgConnection> getConnectionsToAllHostsInCluster();
 
     /**
-     * {@inheritDoc}
+     * Closes the connections to all hosts in the cluster.
+     *
+     * @see PgConnection#close()
      */
     @Override
     void close();

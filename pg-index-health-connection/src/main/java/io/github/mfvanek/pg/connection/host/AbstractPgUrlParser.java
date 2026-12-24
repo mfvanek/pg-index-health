@@ -38,6 +38,8 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
 
     private static final String ANY_SERVER_TYPE = PgUrlParts.TARGET_SERVER_TYPE + "any";
     private static final String MASKED_CREDENTIALS = "*****";
+    // A value ends only at '&': '#' is an ordinary character in a JDBC URL, so stopping at it would expose the rest of the password
+    private static final Pattern PASSWORD_PARAMETER = Pattern.compile("([?&](?:ssl)?password=)[^&]*", Pattern.CASE_INSENSITIVE);
     private static final Pattern HOST_WITH_PORT = Pattern.compile("[^:\\s]+:\\d{1,5}");
     private static final String PREFIX_END = "://";
     private static final int DEFAULT_PORT = 5432;
@@ -193,11 +195,12 @@ abstract sealed class AbstractPgUrlParser implements PgUrlParser permits JdbcPgU
     @Override
     public final String maskCredentials(final String pgUrl) {
         final String prefix = validate(pgUrl);
-        final int credentialsEnd = pgUrl.lastIndexOf('@', findHostsEnd(pgUrl, prefix) - 1);
-        if (credentialsEnd < prefix.length()) {
-            return pgUrl;
-        }
-        return prefix + MASKED_CREDENTIALS + pgUrl.substring(credentialsEnd);
+        final int hostsEnd = findHostsEnd(pgUrl, prefix);
+        final String authority = pgUrl.substring(prefix.length(), hostsEnd);
+        final int credentialsEnd = authority.lastIndexOf('@');
+        final String maskedAuthority = credentialsEnd == -1 ? authority : MASKED_CREDENTIALS + authority.substring(credentialsEnd);
+        final String maskedDbNameWithParams = PASSWORD_PARAMETER.matcher(pgUrl.substring(hostsEnd)).replaceAll("$1" + MASKED_CREDENTIALS);
+        return prefix + maskedAuthority + maskedDbNameWithParams;
     }
 
     /**

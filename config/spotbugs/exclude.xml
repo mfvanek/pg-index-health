@@ -12,6 +12,11 @@
             <Class name="io.github.mfvanek.pg.connection.r2dbc.R2dbcPgConnection"/>
         </Or>
     </Match>
+    <!-- The original exception is rethrown after closing the created connections -->
+    <Match>
+        <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
+        <Class name="io.github.mfvanek.pg.connection.factory.HighAvailabilityPgConnectionFactoryImpl"/>
+    </Match>
     <!-- The query text comes from SqlQuery written by developers; all values are bound as parameters -->
     <Match>
         <Bug pattern="SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING"/>
@@ -68,6 +73,11 @@
     </Match>
     <Match>
         <Bug pattern="CE_CLASS_ENVY,SEC_SIDE_EFFECT_CONSTRUCTOR,EC_UNRELATED_TYPES,EC_UNRELATED_CLASS_AND_INTERFACE,UVA_POSSIBLE_EXCESS_NULL,UVA_REMOVE_NULL_ARG"/>
+        <Class name="~.*Test"/>
+    </Match>
+    <!-- A local socket imitates a host that does not answer; no data is transferred -->
+    <Match>
+        <Bug pattern="UNENCRYPTED_SERVER_SOCKET"/>
         <Class name="~.*Test"/>
     </Match>
     <Match>

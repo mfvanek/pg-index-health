@@ -48,7 +48,7 @@ public final class ConnectionCredentials {
         this.allExtractedNames = this.connectionUrls.stream()
             .flatMap(url -> pgUrlParser.extractNameWithPortAndUrlForEachHost(url).stream())
             .toList();
-        // An R2DBC URL may contain credentials: toString() prints only the masked URLs
+        // A URL may contain a password: toString() prints only the masked URLs
         this.maskedConnectionUrls = this.connectionUrls.stream()
             .map(pgUrlParser::maskCredentials)
             .toList();

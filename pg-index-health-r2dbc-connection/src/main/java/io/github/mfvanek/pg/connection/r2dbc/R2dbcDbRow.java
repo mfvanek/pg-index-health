@@ -84,6 +84,8 @@ public final class R2dbcDbRow implements DbRow {
 
     /**
      * {@inheritDoc}
+     * <p>
+     * The driver reads {@code int2vector} and {@code oidvector} values (e.g. {@code pg_index.indkey}) as an empty array: cast them to {@code text[]}.
      */
     @Override
     public String[] getStringArray(final String columnName) {

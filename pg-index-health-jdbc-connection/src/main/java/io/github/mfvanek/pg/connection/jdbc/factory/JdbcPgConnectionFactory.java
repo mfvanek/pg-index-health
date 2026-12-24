@@ -12,23 +12,28 @@ package io.github.mfvanek.pg.connection.jdbc.factory;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.factory.PgConnectionFactory;
+import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
+import org.apache.commons.dbcp2.BasicDataSource;
 
 import java.util.Locale;
 import java.util.logging.Logger;
-import javax.sql.DataSource;
 
 /**
  * A JDBC implementation of the {@link PgConnectionFactory} interface.
- * Provides methods to create PostgreSQL-specific database connections and data sources.
- * This class utilizes internal helper methods to configure and construct {@link PgConnection}
- * and {@link DataSource} instances based on provided connection details.
+ * <p>
+ * Every created connection gets its own connection pool; closing the connection closes the pool.
+ * The pool has up to two connections: the second one is opened only when the first one is busy, e.g. to look for the primary host during a long query.
+ * Connecting and logging in to the database takes no longer than 10 seconds,
+ * unless the URL sets the {@code loginTimeout} parameter of the PostgreSQL JDBC driver.
+ * Waiting for data from the server takes no longer than {@link PgConnection#DEFAULT_QUERY_TIMEOUT} plus 10%,
+ * unless the URL sets the {@code socketTimeout} parameter: set it to execute a query with a timeout longer than the default one.
  *
  * @see JdbcPgConnection
  * @since 0.61.0
  */
-public class JdbcPgConnectionFactory implements PgConnectionFactory {
+public final class JdbcPgConnectionFactory implements PgConnectionFactory {
 
     private static final Logger LOGGER = Logger.getLogger(JdbcPgConnectionFactory.class.getName());
 
@@ -46,26 +51,9 @@ public class JdbcPgConnectionFactory implements PgConnectionFactory {
     public PgConnection forUrl(final String pgUrl,
                                final String userName,
                                final String password) {
-        final DataSource dataSource = dataSourceFor(pgUrl, userName, password);
-        // Log only after validation: a valid JDBC URL cannot contain credentials, while an invalid one (e.g. an R2DBC URL) may
+        final BasicDataSource dataSource = PgConnectionHelper.createDataSource(pgUrl, userName, password);
         LOGGER.fine(() -> String.format(Locale.ROOT, "Creating %s with pgUrl = %s, userName = %s, password = %s",
-            PgConnection.class.getSimpleName(), pgUrl, userName, "*****"));
-        return JdbcPgConnection.of(dataSource, PgHostImpl.ofUrl(pgUrl));
-    }
-
-    /**
-     * Provides a {@link DataSource} object configured with the specified PostgreSQL connection URL,
-     * username, and password. The returned {@code DataSource} can be used to manage and obtain
-     * database connections efficiently.
-     *
-     * @param pgUrl the connection URL to the PostgreSQL database; must not be null or blank
-     * @param userName the username for database authentication; must not be null or blank
-     * @param password the password for database authentication; must not be null or blank
-     * @return a {@link DataSource} instance configured for the provided PostgreSQL connection details
-     */
-    public DataSource dataSourceFor(final String pgUrl,
-                                    final String userName,
-                                    final String password) {
-        return PgConnectionHelper.createDataSource(pgUrl, userName, password);
+            PgConnection.class.getSimpleName(), JdbcPgUrlParser.maskCredentials(pgUrl), userName, "*****"));
+        return JdbcPgConnection.ofOwned(dataSource, PgHostImpl.ofUrl(pgUrl));
     }
 }

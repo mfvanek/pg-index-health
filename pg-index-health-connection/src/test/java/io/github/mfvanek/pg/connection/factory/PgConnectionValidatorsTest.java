@@ -15,6 +15,7 @@ import io.github.mfvanek.pg.model.fixtures.support.TestUtils;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -43,5 +44,23 @@ class PgConnectionValidatorsTest {
         assertThatThrownBy(() -> PgConnectionValidators.connectionUrlsNotEmptyAndValid(mixedUrls))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("connectionUrl has invalid format");
+    }
+
+    @SuppressWarnings("ConstantConditions")
+    @Test
+    void timeoutIsPositive() {
+        final Duration timeout = Duration.ofNanos(1L);
+        assertThat(PgConnectionValidators.timeoutIsPositive(timeout))
+            .isSameAs(timeout);
+        assertThatThrownBy(() -> PgConnectionValidators.timeoutIsPositive(null))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("timeout cannot be null");
+        assertThatThrownBy(() -> PgConnectionValidators.timeoutIsPositive(Duration.ZERO))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("timeout must be positive");
+        final Duration negative = Duration.ofMillis(-1L);
+        assertThatThrownBy(() -> PgConnectionValidators.timeoutIsPositive(negative))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("timeout must be positive");
     }
 }

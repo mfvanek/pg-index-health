@@ -20,6 +20,9 @@ import org.jspecify.annotations.Nullable;
  * Values are read only by column name; use column aliases in queries to give every selected value a name.
  * <p>
  * For primitive values, SQL {@code NULL} is read the same way JDBC does: as {@code 0}, {@code 0.0} or {@code false}.
+ * <p>
+ * Conversions between types depend on the driver (e.g. only JDBC reads {@code text} as a {@code long} and {@code integer} as a {@code boolean}).
+ * To get the same result with every driver, cast the value in the query: {@code value::bigint}, {@code value::boolean}, {@code value::text[]}.
  *
  * @author Ivan Vakhrushev
  * @see DbRowExtractor
@@ -61,7 +64,9 @@ public interface DbRow {
     boolean getBoolean(String columnName);
 
     /**
-     * Retrieves the value of the given column of an SQL array type (e.g. {@code text[]}) as an array of strings.
+     * Retrieves the value of the given column of the {@code text[]} type as an array of strings.
+     * <p>
+     * Cast an array of another type in the query (e.g. {@code conkey::text[]}): the result of reading it as is depends on the driver.
      *
      * @param columnName the name of the column; must not be null
      * @return the column value; never null

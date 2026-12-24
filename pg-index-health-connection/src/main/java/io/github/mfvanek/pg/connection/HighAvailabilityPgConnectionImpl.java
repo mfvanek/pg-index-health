@@ -11,6 +11,8 @@
 package io.github.mfvanek.pg.connection;
 
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executors;
@@ -35,6 +37,8 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
     private final AtomicReference<PgConnection> cachedConnectionToPrimary;
     private final ScheduledExecutorService executorService;
     private final Set<PgConnection> connectionsToAllHostsInCluster;
+    // Connections to the same host are equal, but each of them may own a pool, so here they are compared by identity
+    private final Set<PgConnection> connectionsToClose = Collections.newSetFromMap(new IdentityHashMap<>());
     private final PrimaryHostDeterminer primaryHostDeterminer;
 
     private HighAvailabilityPgConnectionImpl(final PgConnection connectionToPrimary,
@@ -44,9 +48,11 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
         Objects.requireNonNull(connectionToPrimary, "connectionToPrimary");
         final Set<PgConnection> defensiveCopy = Set.copyOf(Objects.requireNonNull(connectionsToAllHostsInCluster, "connectionsToAllHostsInCluster"));
         shouldContainsConnectionToPrimary(connectionToPrimary, defensiveCopy);
-        this.executorService = Executors.newSingleThreadScheduledExecutor();
+        this.executorService = Executors.newSingleThreadScheduledExecutor(HighAvailabilityPgConnectionImpl::newPrimaryUpdaterThread);
         this.cachedConnectionToPrimary = new AtomicReference<>(connectionToPrimary);
         this.connectionsToAllHostsInCluster = defensiveCopy;
+        this.connectionsToClose.addAll(connectionsToAllHostsInCluster);
+        this.connectionsToClose.add(connectionToPrimary);
     }
 
     /**
@@ -72,6 +78,7 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
     @Override
     public void close() {
         executorService.shutdownNow();
+        connectionsToClose.forEach(HighAvailabilityPgConnectionImpl::closeConnection);
     }
 
     /**
@@ -113,6 +120,13 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
         return highAvailabilityPgConnection;
     }
 
+    private static Thread newPrimaryUpdaterThread(final Runnable task) {
+        final Thread thread = new Thread(task, "pg-index-health-primary-updater");
+        // A connection that is not closed must not prevent the JVM from exiting
+        thread.setDaemon(true);
+        return thread;
+    }
+
     private void startPrimaryUpdater(final long primaryRefreshIntervalMilliseconds) {
         if (this.getConnectionsToAllHostsInCluster().size() >= 2) {
             executorService.scheduleWithFixedDelay(this::updateConnectionToPrimary, primaryRefreshIntervalMilliseconds, primaryRefreshIntervalMilliseconds, TimeUnit.MILLISECONDS);
@@ -127,13 +141,22 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
             try {
                 if (primaryHostDeterminer.isPrimary(pgConnection)) {
                     cachedConnectionToPrimary.set(pgConnection);
-                    // Log the host, not its URL: an R2DBC URL may contain credentials, and PgHost.toString() masks them
+                    // Log the host, not its URL: a URL may contain a password, and PgHost.toString() masks it
                     LOGGER.fine(() -> "Current primary is " + pgConnection.getHost());
                 }
             } catch (Exception e) {
                 LOGGER.log(Level.WARNING, e, () -> "Exception during primary detection for host " + pgConnection.getHost());
             }
         });
+    }
+
+    @SuppressWarnings("checkstyle:IllegalCatch")
+    private static void closeConnection(final PgConnection pgConnection) {
+        try {
+            pgConnection.close();
+        } catch (RuntimeException e) {
+            LOGGER.log(Level.WARNING, e, () -> "Cannot close the connection to host " + pgConnection.getHost());
+        }
     }
 
     private static void shouldContainsConnectionToPrimary(final PgConnection connectionToPrimary,

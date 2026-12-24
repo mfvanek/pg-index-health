@@ -232,13 +232,19 @@ class JdbcPgUrlParserTest {
 
     @Test
     void maskCredentials() {
-        assertThat(PARSER.maskCredentials("jdbc:postgresql://host-1:5432/db_name?email=a@b"))
-            .isEqualTo("jdbc:postgresql://host-1:5432/db_name?email=a@b");
-        assertThat(PARSER.maskCredentials("jdbc:postgresql://host-1:5432"))
+        assertThat(JdbcPgUrlParser.maskCredentials("jdbc:postgresql://host-1:5432/db_name?email=a@b&passwordless=1"))
+            .isEqualTo("jdbc:postgresql://host-1:5432/db_name?email=a@b&passwordless=1");
+        assertThat(JdbcPgUrlParser.maskCredentials("jdbc:postgresql://host-1:5432"))
             .isEqualTo("jdbc:postgresql://host-1:5432");
-        assertThat(PARSER.maskCredentials("jdbc:postgresql://user@host-1:5432/db_name"))
+        assertThat(JdbcPgUrlParser.maskCredentials("jdbc:postgresql://user@host-1:5432/db_name"))
             .isEqualTo("jdbc:postgresql://*****@host-1:5432/db_name");
-        assertThatThrownBy(() -> PARSER.maskCredentials("r2dbc:postgresql://user@host-1:5432/db_name"))
+        assertThat(JdbcPgUrlParser.maskCredentials("jdbc:postgresql://host-1:5432/db_name?password=secret&user=x"))
+            .isEqualTo("jdbc:postgresql://host-1:5432/db_name?password=*****&user=x");
+        assertThat(JdbcPgUrlParser.maskCredentials("jdbc:postgresql://host-1,host-2/db_name?user=x&password=secret&sslpassword=secret&ssl=true"))
+            .isEqualTo("jdbc:postgresql://host-1,host-2/db_name?user=x&password=*****&sslpassword=*****&ssl=true");
+        assertThat(JdbcPgUrlParser.maskCredentials("jdbc:postgresql://host-1?user=x&password=ab#c/d?e=f@g"))
+            .isEqualTo("jdbc:postgresql://host-1?user=x&password=*****");
+        assertThatThrownBy(() -> JdbcPgUrlParser.maskCredentials("r2dbc:postgresql://user@host-1:5432/db_name"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl has invalid format");
     }

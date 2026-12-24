@@ -23,6 +23,8 @@ public interface HighAvailabilityPgConnectionFactory {
 
     /**
      * Creates instance of {@code HighAvailabilityPgConnection} with given credentials.
+     * <p>
+     * A host that fails while the primary is being looked for (e.g. it is unreachable) is skipped, but stays among the hosts of the cluster.
      *
      * @param credentials given credentials
      * @return instance of {@code HighAvailabilityPgConnection}

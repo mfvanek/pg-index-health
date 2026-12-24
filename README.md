@@ -59,8 +59,17 @@ Add one of the connection artifacts below to connect to the database
 
 * Add the `io.github.mfvanek:pg-index-health-jdbc-connection` artifact and the JDBC driver `org.postgresql:postgresql`.
   The Spring Boot starter brings the artifact transitively.
-* `JdbcPgConnectionFactory` creates a connection with its own single-connection pool (Apache Commons DBCP2) from a URL.
+* `JdbcPgConnectionFactory` creates a connection with its own pool of up to two connections (Apache Commons DBCP2) from a URL.
+  The second connection is opened only when the first one is busy, e.g. to look for the primary host during a long query.
   `JdbcPgConnection.of(...)` and `JdbcPgConnection.ofUrl(...)` wrap your own `javax.sql.DataSource`.
+* Close connections created by the factory: `close()` closes their pools. A `DataSource` passed to `of(...)` or `ofUrl(...)` is never closed
+  (see the [migration guide](doc/migration/v.0.61.0/closing-connections.md)).
+* Each query is limited to 120 seconds by default, also with your own `DataSource`; to execute your own query longer,
+  pass the timeout to `PgConnection.executeQuery(query, parameters, extractor, queryTimeout)`. Checks always use the default timeout.
+  The timeout does not include the time to get a connection from your `DataSource`: limit it in its settings (e.g. `loginTimeout` in the URL).
+  The factory limits connecting and logging in to 10 seconds unless the URL sets `loginTimeout`,
+  and waiting for data from the server to 132 seconds unless the URL sets `socketTimeout`: set it for queries longer than 120 seconds
+  (see the [migration guide](doc/migration/v.0.61.0/timeouts.md)).
 * URLs to a single host (`jdbc:postgresql://host:5432/db`) and to several hosts (`jdbc:postgresql://host1:5432,host2:5432/db`) are supported.
   The port of a host is optional and defaults to `5432`; credentials (`user:password@`) in the URL are not supported, as in the JDBC driver.
 * For a Testcontainers URL (`jdbc:tc:postgresql:...`), `JdbcPgConnection.ofUrl(...)` takes the real URL from the connection metadata.
@@ -73,14 +82,17 @@ Add one of the connection artifacts below to connect to the database
 
 * Add the `io.github.mfvanek:pg-index-health-r2dbc-connection` artifact and the R2DBC driver `org.postgresql:r2dbc-postgresql`
   (the driver is not brought transitively).
-* `R2dbcPgConnectionFactory` creates a connection with its own single-connection pool (r2dbc-pool) from a URL; a `pool:` in the URL is replaced with it.
-  The factory sets `statementTimeout` equal to its timeout unless the URL sets it, so the timeout must be from 1 millisecond to about 24.8 days
-  (`Integer.MAX_VALUE` milliseconds, the limit of `statement_timeout` in PostgreSQL). The driver sends this option as a startup parameter:
+* `R2dbcPgConnectionFactory` creates a connection with its own pool of up to two connections (r2dbc-pool) from a URL; a `pool:` in the URL is replaced with it.
+  Close connections created by the factory in the same way as for JDBC.
+* Each query is limited to 120 seconds by default, including the time to connect; another timeout is passed in the same way as for JDBC.
+* `R2dbcPgConnectionFactory` also sets `statementTimeout` to 240 seconds unless the URL sets it. For longer queries use `new R2dbcPgConnectionFactory(statementTimeout)`:
+  the value must be from 1 millisecond to about 24.8 days (`Integer.MAX_VALUE` milliseconds, the limit of `statement_timeout` in PostgreSQL).
+  The driver sends this option as a startup parameter:
   if a connection pooler rejects it (e.g. PgBouncer without `statement_timeout` in `ignore_startup_parameters`),
-  disable it with `new R2dbcPgConnectionFactory(timeout, false)`.
+  disable it with `new R2dbcPgConnectionFactory(statementTimeout, false)`.
 * `R2dbcPgConnection.of(...)` wraps your own `io.r2dbc.spi.ConnectionFactory`. When a query times out, the database keeps executing it
   unless the connection has a statement timeout, so with a pool shared with your application set its `statementTimeout`
-  not greater than the timeout of `R2dbcPgConnection` or use a separate connection factory.
+  not greater than the timeout of the query or use a separate connection factory.
 * URLs to a single host (`r2dbc:postgresql://host:5432/db`) and to several hosts (`r2dbc:postgresql:failover://host1:5432,host2:5432/db`)
   are supported, as well as the `r2dbcs:` and `r2dbc:pool:` forms; the port defaults to 5432.
   The legacy `r2dbc:postgres://` scheme is not supported.
