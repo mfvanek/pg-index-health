@@ -73,7 +73,6 @@ public final class R2dbcPgConnection implements PgConnection {
             host(inet_server_addr()) as server_address,
             coalesce(inet_server_port(), current_setting('port')::integer)::bigint as port,
             current_database()::text as database_name""";
-    private static final Duration SERVER_ADDRESS_QUERY_TIMEOUT = Duration.ofSeconds(10L);
     private static final Duration CLOSE_TIMEOUT = Duration.ofSeconds(10L);
     private static final String QUERY_CANCELED = "57014";
     private static final String IPV4_MAPPED_IPV6_PREFIX = "::ffff:";
@@ -252,6 +251,8 @@ public final class R2dbcPgConnection implements PgConnection {
      * or {@code localhost} for a connection via a Unix-domain socket or the IPv6 loopback address {@code ::1}
      * (for a Unix-domain socket the port is taken from the {@code port} setting of the server).
      * Other IPv6 addresses are not supported: pass a connection string with the host name instead.
+     * Obtaining the host takes no longer than {@link PgConnection#DEFAULT_QUERY_TIMEOUT}, including connecting to the database
+     * and, for a Testcontainers URL, starting the container.
      * <p>
      * When the connection string contains several hosts (e.g. {@code r2dbc:postgresql:failover://host-1:5432,host-2:5432/db?targetServerType=primary}),
      * the primary host is found among them with {@link PrimaryHostFinder}: a connection to each host is opened with the given credentials.
@@ -268,6 +269,7 @@ public final class R2dbcPgConnection implements PgConnection {
      * @throws NullPointerException             if the connection string contains several hosts and {@code userName} or {@code password} is null
      * @throws IllegalArgumentException         if the connection string contains several hosts and {@code userName} or {@code password} is blank
      * @throws java.util.NoSuchElementException if none of several hosts is the primary
+     * @throws PgSqlException                   if the host cannot be obtained from the database or is not obtained in time
      * @throws IllegalStateException            if a query is executed and the method is called on a non-blocking thread
      *                                          or if the host is obtained from the database and the server address is an IPv6 address other than {@code ::1}
      * @see R2dbcPgUrlParser
@@ -307,7 +309,7 @@ public final class R2dbcPgConnection implements PgConnection {
 
     private static String getUrlFromDatabase(final ConnectionFactory connectionFactory) {
         checkBlockingIsAllowed("ofUrl()");
-        final List<String> urls = select(connectionFactory, SERVER_ADDRESS_QUERY_TIMEOUT, SERVER_ADDRESS_QUERY, List.of(),
+        final List<String> urls = select(connectionFactory, DEFAULT_QUERY_TIMEOUT, SERVER_ADDRESS_QUERY, List.of(),
             row -> R2dbcPgUrlParser.URL_HEADER + toHostName(row.getObject("server_address", String.class)) + ':' + row.getLong("port") + '/' +
                 row.getString("database_name"));
         return urls.get(0);
