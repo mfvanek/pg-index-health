@@ -21,17 +21,21 @@ import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.jdbc.factory.JdbcPgConnectionFactory;
 import io.github.mfvanek.pg.connection.jdbc.support.DatabaseAwareTestBase;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
+import org.apache.commons.dbcp2.BasicDataSource;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.List;
 import java.util.logging.Level;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 class HighAvailabilityPgConnectionWithJdbcTest extends DatabaseAwareTestBase {
 
@@ -74,6 +78,19 @@ class HighAvailabilityPgConnectionWithJdbcTest extends DatabaseAwareTestBase {
             .atMost(Duration.ofSeconds(5L))
             .untilAsserted(() -> assertThat(connectionWithOwnDataSource.executeQuery(query, row -> row.getLong("sessions")))
                 .containsExactly(0L));
+    }
+
+    @Test
+    void closeShouldCloseAllGivenConnectionsToTheSameHost() throws SQLException {
+        final BasicDataSource primaryPool = mock(BasicDataSource.class);
+        final BasicDataSource firstPool = mock(BasicDataSource.class);
+        final BasicDataSource secondPool = mock(BasicDataSource.class);
+        HighAvailabilityPgConnectionImpl.of(JdbcPgConnection.ofOwned(primaryPool, getHost()),
+            List.of(JdbcPgConnection.ofOwned(firstPool, getHost()), JdbcPgConnection.ofOwned(secondPool, getHost()))).close();
+
+        verify(primaryPool).close();
+        verify(firstPool).close();
+        verify(secondPool).close();
     }
 
     @Test

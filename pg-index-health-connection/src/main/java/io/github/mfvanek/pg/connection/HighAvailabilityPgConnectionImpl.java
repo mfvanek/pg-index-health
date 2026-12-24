@@ -11,6 +11,8 @@
 package io.github.mfvanek.pg.connection;
 
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executors;
@@ -35,6 +37,8 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
     private final AtomicReference<PgConnection> cachedConnectionToPrimary;
     private final ScheduledExecutorService executorService;
     private final Set<PgConnection> connectionsToAllHostsInCluster;
+    // Connections to the same host are equal, but each of them may own a pool, so here they are compared by identity
+    private final Set<PgConnection> connectionsToClose = Collections.newSetFromMap(new IdentityHashMap<>());
     private final PrimaryHostDeterminer primaryHostDeterminer;
 
     private HighAvailabilityPgConnectionImpl(final PgConnection connectionToPrimary,
@@ -47,6 +51,8 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
         this.executorService = Executors.newSingleThreadScheduledExecutor();
         this.cachedConnectionToPrimary = new AtomicReference<>(connectionToPrimary);
         this.connectionsToAllHostsInCluster = defensiveCopy;
+        this.connectionsToClose.addAll(connectionsToAllHostsInCluster);
+        this.connectionsToClose.add(connectionToPrimary);
     }
 
     /**
@@ -72,7 +78,7 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
     @Override
     public void close() {
         executorService.shutdownNow();
-        connectionsToAllHostsInCluster.forEach(HighAvailabilityPgConnectionImpl::closeConnection);
+        connectionsToClose.forEach(HighAvailabilityPgConnectionImpl::closeConnection);
     }
 
     /**
