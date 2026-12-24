@@ -54,13 +54,22 @@ class PgConnectionHelperTest {
     }
 
     @Test
-    void createDataSourceShouldRejectNonJdbcUrls() {
+    void createDataSourceShouldRejectInvalidUrls() {
         assertThatThrownBy(() -> PgConnectionHelper.createDataSource("r2dbc:postgresql://localhost:6432/postgres", "postgres_user", "postgres_pwd"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl has invalid format");
         assertThatThrownBy(() -> PgConnectionHelper.createDataSource(" ", "postgres_user", "postgres_pwd"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl cannot be blank");
+        assertThatThrownBy(() -> PgConnectionHelper.createDataSource("jdbc:postgresql://localhost:6432?password=secret", "postgres_user", "postgres_pwd"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl must contain exactly one '/' after the hosts: jdbc:postgresql://host:port/database");
+        assertThatThrownBy(() -> PgConnectionHelper.createDataSource("jdbc:postgresql://localhost:6432/a/b?password=secret", "postgres_user", "postgres_pwd"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl must contain exactly one '/' after the hosts: jdbc:postgresql://host:port/database");
+        assertThatThrownBy(() -> PgConnectionHelper.createDataSource("jdbc:postgresql://localhost:6432/postgres?password=100%secret", "postgres_user", "postgres_pwd"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl contains '%' that is not a part of an escape sequence: use %25 instead");
     }
 
     private String getWriteUrl() {

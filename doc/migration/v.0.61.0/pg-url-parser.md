@@ -50,6 +50,8 @@ A host without a port gets the default port `5432` in all methods (as in pgjdbc)
 | `buildCommonUrlToPrimary` with a non-JDBC URL           | a wrong URL                                                       | `pgUrl has invalid format`                                    |
 
 pgjdbc requires a `/` after the hosts, so per-host URLs of a URL without a database still cannot be used to connect.
+`JdbcPgConnectionFactory` rejects such a URL, a URL with more than one `/` before the parameters and a URL with a `%` that is not a part of an escape sequence
+(write `%25` instead) with `IllegalArgumentException`: previously the first query failed, and the whole URL, including a password, got into the log and the exception.
 As in pgjdbc, `#` in a JDBC URL is a part of the database name (`/db#x` is kept in the common URL);
 in an R2DBC URL it starts a fragment, which is ignored, as r2dbc-spi does.
 IPv6 addresses (`[::1]:5432`) are not supported by either parser.

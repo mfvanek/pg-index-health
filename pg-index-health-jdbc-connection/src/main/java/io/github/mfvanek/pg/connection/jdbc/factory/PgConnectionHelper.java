@@ -15,6 +15,7 @@ import io.github.mfvanek.pg.model.validation.Validators;
 import org.apache.commons.dbcp2.BasicDataSource;
 
 import java.time.Duration;
+import java.util.regex.Pattern;
 
 /**
  * Utility class for creating and configuring PostgreSQL data sources.
@@ -26,6 +27,8 @@ public final class PgConnectionHelper {
 
     private static final String LOGIN_TIMEOUT_SECONDS = "10";
     private static final Duration VALIDATION_TIMEOUT = Duration.ofSeconds(5L);
+    private static final Pattern ONE_SLASH_AFTER_HOSTS = Pattern.compile("jdbc:postgresql://[^/?]+/[^/?]*(\\?.*)?");
+    private static final Pattern INVALID_ESCAPE = Pattern.compile("%(?!\\p{XDigit}{2})");
 
     private PgConnectionHelper() {
         throw new UnsupportedOperationException();
@@ -47,18 +50,30 @@ public final class PgConnectionHelper {
      * @param userName database username; must not be blank
      * @param password database password; must not be blank
      * @return a configured PostgreSQL {@link BasicDataSource}
-     * @throws IllegalArgumentException if any argument is blank or the JDBC URL is invalid
+     * @throws IllegalArgumentException if any argument is blank or the JDBC URL is invalid,
+     *                                  including a URL without {@code /} after the hosts and a {@code %} that is not a part of an escape sequence
      */
     public static BasicDataSource createDataSource(final String pgUrl,
                                                    final String userName,
                                                    final String password) {
         PgUrlValidators.jdbcUrlNotBlankAndValid(pgUrl);
+        shouldBeAcceptedByDriver(pgUrl);
         Validators.notBlank(userName, "userName");
         Validators.notBlank(password, "password");
         final BasicDataSource dataSource = new BasicDataSource();
         setCommonProperties(dataSource, userName, password);
         dataSource.setUrl(pgUrl);
         return dataSource;
+    }
+
+    // The driver rejects such URLs, and then the URL with its password gets into the log and the exception
+    private static void shouldBeAcceptedByDriver(final String pgUrl) {
+        if (!ONE_SLASH_AFTER_HOSTS.matcher(pgUrl).matches()) {
+            throw new IllegalArgumentException("pgUrl must contain exactly one '/' after the hosts: jdbc:postgresql://host:port/database");
+        }
+        if (INVALID_ESCAPE.matcher(pgUrl).find()) {
+            throw new IllegalArgumentException("pgUrl contains '%' that is not a part of an escape sequence: use %25 instead");
+        }
     }
 
     private static void setCommonProperties(final BasicDataSource dataSource,
