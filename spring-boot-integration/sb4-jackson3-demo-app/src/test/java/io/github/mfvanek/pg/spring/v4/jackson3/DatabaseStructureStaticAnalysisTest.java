@@ -10,6 +10,7 @@
 
 package io.github.mfvanek.pg.spring.v4.jackson3;
 
+import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.core.checks.common.DatabaseCheckOnHost;
 import io.github.mfvanek.pg.core.checks.common.Diagnostic;
 import io.github.mfvanek.pg.model.dbobject.DbObject;
@@ -32,24 +33,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DatabaseStructureStaticAnalysisTest {
 
     @Autowired
+    private PgConnection pgConnection;
+
+    @Autowired
     private List<DatabaseCheckOnHost<? extends @NonNull DbObject>> checks;
 
     @Test
     void checksShouldWork(@NonNull final CapturedOutput output) {
+        assertThat(pgConnection.getHost().getPgUrl())
+            .startsWith("jdbc:postgresql://localhost:")
+            .endsWith("/demo_for_pg_index_health_starter?loggerLevel=OFF");
+
         assertThat(checks)
             .hasSameSizeAs(Diagnostic.values());
 
         checks.stream()
             .filter(DatabaseCheckOnHost::isStatic)
-            .forEach(c -> {
-                assertThat(c.check())
-                    .as(c.getName())
-                    .isEmpty();
-
-                assertThat(c.getHost().getPgUrl())
-                    .startsWith("jdbc:postgresql://localhost:")
-                    .endsWith("/demo_for_pg_index_health_starter?loggerLevel=OFF");
-            });
+            .forEach(c -> assertThat(c.check())
+                .as(c.getName())
+                .isEmpty());
 
         assertThat(output.getAll())
             .contains("Query completed with result []");
