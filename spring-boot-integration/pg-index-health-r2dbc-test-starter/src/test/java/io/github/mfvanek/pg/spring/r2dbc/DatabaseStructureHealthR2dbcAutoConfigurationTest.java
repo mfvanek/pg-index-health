@@ -15,6 +15,8 @@ import io.github.mfvanek.pg.connection.r2dbc.R2dbcPgConnection;
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
 import io.r2dbc.spi.ConnectionFactoryOptions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -75,12 +77,22 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
 
     @Test
     void withUnresolvablePlaceholderInConnectionString() {
+        // The error must not contain values of other placeholders
         assertWithTestConfig()
-            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql://${UNKNOWN_HOST}:5432/demo")
+            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql://app:${DB_PASSWORD}@${UNKNOWN_HOST}:5432/demo",
+                "DB_PASSWORD=secret")
             .withInitializer(AutoConfigurationTestBase::initialize)
             .run(context -> assertThat(context)
                 .getFailure()
-                .hasStackTraceContaining("Could not resolve placeholder 'UNKNOWN_HOST'"));
+                .hasStackTraceContaining("Could not resolve placeholder 'UNKNOWN_HOST' in value \"r2dbc:postgresql://app:${DB_PASSWORD}@${UNKNOWN_HOST}:5432/demo\""));
+    }
+
+    @Test
+    void withEscapedPlaceholderInConnectionString() {
+        assertWithTestConfig()
+            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql://app:\\${x}@localhost:5432/demo")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .run(context -> assertThatPgConnectionHasUrl(context, "r2dbc:postgresql://app:${x}@localhost:5432/demo"));
     }
 
     @Test
@@ -96,7 +108,7 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
 
     @Test
     void withConnectionFactoryAndFailoverConnectionString() {
-        // Spring Boot creates connection details from the URL property: they are ignored because they contain several hosts.
+        // The connection details are ignored because they contain several hosts.
         // Hosts of a connection string to replicas cannot be primary
         final String failoverUrl = "r2dbc:postgresql:failover://host-1:5432,host-2:5432/demo?targetServerType=secondary";
         assertWithTestConfig()
@@ -207,7 +219,7 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
 
     @Test
     void withConnectionFactoryAndTestcontainersConnectionString() {
-        // Spring Boot creates connection details from the URL property: they contain no host for a Testcontainers URL
+        // The connection details contain no host for a Testcontainers URL
         assertWithTestConfig()
             .withPropertyValues("spring.r2dbc.url=" + TESTCONTAINERS_URL)
             .withInitializer(AutoConfigurationTestBase::initialize)
@@ -231,6 +243,33 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
                 assertThatBeansPresent(context);
                 assertThatPgConnectionHasUrl(context, "r2dbc:postgresql://remote-host:6432/demo");
             });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "r2dbcs:postgresql://replica:5432/demo?targetServerType=secondary",
+        // Spring Boot cannot parse this URL
+        "r2dbc:postgresql://localhost:5432/demo?user=app"
+    })
+    void withConnectionDetailsCreatedFromProperties(final String r2dbcUrl) {
+        // The URL property is used as is
+        assertWithTestConfig()
+            .withPropertyValues("spring.r2dbc.url=" + r2dbcUrl)
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .withInitializer(AutoConfigurationTestBase::registerConnectionDetailsFromProperties)
+            .run(context -> assertThatPgConnectionHasUrl(context, r2dbcUrl));
+    }
+
+    @Test
+    void withConnectionDetailsCreatedFromPropertiesAndCustomConnectionString() {
+        // The configured URL property takes precedence over spring.r2dbc.url, from which Spring Boot creates the connection details
+        assertWithTestConfig()
+            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql://spring-host:5432/demo",
+                "custom.r2dbc.url=r2dbc:postgresql://custom-host:5432/demo",
+                "pg.index.health.test.r2dbc-url-property-name=custom.r2dbc.url")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .withInitializer(AutoConfigurationTestBase::registerConnectionDetailsFromProperties)
+            .run(context -> assertThatPgConnectionHasUrl(context, "r2dbc:postgresql://custom-host:5432/demo"));
     }
 
     @Test

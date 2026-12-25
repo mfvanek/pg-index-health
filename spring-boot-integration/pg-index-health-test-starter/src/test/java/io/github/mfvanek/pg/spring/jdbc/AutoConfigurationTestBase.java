@@ -14,6 +14,8 @@ import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.core.checks.common.DatabaseCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.StandardChecksOnHost;
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
+import org.springframework.beans.factory.support.BeanDefinitionBuilder;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
 import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -97,6 +99,17 @@ abstract class AutoConfigurationTestBase {
                 return jdbcUrl;
             }
         });
+    }
+
+    /**
+     * Registers the connection details that Spring Boot creates from the {@code spring.datasource} properties. Their class is not public.
+     */
+    protected static <C extends ConfigurableApplicationContext> void registerConnectionDetailsFromProperties(final C applicationContext) {
+        final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
+        context.registerBean(DataSourceProperties.class);
+        context.registerBeanDefinition(CONNECTION_DETAILS_BEAN_NAME, BeanDefinitionBuilder
+            .genericBeanDefinition("org.springframework.boot.jdbc.autoconfigure.PropertiesJdbcConnectionDetails")
+            .getBeanDefinition());
     }
 
     protected void assertThatPgConnectionHasUrl(final ConfigurableApplicationContext context, final String expectedUrl) {

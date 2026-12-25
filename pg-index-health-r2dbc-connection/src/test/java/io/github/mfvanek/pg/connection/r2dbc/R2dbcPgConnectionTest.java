@@ -22,6 +22,8 @@ import io.github.mfvanek.pg.connection.query.SqlQuery;
 import io.github.mfvanek.pg.connection.r2dbc.factory.R2dbcPgConnectionFactory;
 import io.github.mfvanek.pg.connection.r2dbc.support.R2dbcAwareTestBase;
 import io.r2dbc.pool.ConnectionPool;
+import io.r2dbc.postgresql.api.PostgresqlConnection;
+import io.r2dbc.postgresql.api.PostgresqlStatement;
 import io.r2dbc.spi.Connection;
 import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.R2dbcException;
@@ -29,7 +31,7 @@ import io.r2dbc.spi.R2dbcNonTransientResourceException;
 import io.r2dbc.spi.Result;
 import io.r2dbc.spi.Row;
 import io.r2dbc.spi.RowMetadata;
-import io.r2dbc.spi.Statement;
+import io.r2dbc.spi.Wrapped;
 import nl.jqno.equalsverifier.EqualsVerifier;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Test;
@@ -43,7 +45,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BiFunction;
 import java.util.logging.Level;
@@ -183,16 +187,19 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
             final BiFunction<Row, RowMetadata, ?> mapper = invocation.getArgument(0);
             return Mono.fromCallable(() -> mapper.apply(row, mock(RowMetadata.class)));
         });
-        return connectionFactoryWith(Mono.just(result), Mono.empty());
+        return connectionFactoryWith(mock(Connection.class), Mono.just(result), Mono.empty());
     }
 
-    // a connection factory that answers any query with the given result
-    private static ConnectionFactory connectionFactoryWith(final Mono<Result> result, final Mono<Void> closing) {
-        final Statement statement = mock(Statement.class);
-        doReturn(result).when(statement).execute();
-        final Connection connection = mock(Connection.class);
-        when(connection.createStatement(anyString())).thenReturn(statement);
-        doReturn(closing).when(connection).close();
+    // a connection factory whose connection answers any query with the given result
+    private static ConnectionFactory connectionFactoryWith(final Connection connectionMock, final Mono<Result> result, final Mono<Void> closing) {
+        final PostgresqlStatement statement = mock(PostgresqlStatement.class);
+        doReturn(result.flux()).when(statement).execute();
+        when(connectionMock.createStatement(anyString())).thenReturn(statement);
+        doReturn(closing).when(connectionMock).close();
+        return connectionFactoryWith(connectionMock);
+    }
+
+    private static ConnectionFactory connectionFactoryWith(final Connection connection) {
         final ConnectionFactory connectionFactoryMock = mock(ConnectionFactory.class);
         doReturn(Mono.just(connection)).when(connectionFactoryMock).create();
         return connectionFactoryMock;
@@ -277,17 +284,67 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     @Test
     void executeQueryShouldCloseConnectionOfUnknownTypeOnTimeout() {
         final CompletableFuture<Void> closing = new CompletableFuture<>();
-        final ConnectionFactory connectionFactoryMock = connectionFactoryWith(Mono.never(), Mono.fromRunnable(() -> closing.complete(null)));
-        final PgConnection connectionWithMock = R2dbcPgConnection.of(connectionFactoryMock, getHost());
+        assertThatQueryTimesOut(connectionFactoryWith(mock(Connection.class), Mono.never(), Mono.fromRunnable(() -> closing.complete(null))));
+        assertThat(closing)
+            .succeedsWithin(Duration.ofSeconds(3L));
+    }
+
+    @Test
+    void executeQueryShouldCloseConnectionAfterCancelRequestOnTimeout() {
+        final Queue<String> events = new ConcurrentLinkedQueue<>();
+        final PostgresqlConnection connectionMock = mock(PostgresqlConnection.class);
+        // The second cancel request is never answered
+        when(connectionMock.cancelRequest())
+            .thenReturn(Mono.delay(Duration.ofMillis(300L)).then(Mono.fromRunnable(() -> events.add("cancelled"))), Mono.never());
+        final ConnectionFactory connectionFactoryMock = connectionFactoryWith(connectionMock, Mono.never(), Mono.fromRunnable(() -> events.add("closed")));
+        assertThatQueryTimesOut(connectionFactoryMock);
+        Awaitility
+            .await()
+            .atMost(Duration.ofSeconds(3L))
+            .untilAsserted(() -> assertThat(events).containsExactly("cancelled", "closed"));
+
+        assertThatQueryTimesOut(connectionFactoryMock);
+        Awaitility
+            .await()
+            .atMost(Duration.ofSeconds(8L))
+            .untilAsserted(() -> assertThat(events).containsExactly("cancelled", "closed", "closed"));
+    }
+
+    @Test
+    void executeQueryShouldNotCloseSharedConnectionOnTimeout() {
+        final Connection physicalConnection = Mono.<Connection>from(((ConnectionPool) getConnectionFactory()).unwrap().create()).block();
+        // The same as the proxy of SingleConnectionFactory from Spring: it ignores closing and never opens another connection
+        final SharedConnection sharedConnection = mock(SharedConnection.class);
+        when(sharedConnection.createStatement(anyString()))
+            .thenAnswer(invocation -> physicalConnection.createStatement(invocation.getArgument(0)));
+        doReturn(Mono.empty()).when(sharedConnection).close();
+        when(sharedConnection.unwrap()).thenReturn(physicalConnection);
+        final ConnectionFactory connectionFactory = connectionFactoryWith(sharedConnection);
+        final PgConnection connection = R2dbcPgConnection.of(connectionFactory, getHost());
+
+        final SqlQuery backendPid = SqlQuery.of("select pg_backend_pid() as pid from (select pg_sleep(:seconds::int)) s");
+        final DbRowExtractor<Long> pidExtractor = row -> row.getLong("pid");
+        final Duration queryTimeout = Duration.ofSeconds(3L);
+        final List<Long> pidBeforeTimeout = connection.executeQuery(backendPid, Map.of("seconds", 0), pidExtractor, queryTimeout);
+        final Map<String, Object> longQueryParameters = Map.of("seconds", 60);
+        assertThatThrownBy(() -> connection.executeQuery(backendPid, longQueryParameters, pidExtractor, queryTimeout))
+            .isInstanceOf(PgSqlException.class)
+            .hasMessage("The query is not completed within PT3S");
+        // The query waits until the server cancels the previous one
+        assertThat(connection.executeQuery(backendPid, Map.of("seconds", 0), pidExtractor, queryTimeout))
+            .isEqualTo(pidBeforeTimeout);
+        Mono.from(physicalConnection.close()).block();
+    }
+
+    private static void assertThatQueryTimesOut(final ConnectionFactory connectionFactory) {
+        final PgConnection connection = R2dbcPgConnection.of(connectionFactory, getHost());
         final SqlQuery query = SqlQuery.of("select 1 as n");
         final Map<String, Object> parameters = Map.of();
         final DbRowExtractor<Long> extractor = row -> row.getLong("n");
         final Duration queryTimeout = Duration.ofMillis(100L);
-        assertThatThrownBy(() -> connectionWithMock.executeQuery(query, parameters, extractor, queryTimeout))
+        assertThatThrownBy(() -> connection.executeQuery(query, parameters, extractor, queryTimeout))
             .isInstanceOf(PgSqlException.class)
             .hasMessage("The query is not completed within PT0.1S");
-        assertThat(closing)
-            .succeedsWithin(Duration.ofSeconds(3L));
     }
 
     @Test
@@ -440,5 +497,8 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
         final PgConnection connection = R2dbcPgConnection.of(getConnectionFactory(), PgHostImpl.ofUrl("r2dbc:postgresql://user:password@primary:5432"));
         assertThat(connection)
             .hasToString("R2dbcPgConnection{host=PgHostImpl{pgUrl='r2dbc:postgresql://*****@primary:5432', hostName=primary, port=5432, maybePrimary=true}}");
+    }
+
+    private interface SharedConnection extends Connection, Wrapped<Connection> {
     }
 }

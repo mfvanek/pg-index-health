@@ -54,6 +54,10 @@ New check:
 - Never remove argument validation to silence a linter in tests; exclude the pattern for `*Test` instead (e.g. in `config/spotbugs/exclude.xml`).
 - Production code is `@NullMarked` (via `package-info.java`) with JSpecify annotations; NullAway skips unmarked code and tests.
   A new production package must be exported in `module-info.java` and get a `package-info.java`.
+- `@Nullable` on a method or field goes on its own line above the declaration, never between the modifiers and the type
+  (only generic methods keep `<T> @Nullable T`); on a parameter it goes before `final`: `@Nullable final String url`.
+- Private and package-private methods return `null` (with `@Nullable`), or `boolean` when only yes/no is needed, never `Optional`:
+  it only adds code and objects. Existing public methods that return `Optional` stay as they are.
 
 ## Tests
 

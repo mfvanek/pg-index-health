@@ -33,7 +33,7 @@ class ConnectionDetailsUrlResolverTest {
     @Test
     void shouldBuildUrlForConnectionPool() {
         assertThat(ConnectionDetailsUrlResolver.resolve(beanFactoryWith(ConnectionFactoryOptions.parse("r2dbc:pool:postgresql://remote-host:6432/demo"))))
-            .hasValue("r2dbc:postgresql://remote-host:6432/demo");
+            .isEqualTo("r2dbc:postgresql://remote-host:6432/demo");
     }
 
     @ParameterizedTest
@@ -41,11 +41,12 @@ class ConnectionDetailsUrlResolverTest {
         "r2dbc:mysql://remote-host:3306/demo",
         "r2dbc:pool:mysql://remote-host:3306/demo",
         "r2dbc:postgresql://[::1]:5432/demo",
+        "r2dbc:postgresql://remote-host:80/demo",
         "r2dbc:postgresql:failover://host-1,host-2/demo"
     })
-    void shouldReturnEmptyWhenHostCannotBeUsedInUrl(final String r2dbcUrl) {
+    void shouldReturnNullWhenHostCannotBeUsedInUrl(final String r2dbcUrl) {
         assertThat(ConnectionDetailsUrlResolver.resolve(beanFactoryWith(ConnectionFactoryOptions.parse(r2dbcUrl))))
-            .isEmpty();
+            .isNull();
     }
 
     private static BeanFactory beanFactoryWith(final ConnectionFactoryOptions options) {

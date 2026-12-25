@@ -10,12 +10,12 @@
 
 package io.github.mfvanek.pg.spring.r2dbc;
 
+import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.host.R2dbcPgUrlParser;
 import io.r2dbc.spi.ConnectionFactoryOptions;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.boot.r2dbc.autoconfigure.R2dbcConnectionDetails;
-
-import java.util.Optional;
 
 /**
  * Builds an R2DBC URL from the {@link R2dbcConnectionDetails} bean (e.g. created by {@code @ServiceConnection}).
@@ -41,24 +41,32 @@ final class ConnectionDetailsUrlResolver {
      * Builds an R2DBC URL to the host from the unique {@link R2dbcConnectionDetails} bean.
      *
      * @param beanFactory the bean factory to get the connection details from
-     * @return the R2DBC URL or an empty {@code Optional} if there is no unique bean, its options are not for PostgreSQL
-     *     or do not contain a single host that can be used in the URL (IPv6 addresses are not supported)
+     * @return the R2DBC URL or {@code null} if there is no unique bean, Spring Boot created it from its own properties,
+     *     its options are not for PostgreSQL or do not contain a single host supported by the library (e.g. they contain an IPv6 address)
      */
-    static Optional<String> resolve(final BeanFactory beanFactory) {
+    @Nullable
+    static String resolve(final BeanFactory beanFactory) {
         final R2dbcConnectionDetails connectionDetails = beanFactory.getBeanProvider(R2dbcConnectionDetails.class).getIfUnique();
-        if (connectionDetails == null) {
-            return Optional.empty();
+        if (connectionDetails == null || isCreatedFromProperties(connectionDetails)) {
+            return null;
         }
         final ConnectionFactoryOptions options = connectionDetails.getConnectionFactoryOptions();
         final Object host = options.getValue(ConnectionFactoryOptions.HOST);
-        if (host == null || !isPostgresql(options) || !isSingleHostName(host.toString())) {
-            return Optional.empty();
+        if (host == null || !isPostgresql(options)) {
+            return null;
         }
         final Object port = options.getValue(ConnectionFactoryOptions.PORT);
         final Object database = options.getValue(ConnectionFactoryOptions.DATABASE);
-        return Optional.of(R2dbcPgUrlParser.URL_HEADER + host +
+        final String r2dbcUrl = R2dbcPgUrlParser.URL_HEADER + host +
             (port == null ? "" : ":" + port) +
-            (database == null ? "" : "/" + database));
+            (database == null ? "" : "/" + database);
+        return isSupportedUrl(r2dbcUrl) ? r2dbcUrl : null;
+    }
+
+    private static boolean isCreatedFromProperties(final R2dbcConnectionDetails connectionDetails) {
+        // Such details lose the scheme and the parameters of the URL property, and Spring Boot cannot parse every URL supported by the library.
+        // Their class is not public; the details of containers are in other packages
+        return R2dbcConnectionDetails.class.getPackageName().equals(connectionDetails.getClass().getPackageName());
     }
 
     private static boolean isPostgresql(final ConnectionFactoryOptions options) {
@@ -70,8 +78,13 @@ final class ConnectionDetailsUrlResolver {
         return POSTGRESQL_DRIVER.equals(driver);
     }
 
-    private static boolean isSingleHostName(final String host) {
-        // An IPv6 address contains colons, a list of hosts contains commas
-        return !host.contains(":") && !host.contains(",");
+    private static boolean isSupportedUrl(final String r2dbcUrl) {
+        try {
+            PgHostImpl.ofUrl(r2dbcUrl);
+            return true;
+        } catch (IllegalArgumentException ex) {
+            // An IPv6 address, a list of hosts or an unsupported port
+            return false;
+        }
     }
 }

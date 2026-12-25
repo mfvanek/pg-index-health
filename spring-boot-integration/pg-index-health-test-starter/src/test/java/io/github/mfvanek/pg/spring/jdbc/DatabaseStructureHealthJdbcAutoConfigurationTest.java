@@ -15,6 +15,8 @@ import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -95,14 +97,62 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
             });
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "jdbc:postgresql://[::1]:49153/demo",
+        "jdbc:postgresql://container-host:80/demo"
+    })
+    void withConnectionDetailsWithUnsupportedHost(final String urlFromDetails) {
+        assertWithTestConfig()
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .withInitializer(c -> registerConnectionDetails(c, urlFromDetails))
+            .run(context -> assertThatPgConnectionHasUrl(context, "jdbc:postgresql://localhost:5432"));
+    }
+
+    @Test
+    void withConnectionDetailsCreatedFromProperties() {
+        // The configured URL property takes precedence over spring.datasource.url, from which Spring Boot creates the connection details
+        assertWithTestConfig()
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://spring-host:5432/demo",
+                "custom.datasource.url=jdbc:postgresql://custom-host:5432/demo",
+                "pg.index.health.test.datasource-url-property-name=custom.datasource.url")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .withInitializer(AutoConfigurationTestBase::registerConnectionDetailsFromProperties)
+            .run(context -> assertThatPgConnectionHasUrl(context, "jdbc:postgresql://custom-host:5432/demo"));
+    }
+
+    @Test
+    void withConnectionDetailsCreatedFromPropertiesButWithoutConnectionString() throws SQLException {
+        try (Connection connectionMock = mock(Connection.class)) {
+            setMocks(connectionMock);
+
+            // An XA data source does not need spring.datasource.url: its connection details throw an exception instead of returning a URL
+            assertWithTestConfig()
+                .withInitializer(AutoConfigurationTestBase::initialize)
+                .withInitializer(AutoConfigurationTestBase::registerConnectionDetailsFromProperties)
+                .run(this::assertThatPgConnectionIsValid);
+        }
+    }
+
     @Test
     void withUnresolvablePlaceholderInConnectionString() {
+        // The error must not contain values of other placeholders
         assertWithTestConfig()
-            .withPropertyValues("spring.datasource.url=jdbc:postgresql://${UNKNOWN_HOST}:5432/demo")
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://${UNKNOWN_HOST}:5432/demo?password=${DB_PASSWORD}",
+                "DB_PASSWORD=secret")
             .withInitializer(AutoConfigurationTestBase::initialize)
             .run(context -> assertThat(context)
                 .getFailure()
-                .hasStackTraceContaining("Could not resolve placeholder 'UNKNOWN_HOST'"));
+                .hasStackTraceContaining("Could not resolve placeholder 'UNKNOWN_HOST' in value \"jdbc:postgresql://${UNKNOWN_HOST}:5432/demo?password=${DB_PASSWORD}\""));
+    }
+
+    @Test
+    void withEscapedPlaceholderInConnectionString() {
+        assertWithTestConfig()
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432/demo?password=\\${x}")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .run(context -> assertThatPgConnectionHasUrl(context, "jdbc:postgresql://localhost:5432/demo?password=${x}"));
     }
 
     @Test
@@ -156,6 +206,24 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
                 .withInitializer(AutoConfigurationTestBase::initialize)
                 .run(context -> assertThat(context.getBean(PgConnection.class)).isSameAs(pgConnection));
             jdbcPgConnection.verify(() -> JdbcPgConnection.ofUrl(any(), eq(multiHostUrl), eq("custom-user"), eq("custom-secret")));
+        }
+    }
+
+    @Test
+    void shouldPassCredentialsFromConnectionDetails() {
+        final String multiHostUrl = "jdbc:postgresql://host-1:5432,host-2:5432/demo?targetServerType=primary";
+        final PgConnection pgConnection = mock(PgConnection.class);
+        try (MockedStatic<JdbcPgConnection> jdbcPgConnection = mockStatic(JdbcPgConnection.class)) {
+            jdbcPgConnection.when(() -> JdbcPgConnection.ofUrl(any(), eq(multiHostUrl), eq("demo"), eq("secret")))
+                .thenReturn(pgConnection);
+
+            assertWithTestConfig()
+                .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432",
+                    "spring.datasource.username=other-user",
+                    "spring.datasource.password=other-secret")
+                .withInitializer(AutoConfigurationTestBase::initialize)
+                .withInitializer(c -> registerConnectionDetails(c, multiHostUrl))
+                .run(context -> assertThat(context.getBean(PgConnection.class)).isSameAs(pgConnection));
         }
     }
 
@@ -277,7 +345,7 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
         try (Connection connectionMock = mock(Connection.class)) {
             setMocks(connectionMock);
 
-            // Spring Boot creates connection details from the URL property: they contain no real host for a Testcontainers URL
+            // The connection details contain no real host for a Testcontainers URL
             assertWithTestConfig()
                 .withPropertyValues("spring.datasource.url=jdbc:tc:postgresql:17.6:///test")
                 .withInitializer(AutoConfigurationTestBase::initialize)

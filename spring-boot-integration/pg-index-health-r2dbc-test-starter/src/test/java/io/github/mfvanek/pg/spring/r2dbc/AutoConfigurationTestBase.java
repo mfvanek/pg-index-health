@@ -21,7 +21,9 @@ import io.r2dbc.spi.Result;
 import io.r2dbc.spi.Row;
 import io.r2dbc.spi.RowMetadata;
 import io.r2dbc.spi.Statement;
+import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.boot.r2dbc.autoconfigure.R2dbcConnectionDetails;
+import org.springframework.boot.r2dbc.autoconfigure.R2dbcProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.support.GenericApplicationContext;
@@ -105,6 +107,17 @@ abstract class AutoConfigurationTestBase {
                                                                                             final ConnectionFactoryOptions options) {
         final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
         context.registerBean(CONNECTION_DETAILS_BEAN_NAME, R2dbcConnectionDetails.class, () -> () -> options);
+    }
+
+    /**
+     * Registers the connection details that Spring Boot creates from the {@code spring.r2dbc} properties. Their class is not public.
+     */
+    protected static <C extends ConfigurableApplicationContext> void registerConnectionDetailsFromProperties(final C applicationContext) {
+        final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
+        context.registerBean(R2dbcProperties.class);
+        context.registerBeanDefinition(CONNECTION_DETAILS_BEAN_NAME, BeanDefinitionBuilder
+            .genericBeanDefinition("org.springframework.boot.r2dbc.autoconfigure.R2dbcAutoConfiguration$PropertiesR2dbcConnectionDetails")
+            .getBeanDefinition());
     }
 
     protected void assertThatBeansPresent(final ConfigurableApplicationContext context) {

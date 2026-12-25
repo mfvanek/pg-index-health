@@ -90,8 +90,9 @@ Add one of the connection artifacts below to connect to the database
   The driver sends this option as a startup parameter:
   if a connection pooler rejects it (e.g. PgBouncer without `statement_timeout` in `ignore_startup_parameters`),
   disable it with `new R2dbcPgConnectionFactory(statementTimeout, false)`.
-* When a query times out, it is cancelled on the server, and the physical connection that executed it is closed instead of being returned to the pool,
+* When a query times out, it is cancelled on the server, and then the physical connection that executed it is closed instead of being returned to the pool,
   also with your own `io.r2dbc.spi.ConnectionFactory` passed to `R2dbcPgConnection.of(...)`.
+  A connection that this factory shares between queries (e.g. `SingleConnectionFactory` from Spring with `suppressClose`) stays open.
 * URLs to a single host (`r2dbc:postgresql://host:5432/db`) and to several hosts (`r2dbc:postgresql:failover://host1:5432,host2:5432/db`)
   are supported, as well as the `r2dbcs:` and `r2dbc:pool:` forms; the port defaults to 5432.
   The legacy `r2dbc:postgres://` scheme is not supported.
@@ -153,12 +154,15 @@ testImplementation("io.github.mfvanek:pg-index-health-r2dbc-test-starter:0.61.0"
 
 * The host is taken from the connection details of Spring Boot (the `R2dbcConnectionDetails` bean, e.g. created by `@ServiceConnection`;
   only for the standard `connectionFactory` bean), then from the `spring.r2dbc.url` property, and then from the database.
-  Sources without a real host are skipped, e.g. a Testcontainers URL `r2dbc:tc:`.
+  Sources without a real host or with a host that the library does not support (an IPv6 address, a port below 1024) are skipped,
+  e.g. a Testcontainers URL `r2dbc:tc:`. The connection details that Spring Boot creates from its own properties are skipped as well:
+  the URL property is used as is, with its scheme and parameters.
   The JDBC starter does the same with `JdbcConnectionDetails`, the `dataSource` bean, the `spring.datasource.url` property and the connection metadata.
 * For a URL with several hosts the primary host is found with the credentials from the `spring.r2dbc.username`
   and `spring.r2dbc.password` properties; the JDBC starter uses `spring.datasource.username` and `spring.datasource.password` for it
   (the property names are set with `pg.index.health.test.datasource-username-property-name` and `...datasource-password-property-name`).
   These properties are required for such a URL, even if the URL contains credentials.
+  When the JDBC starter takes such a URL from the connection details, it uses their credentials instead of the properties.
 * The starter is disabled when the URL property contains a URL of another database, also with `@ServiceConnection`.
 * Properties: `pg.index.health.test.enabled`, `pg.index.health.test.connection-factory-bean-name` (default `connectionFactory`),
   `pg.index.health.test.r2dbc-url-property-name` (default `spring.r2dbc.url`),

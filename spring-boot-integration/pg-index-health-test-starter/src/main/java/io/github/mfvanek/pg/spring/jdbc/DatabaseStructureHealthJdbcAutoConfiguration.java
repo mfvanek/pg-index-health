@@ -12,6 +12,7 @@ package io.github.mfvanek.pg.spring.jdbc;
 
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -35,15 +36,15 @@ import static io.github.mfvanek.pg.spring.jdbc.DatabaseStructureHealthJdbcProper
  * <p>
  * The host of the {@link PgConnection} bean is determined in the following order:
  * <ol>
- *     <li>from the {@code JdbcConnectionDetails} bean of Spring Boot (e.g. created by {@code @ServiceConnection})
- *     when the standard {@code dataSource} bean is used;</li>
+ *     <li>from the {@code JdbcConnectionDetails} bean (e.g. created by {@code @ServiceConnection}) when the standard {@code dataSource} bean is used
+ *     and the library supports the hosts of the connection details; the bean that Spring Boot creates from its own properties is ignored;</li>
  *     <li>from the database URL property ({@code spring.datasource.url} by default);</li>
  *     <li>from the connection metadata when there is no real host in the URL (e.g. in a Testcontainers URL {@code jdbc:tc:postgresql:...}),
  *     see {@link JdbcPgConnection#ofUrl(DataSource, String, String, String)}.</li>
  * </ol>
- * For a URL with several hosts, the primary host is found with the credentials
- * from the {@code spring.datasource.username} and {@code spring.datasource.password} properties. They are required for such a URL,
- * but the driver prefers the {@code user} and {@code password} parameters of the URL to them.
+ * For a URL with several hosts, the primary host is found with the credentials of the connection details if the URL is taken from them,
+ * and otherwise with the credentials from the {@code spring.datasource.username} and {@code spring.datasource.password} properties.
+ * They are required for such a URL, but the driver prefers the {@code user} and {@code password} parameters of the URL to them.
  *
  * @author Ivan Vakhrushev
  * @since 0.3.1
@@ -107,23 +108,28 @@ public class DatabaseStructureHealthJdbcAutoConfiguration {
             // The application has its own data source with another name
             dataSource = beanFactory.getBeanProvider(DataSource.class).getObject();
         }
-        // Spring Boot creates the connection details only for its own data source
+        // The connection details describe only the standard data source
         final boolean useConnectionDetails = beanExists && standardBeanName;
-        final String databaseUrl = resolveDatabaseUrl(readProperty(environment, properties.getDatasourceUrlPropertyName()), useConnectionDetails, beanFactory, resourceLoader);
-        // A placeholder that cannot be resolved is an error only in the URL that is used
-        return JdbcPgConnection.ofUrl(dataSource, environment.resolveRequiredPlaceholders(databaseUrl),
+        // With @ServiceConnection the data source ignores the URL property: its hosts must not be connected to
+        final PgConnection resolvedConnection = resolveFromConnectionDetails(useConnectionDetails, beanFactory, dataSource, resourceLoader);
+        return resolvedConnection == null ? createFromProperties(dataSource, environment) : resolvedConnection;
+    }
+
+    private PgConnection createFromProperties(final DataSource dataSource, final Environment environment) {
+        // getProperty() fails on a placeholder that cannot be resolved, so it is called only for a URL that is used. It prints the URL
+        // without the values of other placeholders, so do not resolve the placeholders twice: the values may contain a password
+        return JdbcPgConnection.ofUrl(dataSource, environment.getProperty(properties.getDatasourceUrlPropertyName()),
             readProperty(environment, properties.getDatasourceUsernamePropertyName()), readProperty(environment, properties.getDatasourcePasswordPropertyName()));
     }
 
-    private static String resolveDatabaseUrl(final String databaseUrl,
-                                             final boolean useConnectionDetails,
-                                             final BeanFactory beanFactory,
-                                             final ResourceLoader resourceLoader) {
+    @Nullable
+    private static PgConnection resolveFromConnectionDetails(final boolean useConnectionDetails,
+                                                             final BeanFactory beanFactory,
+                                                             final DataSource dataSource,
+                                                             final ResourceLoader resourceLoader) {
         if (!useConnectionDetails || !ClassUtils.isPresent(ConnectionDetailsUrlResolver.CONNECTION_DETAILS_CLASS_NAME, resourceLoader.getClassLoader())) {
-            return databaseUrl;
+            return null;
         }
-        // With @ServiceConnection the data source ignores the URL property: its hosts must not be connected to
-        return ConnectionDetailsUrlResolver.resolve(beanFactory)
-            .orElse(databaseUrl);
+        return ConnectionDetailsUrlResolver.resolve(beanFactory, dataSource);
     }
 }

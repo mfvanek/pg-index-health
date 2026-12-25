@@ -29,8 +29,7 @@ dependencies {
     testImplementation("org.mockito:mockito-core")
     testImplementation(libs.equalsverifier)
     testImplementation(libs.awaitility)
-
-    testRuntimeOnly(libs.r2dbc.postgresql)
+    testImplementation(libs.r2dbc.postgresql)
 }
 
 pitest {
