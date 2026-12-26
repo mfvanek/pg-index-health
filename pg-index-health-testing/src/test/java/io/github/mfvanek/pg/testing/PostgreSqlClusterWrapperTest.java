@@ -22,97 +22,60 @@ class PostgreSqlClusterWrapperTest {
 
     @Test
     void shouldWork() {
-        try (PostgreSqlClusterWrapper cluster = PostgreSqlClusterWrapper.builder().build()) {
-            assertThat(cluster)
-                .isNotNull();
+        // The version has priority over the tag of the image
+        try (PostgreSqlClusterWrapper cluster = PostgreSqlClusterWrapper.builder()
+            .withUsername("user")
+            .withPassword("password")
+            .withDatabaseName("test_db_with_repmgr")
+            .withPostgresVersion("17.6.0")
+            .withDockerImageName("docker.io/bitnamilegacy/postgresql-repmgr:17.1.0")
+            .build();
+             LogsCaptor logsCaptor = new LogsCaptor(PostgreSqlClusterWrapper.class)) {
+            assertThat(cluster.getUsername())
+                .isEqualTo("user");
+            assertThat(cluster.getPassword())
+                .isEqualTo("password");
             assertThat(cluster.getDataSourceForPrimary())
-                .isNotNull()
                 .isInstanceOf(BasicDataSource.class);
             assertThat(cluster.getDataSourceForStandBy())
-                .isNotNull()
                 .isInstanceOf(BasicDataSource.class)
                 .isNotEqualTo(cluster.getDataSourceForPrimary());
+            assertThat(PostgresVersionReader.readVersion(cluster.getDataSourceForPrimary()))
+                .startsWith("17.6");
             assertThat(cluster.getFirstContainerJdbcUrl())
-                .startsWith("jdbc:postgresql://");
+                .startsWith("jdbc:postgresql://")
+                .contains("/test_db_with_repmgr");
             assertThat(cluster.getSecondContainerJdbcUrl())
                 .startsWith("jdbc:postgresql://")
+                .contains("/test_db_with_repmgr")
                 .isNotEqualTo(cluster.getFirstContainerJdbcUrl());
             assertThat(cluster.getCommonUrlToPrimary())
                 .startsWith("jdbc:postgresql://")
                 .containsPattern("^.+/localhost:[0-9]{4,6},localhost:[0-9]{4,6}/.+$")
-                .endsWith("/customdatabase?connectTimeout=1&hostRecheckSeconds=2&socketTimeout=600&targetServerType=primary");
+                .endsWith("/test_db_with_repmgr?connectTimeout=1&hostRecheckSeconds=2&socketTimeout=600&targetServerType=primary");
             assertThat(cluster.getFirstContainerR2dbcUrl())
-                .matches("^r2dbc:postgresql://[^/]+:[0-9]{4,6}/customdatabase$");
+                .matches("^r2dbc:postgresql://[^/]+:[0-9]{4,6}/test_db_with_repmgr$");
             assertThat(cluster.getSecondContainerR2dbcUrl())
-                .matches("^r2dbc:postgresql://[^/]+:[0-9]{4,6}/customdatabase$")
+                .matches("^r2dbc:postgresql://[^/]+:[0-9]{4,6}/test_db_with_repmgr$")
                 .isNotEqualTo(cluster.getFirstContainerR2dbcUrl());
             assertThat(cluster.getCommonR2dbcUrlToPrimary())
-                .matches("^r2dbc:postgresql:failover://[^/]+:[0-9]{4,6},[^/]+:[0-9]{4,6}/customdatabase\\?connectTimeout=1s&hostRecheckTime=2s&targetServerType=primary$");
-        }
-    }
+                .matches("^r2dbc:postgresql:failover://[^/]+:[0-9]{4,6},[^/]+:[0-9]{4,6}/test_db_with_repmgr\\?connectTimeout=1s&hostRecheckTime=2s&targetServerType=primary$");
 
-    @Test
-    void stopFirstContainerShouldWork() {
-        try (PostgreSqlClusterWrapper cluster = PostgreSqlClusterWrapper.builder().build();
-             LogsCaptor logsCaptor = new LogsCaptor(PostgreSqlClusterWrapper.class)) {
             assertThat(cluster.stopFirstContainer())
                 .isTrue();
             assertThat(logsCaptor.getLogs())
-                .hasSizeGreaterThanOrEqualTo(1)
                 .anyMatch(l -> l.getMessage().contains("Waiting for standby will be promoted to primary"));
         }
     }
 
     @Test
     void builderWithDefaultFields() {
-        try (PostgreSqlClusterWrapper cluster = PostgreSqlClusterWrapper.builder().build()) {
-            assertThat(cluster)
-                .satisfies(it -> {
-                    assertThat(it.getUsername()).isEqualTo("customuser");
-                    assertThat(it.getPassword()).isEqualTo("custompassword");
-                    assertThat(it.getFirstContainerJdbcUrl()).contains("/customdatabase");
-                    assertThat(it.getSecondContainerJdbcUrl()).contains("/customdatabase");
-                });
-        }
-    }
-
-    @Test
-    void builderWithCustomFields() {
-        try (PostgreSqlClusterWrapper cluster = PostgreSqlClusterWrapper.builder()
-            .withUsername("user")
-            .withPassword("password")
-            .withDatabaseName("test_db_with_repmgr")
-            .build()) {
-            assertThat(cluster)
-                .satisfies(it -> {
-                    assertThat(it.getUsername()).isEqualTo("user");
-                    assertThat(it.getPassword()).isEqualTo("password");
-                    assertThat(it.getFirstContainerJdbcUrl()).contains("/test_db_with_repmgr");
-                    assertThat(it.getSecondContainerJdbcUrl()).contains("/test_db_with_repmgr");
-                });
-        }
-    }
-
-    @Test
-    void builderWithForcedVersion() {
-        final PostgreSqlClusterWrapper.PostgreSqlClusterBuilder builder = PostgreSqlClusterWrapper.builder()
-            .withUsername("user")
-            .withPassword("password")
-            .withDatabaseName("test_db_with_repmgr")
-            .withPostgresVersion("17.6.0")
-            .withDockerImageName("docker.io/bitnamilegacy/postgresql-repmgr:17.1.0");
-        try (PostgreSqlClusterWrapper cluster = builder.build()) {
-            assertThat(cluster)
-                .satisfies(it -> {
-                    assertThat(it.getUsername()).isEqualTo("user");
-                    assertThat(it.getPassword()).isEqualTo("password");
-                    assertThat(it.getFirstContainerJdbcUrl()).contains("/test_db_with_repmgr");
-                    assertThat(it.getSecondContainerJdbcUrl()).contains("/test_db_with_repmgr");
-                });
-            final String actualPgVersionString = PostgresVersionReader.readVersion(cluster.getDataSourceForPrimary());
-            assertThat(actualPgVersionString)
-                .startsWith("17.6");
-        }
+        assertThat(PostgreSqlClusterWrapper.builder())
+            .satisfies(b -> {
+                assertThat(b.getUsername()).isEqualTo("customuser");
+                assertThat(b.getPassword()).isEqualTo("custompassword");
+                assertThat(b.getDatabaseName()).isEqualTo("customdatabase");
+            });
     }
 
     @SuppressWarnings("DataFlowIssue")

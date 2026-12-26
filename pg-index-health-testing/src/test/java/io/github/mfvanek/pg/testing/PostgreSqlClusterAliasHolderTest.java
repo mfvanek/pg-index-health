@@ -43,7 +43,8 @@ class PostgreSqlClusterAliasHolderTest {
         assertThat(aliases)
             .isNotNull()
             .satisfies(a -> assertThat(a.createPrimaryEnvVarsMap(builder))
-                .hasSize(14)
+                .hasSize(15)
+                .containsEntry("POSTGRESQL_DATA_DIR", "/var/lib/postgresql/data/pgdata")
                 .hasSameSizeAs(a.createStandbyEnvVarsMap(builder)));
     }
 }
