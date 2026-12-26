@@ -96,7 +96,7 @@ class PostgreSqlContainerWrapperTest {
     @SuppressWarnings("DataFlowIssue")
     @Test
     void shouldThrowExceptionWhenVersionIsNull() {
-        assertThatThrownBy(() -> PostgreSqlContainerWrapper.withVersion(null)) //NOSONAR
+        assertThatThrownBy(() -> PostgreSqlContainerWrapper.withVersion(null))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("pgVersion cannot be null");
     }

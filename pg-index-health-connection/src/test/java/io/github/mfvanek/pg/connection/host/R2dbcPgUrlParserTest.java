@@ -44,6 +44,7 @@ class R2dbcPgUrlParserTest {
             "r2dbcs:postgresql:failover://host-1:6432,host-2:6432/db_name",
             "r2dbcs:pool:postgresql://host-1:6432/db_name",
             "r2dbcs:pool:postgresql:failover://host-1:6432,host-2:6432/db_name"))
+            .isNotEmpty()
             .allMatch(R2dbcPgUrlParser::supports);
         assertThat(R2dbcPgUrlParser.supports("jdbc:postgresql://host-1:6432/db_name")).isFalse();
         assertThat(R2dbcPgUrlParser.supports(R2dbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX + "///db_name?TC_IMAGE_TAG=17")).isFalse();

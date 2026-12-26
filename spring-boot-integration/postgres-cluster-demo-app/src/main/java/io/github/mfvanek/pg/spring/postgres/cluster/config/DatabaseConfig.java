@@ -54,7 +54,7 @@ public class DatabaseConfig {
      *
      * @return a new {@link PostgreSqlClusterWrapper} instance with started containers
      */
-    @SuppressWarnings({"java:S2095", "resource"})
+    @SuppressWarnings("resource")
     @Bean(destroyMethod = "close")
     public PostgreSqlClusterWrapper postgreSqlCluster() {
         return PostgreSqlClusterWrapper.builder().build();

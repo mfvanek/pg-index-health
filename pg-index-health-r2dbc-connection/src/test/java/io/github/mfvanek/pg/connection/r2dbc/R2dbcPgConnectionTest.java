@@ -37,6 +37,7 @@ import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -159,14 +160,13 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     }
 
     @SuppressWarnings("PMD.AvoidUsingHardCodedIP")
-    @Test
-    void ofUrlShouldFailWhenServerAddressIsIpv6() {
-        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryReturning("2001:db8::1"), null, null, null))
+    @ParameterizedTest
+    @ValueSource(strings = {"2001:db8::1", "::ffff:1:2"})
+    void ofUrlShouldFailWhenServerAddressIsIpv6(final String serverAddress) {
+        final ConnectionFactory connectionFactory = connectionFactoryReturning(serverAddress);
+        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactory, null, null, null))
             .isInstanceOf(IllegalStateException.class)
-            .hasMessage("Server address 2001:db8::1 is not supported: pass a connection string with the host name");
-        assertThatThrownBy(() -> R2dbcPgConnection.ofUrl(connectionFactoryReturning("::ffff:1:2"), null, null, null))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessage("Server address ::ffff:1:2 is not supported: pass a connection string with the host name");
+            .hasMessage("Server address %s is not supported: pass a connection string with the host name", serverAddress);
     }
 
     // a connection factory that answers the server address query with the given address

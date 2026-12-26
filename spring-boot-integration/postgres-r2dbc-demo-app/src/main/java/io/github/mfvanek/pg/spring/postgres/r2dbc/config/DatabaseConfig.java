@@ -44,7 +44,7 @@ public class DatabaseConfig {
      *
      * @return a new {@link PostgreSQLContainer} instance
      */
-    @SuppressWarnings({"java:S2095", "java:S1452", "resource"})
+    @SuppressWarnings("resource")
     @Bean(initMethod = "start", destroyMethod = "stop")
     public PostgreSQLContainer postgreSQLContainer() {
         final String pgVersion = Objects.requireNonNullElse(System.getenv("TEST_PG_VERSION"), "19.0");
