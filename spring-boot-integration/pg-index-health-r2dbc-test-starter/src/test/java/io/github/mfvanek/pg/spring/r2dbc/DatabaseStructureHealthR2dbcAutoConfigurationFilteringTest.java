@@ -23,17 +23,4 @@ class DatabaseStructureHealthR2dbcAutoConfigurationFilteringTest extends AutoCon
             .withClassLoader(new FilteredClassLoader("io.r2dbc.postgresql.PostgresqlConnectionFactory"::equals))
             .run(this::assertThatBeansAbsent);
     }
-
-    @Test
-    void withConnectionFactoryWithoutConnectionStringAndWithoutSpringBootR2dbc() {
-        // The connection details are ignored when Spring Boot R2DBC support is not on the classpath of the application
-        assertWithTestConfig()
-            .withInitializer(AutoConfigurationTestBase::initialize)
-            .withInitializer(c -> registerConnectionDetails(c, FULL_OPTIONS))
-            .withClassLoader(new FilteredClassLoader(ConnectionDetailsUrlResolver.CONNECTION_DETAILS_CLASS_NAME::equals))
-            .run(context -> {
-                assertThatBeansPresent(context);
-                assertThatPgConnectionHasUrl(context, URL_FROM_DATABASE);
-            });
-    }
 }

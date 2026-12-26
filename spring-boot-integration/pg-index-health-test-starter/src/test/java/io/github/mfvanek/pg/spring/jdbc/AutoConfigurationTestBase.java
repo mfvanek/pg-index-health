@@ -14,8 +14,8 @@ import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.core.checks.common.DatabaseCheckOnHost;
 import io.github.mfvanek.pg.core.checks.host.StandardChecksOnHost;
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
-import org.springframework.beans.factory.support.BeanDefinitionBuilder;
-import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -62,6 +62,14 @@ abstract class AutoConfigurationTestBase {
         return contextRunner.withUserConfiguration(DatabaseStructureHealthJdbcAutoConfiguration.class, DatabaseStructureChecksAutoConfiguration.class);
     }
 
+    /**
+     * The data source is created by Spring Boot; nothing connects to its database.
+     */
+    protected ApplicationContextRunner assertWithSpringBootDataSource() {
+        return contextRunner.withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration.class,
+            DatabaseStructureHealthJdbcAutoConfiguration.class, DatabaseStructureChecksAutoConfiguration.class));
+    }
+
     protected static <C extends ConfigurableApplicationContext> void initialize(final C applicationContext) {
         final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
         context.registerBean(STANDARD_DATASOURCE_BEAN_NAME, DataSource.class, () -> DATA_SOURCE_MOCK);
@@ -82,7 +90,6 @@ abstract class AutoConfigurationTestBase {
 
     protected static <C extends ConfigurableApplicationContext> void registerConnectionDetails(final C applicationContext, final String jdbcUrl) {
         final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
-        // Not a mock: it cannot be created with a class loader that hides JdbcConnectionDetails
         context.registerBean(CONNECTION_DETAILS_BEAN_NAME, JdbcConnectionDetails.class, () -> new JdbcConnectionDetails() {
             @Override
             public String getUsername() {
@@ -99,17 +106,6 @@ abstract class AutoConfigurationTestBase {
                 return jdbcUrl;
             }
         });
-    }
-
-    /**
-     * Registers the connection details that Spring Boot creates from the {@code spring.datasource} properties. Their class is not public.
-     */
-    protected static <C extends ConfigurableApplicationContext> void registerConnectionDetailsFromProperties(final C applicationContext) {
-        final GenericApplicationContext context = (GenericApplicationContext) applicationContext;
-        context.registerBean(DataSourceProperties.class);
-        context.registerBeanDefinition(CONNECTION_DETAILS_BEAN_NAME, BeanDefinitionBuilder
-            .genericBeanDefinition("org.springframework.boot.jdbc.autoconfigure.PropertiesJdbcConnectionDetails")
-            .getBeanDefinition());
     }
 
     protected void assertThatPgConnectionHasUrl(final ConfigurableApplicationContext context, final String expectedUrl) {

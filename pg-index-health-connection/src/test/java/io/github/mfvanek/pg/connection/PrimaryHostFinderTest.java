@@ -67,6 +67,20 @@ class PrimaryHostFinderTest {
     }
 
     @Test
+    void findPrimaryHostShouldPreferHostThatAcceptsWrites() {
+        // After a failover host-1 is the read-only former primary, and host-2 is the new one
+        final PrimaryHostFinder.HostConnector afterFailover = (host, userName, password, check) ->
+            check.test(connectionTo(host.getPgUrl(), true, "host-1".equals(host.getName())));
+        assertThat(PrimaryHostFinder.findPrimaryHost(URL_WITH_MULTIPLE_HOSTS, "user", "password", afterFailover))
+            .isEqualTo(PgHostImpl.ofUrl("jdbc:postgresql://host-2:5432/db"));
+
+        final PrimaryHostFinder.HostConnector readOnlyHosts = (host, userName, password, check) -> check.test(connectionTo(host.getPgUrl(), true, true));
+        assertThat(PrimaryHostFinder.findPrimaryHost(URL_WITH_MULTIPLE_HOSTS, "user", "password", readOnlyHosts))
+            .as("the only primary may be read-only, e.g. for maintenance")
+            .isEqualTo(PgHostImpl.ofUrl("jdbc:postgresql://host-1:5432/db"));
+    }
+
+    @Test
     void findPrimaryHostShouldSkipHostsThatCannotBeConnectedTo() {
         final PrimaryHostFinder.HostConnector hostConnector = (host, userName, password, check) -> {
             // Not only driver errors: a host that does not answer in time fails with a timeout of the driver and is skipped too

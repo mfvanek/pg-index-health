@@ -9,7 +9,8 @@ Applies to production code of `-test-autoconfigure`, `-test-starter` and `-r2dbc
 - A starter creates the `PgConnection` bean and depends on `-test-autoconfigure` with `api`.
 - The R2DBC starter has no JDBC (`java.sql..`, `javax.sql..`, `connection.jdbc..`).
 - `spring-boot-jdbc` and `spring-boot-r2dbc` are `compileOnly` in their starters, classes using them (`ConnectionDetailsUrlResolver` in each starter)
-  are called only after `ClassUtils.isPresent(...)` with the context class loader.
+  are called only when Spring Boot itself created the `dataSource`/`connectionFactory` bean (`isCreatedBySpringBoot(...)` checks the package
+  of its factory method): then they are on the classpath, and the connection details describe this bean and not the application's own one.
 
 ## AUTOCONFIGURED_BEANS_ARE_ANNOTATED_WITH_ANY_CONDITIONAL_ANNOTATION
 

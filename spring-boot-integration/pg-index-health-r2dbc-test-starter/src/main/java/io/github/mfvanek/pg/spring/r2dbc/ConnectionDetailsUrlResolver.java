@@ -21,14 +21,9 @@ import org.springframework.boot.r2dbc.autoconfigure.R2dbcConnectionDetails;
  * Builds an R2DBC URL from the {@link R2dbcConnectionDetails} bean (e.g. created by {@code @ServiceConnection}).
  * <p>
  * Spring Boot R2DBC support is an optional dependency of the starter:
- * this class may be loaded only when {@link #CONNECTION_DETAILS_CLASS_NAME} is present on the classpath.
+ * this class may be loaded only when the connection factory is created by Spring Boot.
  */
 final class ConnectionDetailsUrlResolver {
-
-    /**
-     * The name of the Spring Boot class that describes the connection details.
-     */
-    static final String CONNECTION_DETAILS_CLASS_NAME = "org.springframework.boot.r2dbc.autoconfigure.R2dbcConnectionDetails";
 
     private static final String POSTGRESQL_DRIVER = "postgresql";
     private static final String POOL_DRIVER = "pool";

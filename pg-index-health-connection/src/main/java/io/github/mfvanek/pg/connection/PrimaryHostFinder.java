@@ -15,7 +15,9 @@ import io.github.mfvanek.pg.connection.factory.PgConnectionValidators;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.host.PgUrlParser;
+import io.github.mfvanek.pg.connection.query.SqlQuery;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +41,9 @@ public final class PrimaryHostFinder {
 
     private static final Logger LOGGER = Logger.getLogger(PrimaryHostFinder.class.getName());
     private static final PrimaryHostDeterminer PRIMARY_HOST_DETERMINER = new PrimaryHostDeterminerImpl();
+    private static final String IS_READ_ONLY = "is_read_only";
+    private static final SqlQuery READ_ONLY_QUERY = SqlQuery.of("select current_setting('transaction_read_only')::boolean as " + IS_READ_ONLY);
+    private static final Duration QUERY_TIMEOUT = Duration.ofSeconds(10L);
 
     private PrimaryHostFinder() {
         throw new UnsupportedOperationException();
@@ -47,7 +52,9 @@ public final class PrimaryHostFinder {
     /**
      * Finds the primary host among the hosts of the given connection string.
      * <p>
-     * The hosts are checked one by one with a connection opened by {@code hostConnector}; the first primary host is returned.
+     * The hosts are checked one by one with a connection opened by {@code hostConnector}; the first primary host that accepts writes is returned.
+     * A read-only one ({@code transaction_read_only = on}) is returned only if there is no other:
+     * after a failover it may be the former primary, which is still available.
      * A host that fails with any runtime exception (e.g. it cannot be connected to or does not answer in time) is skipped with a warning in the log.
      * <p>
      * The username and the password are required even if the connection string contains them.
@@ -72,11 +79,12 @@ public final class PrimaryHostFinder {
         Objects.requireNonNull(hostConnector, "hostConnector cannot be null");
         // The URL of each host has no targetServerType=primary, so a driver connects to replicas as well
         final List<Map.Entry<String, String>> namesAndUrls = PgUrlParser.forUrl(pgUrl).extractNameWithPortAndUrlForEachHost(pgUrl);
+        final List<PgHost> readOnlyHosts = new ArrayList<>();
         final List<RuntimeException> errors = new ArrayList<>();
         for (final Map.Entry<String, String> nameAndUrl : namesAndUrls) {
             final PgHost host = PgHostImpl.ofUrl(nameAndUrl.getValue());
             try {
-                if (hostConnector.test(host, userName, password, PRIMARY_HOST_DETERMINER::isPrimary)) {
+                if (hostConnector.test(host, userName, password, pgConnection -> isWritablePrimary(pgConnection, readOnlyHosts))) {
                     return host;
                 }
             } catch (RuntimeException ex) {
@@ -84,11 +92,25 @@ public final class PrimaryHostFinder {
                 errors.add(ex);
             }
         }
+        if (!readOnlyHosts.isEmpty()) {
+            return readOnlyHosts.get(0);
+        }
         final NoSuchElementException notFound = new NoSuchElementException("Primary host not found among " + namesAndUrls.stream()
             .map(Map.Entry::getKey)
             .toList());
         errors.forEach(notFound::addSuppressed);
         throw notFound;
+    }
+
+    private static boolean isWritablePrimary(final PgConnection pgConnection, final List<PgHost> readOnlyHosts) {
+        if (!PRIMARY_HOST_DETERMINER.isPrimary(pgConnection)) {
+            return false;
+        }
+        if (pgConnection.executeQuery(READ_ONLY_QUERY, Map.of(), row -> row.getBoolean(IS_READ_ONLY), QUERY_TIMEOUT).get(0)) {
+            readOnlyHosts.add(pgConnection.getHost());
+            return false;
+        }
+        return true;
     }
 
     /**

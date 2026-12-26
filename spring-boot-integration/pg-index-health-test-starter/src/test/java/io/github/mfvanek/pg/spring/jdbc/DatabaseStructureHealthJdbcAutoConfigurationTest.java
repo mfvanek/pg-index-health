@@ -22,11 +22,14 @@ import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
 import java.util.NoSuchElementException;
+import javax.sql.DataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -85,27 +88,33 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
     @Test
     void withConnectionDetails() {
         // With @ServiceConnection the properties are not used: their hosts must not be connected to, and their placeholders may be unresolvable
-        assertWithTestConfig()
+        assertWithSpringBootDataSource()
             .withPropertyValues("spring.datasource.url=jdbc:postgresql://${UNKNOWN_HOST}:5432,host-2:5432/demo",
                 "spring.datasource.username=${UNKNOWN_USER}",
                 "spring.datasource.password=${UNKNOWN_PASSWORD}")
-            .withInitializer(AutoConfigurationTestBase::initialize)
             .withInitializer(c -> registerConnectionDetails(c, URL_FROM_DETAILS))
-            .run(context -> {
-                assertThatBeansPresent(context);
-                assertThatPgConnectionHasUrl(context, URL_FROM_DETAILS);
-            });
+            .run(context -> assertThatPgConnectionHasUrl(context, URL_FROM_DETAILS));
+    }
+
+    @Test
+    void withConnectionDetailsAndDataSourceOfApplication() {
+        // The application's own data source may connect to another database than the container with @ServiceConnection
+        assertWithSpringBootDataSource()
+            .withUserConfiguration(DataSourceOfApplication.class)
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432")
+            .withInitializer(c -> registerConnectionDetails(c, URL_FROM_DETAILS))
+            .run(context -> assertThatPgConnectionHasUrl(context, "jdbc:postgresql://localhost:5432"));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
         "jdbc:postgresql://[::1]:49153/demo",
-        "jdbc:postgresql://container-host:80/demo"
+        "jdbc:postgresql://container-host:80/demo",
+        "jdbc:tc:postgresql:17.6:///test"
     })
     void withConnectionDetailsWithUnsupportedHost(final String urlFromDetails) {
-        assertWithTestConfig()
+        assertWithSpringBootDataSource()
             .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432")
-            .withInitializer(AutoConfigurationTestBase::initialize)
             .withInitializer(c -> registerConnectionDetails(c, urlFromDetails))
             .run(context -> assertThatPgConnectionHasUrl(context, "jdbc:postgresql://localhost:5432"));
     }
@@ -113,26 +122,11 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
     @Test
     void withConnectionDetailsCreatedFromProperties() {
         // The configured URL property takes precedence over spring.datasource.url, from which Spring Boot creates the connection details
-        assertWithTestConfig()
+        assertWithSpringBootDataSource()
             .withPropertyValues("spring.datasource.url=jdbc:postgresql://spring-host:5432/demo",
                 "custom.datasource.url=jdbc:postgresql://custom-host:5432/demo",
                 "pg.index.health.test.datasource-url-property-name=custom.datasource.url")
-            .withInitializer(AutoConfigurationTestBase::initialize)
-            .withInitializer(AutoConfigurationTestBase::registerConnectionDetailsFromProperties)
             .run(context -> assertThatPgConnectionHasUrl(context, "jdbc:postgresql://custom-host:5432/demo"));
-    }
-
-    @Test
-    void withConnectionDetailsCreatedFromPropertiesButWithoutConnectionString() throws SQLException {
-        try (Connection connectionMock = mock(Connection.class)) {
-            setMocks(connectionMock);
-
-            // An XA data source does not need spring.datasource.url: its connection details throw an exception instead of returning a URL
-            assertWithTestConfig()
-                .withInitializer(AutoConfigurationTestBase::initialize)
-                .withInitializer(AutoConfigurationTestBase::registerConnectionDetailsFromProperties)
-                .run(this::assertThatPgConnectionIsValid);
-        }
     }
 
     @Test
@@ -217,11 +211,10 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
             jdbcPgConnection.when(() -> JdbcPgConnection.ofUrl(any(), eq(multiHostUrl), eq("demo"), eq("secret")))
                 .thenReturn(pgConnection);
 
-            assertWithTestConfig()
+            assertWithSpringBootDataSource()
                 .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432",
                     "spring.datasource.username=other-user",
                     "spring.datasource.password=other-secret")
-                .withInitializer(AutoConfigurationTestBase::initialize)
                 .withInitializer(c -> registerConnectionDetails(c, multiHostUrl))
                 .run(context -> assertThat(context.getBean(PgConnection.class)).isSameAs(pgConnection));
         }
@@ -349,7 +342,6 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
             assertWithTestConfig()
                 .withPropertyValues("spring.datasource.url=jdbc:tc:postgresql:17.6:///test")
                 .withInitializer(AutoConfigurationTestBase::initialize)
-                .withInitializer(c -> registerConnectionDetails(c, "jdbc:tc:postgresql:17.6:///test"))
                 .run(context -> {
                     assertThatBeansPresent(context);
                     assertThatBeansAreNotNullBean(context);
@@ -437,5 +429,14 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
             .thenReturn(metaDataMock);
         when(metaDataMock.getURL())
             .thenReturn("jdbc:postgresql://192.168.1.1:6432");
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class DataSourceOfApplication {
+
+        @Bean
+        DataSource dataSource() {
+            return DATA_SOURCE_MOCK;
+        }
     }
 }

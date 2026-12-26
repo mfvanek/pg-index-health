@@ -24,14 +24,9 @@ import javax.sql.DataSource;
  * Takes the database URL and the credentials from the {@link JdbcConnectionDetails} bean (e.g. created by {@code @ServiceConnection}).
  * <p>
  * Spring Boot JDBC support is an optional dependency of the starter:
- * this class may be loaded only when {@link #CONNECTION_DETAILS_CLASS_NAME} is present on the classpath.
+ * this class may be loaded only when the data source is created by Spring Boot.
  */
 final class ConnectionDetailsUrlResolver {
-
-    /**
-     * The name of the Spring Boot class that describes the connection details.
-     */
-    static final String CONNECTION_DETAILS_CLASS_NAME = "org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails";
 
     private ConnectionDetailsUrlResolver() {
         throw new UnsupportedOperationException();

@@ -21,8 +21,6 @@ import io.github.mfvanek.pg.connection.host.R2dbcPgUrlParser;
 import io.github.mfvanek.pg.connection.query.BindMarkers;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
-import io.r2dbc.pool.ConnectionPool;
-import io.r2dbc.postgresql.api.PostgresqlConnection;
 import io.r2dbc.spi.Closeable;
 import io.r2dbc.spi.Connection;
 import io.r2dbc.spi.ConnectionFactories;
@@ -30,7 +28,6 @@ import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.ConnectionFactoryOptions;
 import io.r2dbc.spi.R2dbcException;
 import io.r2dbc.spi.Statement;
-import io.r2dbc.spi.Wrapped;
 import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 import reactor.core.publisher.Flux;
@@ -38,7 +35,6 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -46,6 +42,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -62,7 +59,8 @@ import java.util.logging.Logger;
  * When the timeout expires, the query is cancelled on the server, and then the physical connection that executed it is closed.
  * It does not return to a connection pool, also to the one of your application: the pool opens a new connection when it needs it.
  * A connection that your {@link ConnectionFactory} shares between queries (e.g. {@code SingleConnectionFactory} from Spring
- * with a close-suppressing proxy) stays open.
+ * with a close-suppressing proxy) stays open, and the query is not cancelled: the cancel request could hit a query of your application.
+ * The next query on this connection waits for the timed out one, so limit it with {@code statement_timeout}.
  * If the server does not receive the cancel request (e.g. it does not accept new connections), it executes the query until it finishes
  * or exceeds the statement timeout: {@code R2dbcPgConnectionFactory} sets this timeout by default.
  *
@@ -79,7 +77,6 @@ public final class R2dbcPgConnection implements PgConnection {
             coalesce(inet_server_port(), current_setting('port')::integer)::bigint as port,
             current_database()::text as database_name""";
     private static final Duration CLOSE_TIMEOUT = Duration.ofSeconds(10L);
-    private static final Duration CANCEL_TIMEOUT = Duration.ofSeconds(5L);
     private static final String QUERY_CANCELED = "57014";
     private static final String IPV4_MAPPED_IPV6_PREFIX = "::ffff:";
 
@@ -170,41 +167,13 @@ public final class R2dbcPgConnection implements PgConnection {
     }
 
     private static Publisher<Void> cancelQuery(final Connection connection) {
-        final List<Object> layers = unwrapAll(connection);
-        if (layers.get(layers.size() - 1) instanceof final PostgresqlConnection physicalConnection) {
-            // Not at the same time: a connection pooler (e.g. PgBouncer) cannot cancel a query of a client that has already disconnected
-            return Flux.concatDelayError(physicalConnection.cancelRequest().timeout(CANCEL_TIMEOUT),
-                closeAfterCancel(connection, physicalConnection, layers.stream().anyMatch(R2dbcPgConnection::isPooled)));
+        try {
+            return R2dbcQueryCanceller.cancelAndClose(connection);
+        } catch (LinkageError e) {
+            // Otherwise the connection would never be closed
+            LOGGER.log(Level.WARNING, e, () -> "The timed out query is not cancelled on the server: the R2DBC driver is not accessible");
+            return connection.close();
         }
-        return connection.close();
-    }
-
-    private static Publisher<Void> closeAfterCancel(final Connection connection,
-                                                    final PostgresqlConnection physicalConnection,
-                                                    final boolean pooled) {
-        if (pooled) {
-            // The server may still be executing the query, so the pool must not give this connection out again: it removes a closed connection
-            return Mono.whenDelayError(physicalConnection.close(), connection.close());
-        }
-        // Closes the physical connection unless the connection factory shares it between queries: nobody would open a shared connection again
-        return connection.close();
-    }
-
-    private static List<Object> unwrapAll(final Connection connection) {
-        final List<Object> layers = new ArrayList<>();
-        layers.add(connection);
-        Object target = connection;
-        // Not unwrap(Class): the connection of TransactionAwareConnectionFactoryProxy from Spring ignores its argument
-        while (target instanceof final Wrapped<?> wrapped && !(target instanceof PostgresqlConnection)) {
-            target = wrapped.unwrap();
-            layers.add(target);
-        }
-        return layers;
-    }
-
-    private static boolean isPooled(final Object connection) {
-        // The class of a pooled connection is not public
-        return ConnectionPool.class.getPackageName().equals(connection.getClass().getPackageName());
     }
 
     /**

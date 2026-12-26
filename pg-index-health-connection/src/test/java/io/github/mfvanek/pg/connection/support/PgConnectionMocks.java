@@ -37,9 +37,15 @@ public final class PgConnectionMocks {
     // a connection to the host from the given url
     // that answers the primary detection query with the given value
     public static PgConnection connectionTo(final String pgUrl, final boolean primary) {
+        return connectionTo(pgUrl, primary, false);
+    }
+
+    // the same for a host that may be read-only, e.g. the former primary after a failover
+    public static PgConnection connectionTo(final String pgUrl, final boolean primary, final boolean readOnly) {
         final PgConnection pgConnection = connectionTo(pgUrl);
         final DbRow row = mock(DbRow.class);
         when(row.getBoolean("is_primary")).thenReturn(primary);
+        when(row.getBoolean("is_read_only")).thenReturn(readOnly);
         when(pgConnection.executeQuery(any(), any(), any(), any()))
             .thenAnswer(invocation -> List.of(invocation.<DbRowExtractor<Boolean>>getArgument(2).extractData(row)));
         return pgConnection;
