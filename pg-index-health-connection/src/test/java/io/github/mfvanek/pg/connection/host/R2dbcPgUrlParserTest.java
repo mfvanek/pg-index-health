@@ -13,9 +13,8 @@ package io.github.mfvanek.pg.connection.host;
 import io.github.mfvanek.pg.model.fixtures.support.TestUtils;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -33,25 +32,19 @@ class R2dbcPgUrlParserTest {
             .isInstanceOf(UnsupportedOperationException.class);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {
-        "r2dbc:postgresql://host-1:6432/db_name",
-        "r2dbc:postgresql:failover://host-1:6432,host-2:6432/db_name",
-        "r2dbc:pool:postgresql://host-1:6432/db_name",
-        "r2dbc:pool:postgresql:failover://host-1:6432,host-2:6432/db_name",
-        "r2dbcs:postgresql://host-1:6432/db_name",
-        "r2dbcs:postgresql:failover://host-1:6432,host-2:6432/db_name",
-        "r2dbcs:pool:postgresql://host-1:6432/db_name",
-        "r2dbcs:pool:postgresql:failover://host-1:6432,host-2:6432/db_name"
-    })
-    void supportsAllForms(final String pgUrl) {
-        assertThat(R2dbcPgUrlParser.supports(pgUrl))
-            .isTrue();
-    }
-
     @SuppressWarnings("ConstantConditions")
     @Test
     void supports() {
+        assertThat(List.of(
+            "r2dbc:postgresql://host-1:6432/db_name",
+            "r2dbc:postgresql:failover://host-1:6432,host-2:6432/db_name",
+            "r2dbc:pool:postgresql://host-1:6432/db_name",
+            "r2dbc:pool:postgresql:failover://host-1:6432,host-2:6432/db_name",
+            "r2dbcs:postgresql://host-1:6432/db_name",
+            "r2dbcs:postgresql:failover://host-1:6432,host-2:6432/db_name",
+            "r2dbcs:pool:postgresql://host-1:6432/db_name",
+            "r2dbcs:pool:postgresql:failover://host-1:6432,host-2:6432/db_name"))
+            .allMatch(R2dbcPgUrlParser::supports);
         assertThat(R2dbcPgUrlParser.supports("jdbc:postgresql://host-1:6432/db_name")).isFalse();
         assertThat(R2dbcPgUrlParser.supports(R2dbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX + "///db_name?TC_IMAGE_TAG=17")).isFalse();
         assertThat(R2dbcPgUrlParser.supports("r2dbc:mysql://host-1:3306/db_name")).isFalse();

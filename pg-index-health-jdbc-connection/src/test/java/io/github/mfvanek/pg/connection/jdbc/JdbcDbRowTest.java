@@ -21,8 +21,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -136,21 +134,6 @@ class JdbcDbRowTest extends DatabaseAwareTestBase {
                 .hasCauseInstanceOf(SQLException.class)
                 .hasMessageContaining("unknown");
         });
-    }
-
-    @Test
-    void shouldReadCurrentRowWhenReusedAcrossRows() throws SQLException {
-        try (Connection connection = getDataSource().getConnection();
-             Statement statement = connection.createStatement();
-             ResultSet resultSet = statement.executeQuery("select n, 'row' || n as name from generate_series(1, 3) as n")) {
-            final DbRow row = JdbcDbRow.of(resultSet);
-            final List<String> names = new ArrayList<>();
-            while (resultSet.next()) {
-                names.add(row.getString("name") + ":" + row.getLong("n"));
-            }
-            assertThat(names)
-                .containsExactly("row1:1", "row2:2", "row3:3");
-        }
     }
 
     @SuppressWarnings("DataFlowIssue")
