@@ -74,11 +74,13 @@ public final class PostgreSqlClusterWrapper implements AutoCloseable {
         this.containerForPrimary.start();
         Awaitility.await("Ensure primary is ready")
             .atMost(PostgreSqlClusterAliasHolder.STARTUP_TIMEOUT)
+            .pollDelay(Duration.ZERO)
             .pollInterval(Duration.ofSeconds(1L))
             .until(() -> containerForPrimary.getLogs().contains("database system is ready to accept connections"));
         this.containerForStandBy.start();
         Awaitility.await("Ensure cluster is ready")
             .atMost(PostgreSqlClusterAliasHolder.STARTUP_TIMEOUT)
+            .pollDelay(Duration.ZERO)
             .pollInterval(Duration.ofSeconds(1L))
             .until(() -> containerForStandBy.getLogs().contains("started streaming WAL from primary"));
 
@@ -104,6 +106,7 @@ public final class PostgreSqlClusterWrapper implements AutoCloseable {
         }
         containerForStandBy.close();
         containerForPrimary.close();
+        network.close();
     }
 
     /**
@@ -229,7 +232,7 @@ public final class PostgreSqlClusterWrapper implements AutoCloseable {
         return new PostgresBitnamiRepmgrContainer(dockerImage, envVars) //NOSONAR
             .withCreateContainerCmdModifier(cmd -> cmd.withName(alias))
             .withSharedMemorySize(MemoryUnit.MB.convertToBytes(768))
-            .withTmpFs(Map.of("/var/lib/postgresql/data", "rw"))
+            .withTmpFs(Map.of(PostgreSqlClusterAliasHolder.TMPFS_PATH, "rw"))
             .withNetwork(network)
             .withNetworkAliases(alias)
             .withExposedPorts(5432)

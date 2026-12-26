@@ -32,6 +32,11 @@ final class PostgreSqlClusterAliasHolder {
      */
     static final Duration STARTUP_TIMEOUT = Duration.ofSeconds(40L);
 
+    /**
+     * The path inside the container where tmpfs is mounted. The data directory resides in it.
+     */
+    static final String TMPFS_PATH = "/var/lib/postgresql/data";
+
     private final String primaryAlias;
     private final String standbyAlias;
 
@@ -89,6 +94,8 @@ final class PostgreSqlClusterAliasHolder {
         envVarsMap.put("POSTGRESQL_USERNAME", builder.getUsername());
         envVarsMap.put("POSTGRESQL_PASSWORD", builder.getPassword());
         envVarsMap.put("POSTGRESQL_DATABASE", builder.getDatabaseName());
+        // The default data directory depends on the image, so it is set explicitly to keep the data in tmpfs
+        envVarsMap.put("POSTGRESQL_DATA_DIR", TMPFS_PATH + "/pgdata");
         envVarsMap.put("REPMGR_PASSWORD", "repmgrpassword");
         envVarsMap.put("REPMGR_PRIMARY_HOST", primaryAlias);
         envVarsMap.put("REPMGR_PRIMARY_PORT", "5432");
