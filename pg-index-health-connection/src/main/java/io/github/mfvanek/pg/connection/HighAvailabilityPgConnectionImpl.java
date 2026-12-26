@@ -137,7 +137,10 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
 
     @SuppressWarnings("checkstyle:IllegalCatch")
     private void updateConnectionToPrimary() {
-        connectionsToAllHostsInCluster.forEach(pgConnection -> {
+        for (final PgConnection pgConnection : connectionsToAllHostsInCluster) {
+            if (executorService.isShutdown()) {
+                return;
+            }
             try {
                 if (primaryHostDeterminer.isPrimary(pgConnection)) {
                     cachedConnectionToPrimary.set(pgConnection);
@@ -145,9 +148,12 @@ public final class HighAvailabilityPgConnectionImpl implements HighAvailabilityP
                     LOGGER.fine(() -> "Current primary is " + pgConnection.getHost());
                 }
             } catch (Exception e) {
-                LOGGER.log(Level.WARNING, e, () -> "Exception during primary detection for host " + pgConnection.getHost());
+                // close() interrupts the check and closes the connections, so an error after it is expected
+                if (!executorService.isShutdown()) {
+                    LOGGER.log(Level.WARNING, e, () -> "Exception during primary detection for host " + pgConnection.getHost());
+                }
             }
-        });
+        }
     }
 
     @SuppressWarnings("checkstyle:IllegalCatch")

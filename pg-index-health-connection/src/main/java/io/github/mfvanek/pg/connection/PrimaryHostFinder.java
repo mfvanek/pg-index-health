@@ -15,7 +15,9 @@ import io.github.mfvanek.pg.connection.factory.PgConnectionValidators;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.host.PgUrlParser;
+import io.github.mfvanek.pg.connection.query.SqlQuery;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +41,9 @@ public final class PrimaryHostFinder {
 
     private static final Logger LOGGER = Logger.getLogger(PrimaryHostFinder.class.getName());
     private static final PrimaryHostDeterminer PRIMARY_HOST_DETERMINER = new PrimaryHostDeterminerImpl();
+    private static final String IS_READ_ONLY = "is_read_only";
+    private static final SqlQuery READ_ONLY_QUERY = SqlQuery.of("select current_setting('transaction_read_only')::boolean as " + IS_READ_ONLY);
+    private static final Duration QUERY_TIMEOUT = Duration.ofSeconds(10L);
 
     private PrimaryHostFinder() {
         throw new UnsupportedOperationException();
@@ -47,11 +52,13 @@ public final class PrimaryHostFinder {
     /**
      * Finds the primary host among the hosts of the given connection string.
      * <p>
-     * The hosts are checked one by one with a connection opened by {@code hostConnector}; the first primary host is returned.
-     * The connection string of each host gets {@code targetServerType=primary}, so a driver may refuse to connect to a replica.
-     * A host that fails with any runtime exception (e.g. it cannot be connected to or does not answer in time) is skipped.
+     * The hosts are checked one by one with a connection opened by {@code hostConnector}; the first primary host that accepts writes is returned.
+     * A read-only one ({@code transaction_read_only = on}) is returned only if there is no other:
+     * after a failover it may be the former primary, which is still available.
+     * A host that fails with any runtime exception (e.g. it cannot be connected to or does not answer in time) is skipped with a warning in the log.
      * <p>
-     * The username and the password are required: the credentials of the connection string are not used.
+     * The username and the password are required even if the connection string contains them.
+     * The PostgreSQL JDBC driver prefers the {@code user} and {@code password} parameters of the connection string to the given values.
      *
      * @param pgUrl         a connection string with several hosts; must be valid
      * @param userName      the name of the user to connect to each host; must not be null or blank
@@ -70,26 +77,40 @@ public final class PrimaryHostFinder {
         PgConnectionValidators.userNameNotBlank(userName);
         PgConnectionValidators.passwordNotBlank(password);
         Objects.requireNonNull(hostConnector, "hostConnector cannot be null");
-        final PgUrlParser parser = PgUrlParser.forUrl(pgUrl);
-        final List<Map.Entry<String, String>> namesAndUrls = parser.extractNameWithPortAndUrlForEachHost(pgUrl);
+        // The URL of each host has no targetServerType=primary, so a driver connects to replicas as well
+        final List<Map.Entry<String, String>> namesAndUrls = PgUrlParser.forUrl(pgUrl).extractNameWithPortAndUrlForEachHost(pgUrl);
+        final List<PgHost> readOnlyHosts = new ArrayList<>();
         final List<RuntimeException> errors = new ArrayList<>();
         for (final Map.Entry<String, String> nameAndUrl : namesAndUrls) {
             final PgHost host = PgHostImpl.ofUrl(nameAndUrl.getValue());
-            final String urlToPrimary = parser.withPrimaryTargetServerType(nameAndUrl.getValue());
             try {
-                if (hostConnector.test(host, urlToPrimary, userName, password, PRIMARY_HOST_DETERMINER::isPrimary)) {
+                if (hostConnector.test(host, userName, password, pgConnection -> isWritablePrimary(pgConnection, readOnlyHosts))) {
                     return host;
                 }
             } catch (RuntimeException ex) {
-                LOGGER.log(Level.WARNING, ex, () -> "Host " + nameAndUrl.getKey() + " is skipped: it cannot be connected to or is not the primary");
+                LOGGER.log(Level.WARNING, ex, () -> "Host " + nameAndUrl.getKey() + " is skipped: it cannot be connected to");
                 errors.add(ex);
             }
+        }
+        if (!readOnlyHosts.isEmpty()) {
+            return readOnlyHosts.get(0);
         }
         final NoSuchElementException notFound = new NoSuchElementException("Primary host not found among " + namesAndUrls.stream()
             .map(Map.Entry::getKey)
             .toList());
         errors.forEach(notFound::addSuppressed);
         throw notFound;
+    }
+
+    private static boolean isWritablePrimary(final PgConnection pgConnection, final List<PgHost> readOnlyHosts) {
+        if (!PRIMARY_HOST_DETERMINER.isPrimary(pgConnection)) {
+            return false;
+        }
+        if (pgConnection.executeQuery(READ_ONLY_QUERY, Map.of(), row -> row.getBoolean(IS_READ_ONLY), QUERY_TIMEOUT).get(0)) {
+            readOnlyHosts.add(pgConnection.getHost());
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -103,8 +124,7 @@ public final class PrimaryHostFinder {
         /**
          * Applies the check to a connection to the given host.
          *
-         * @param host     the host to connect to
-         * @param pgUrl    the connection string to the host
+         * @param host     the host to connect to; {@link PgHost#getPgUrl()} is its connection string
          * @param userName the name of the user
          * @param password the password of the user
          * @param check    the check to apply to the connection
@@ -112,6 +132,6 @@ public final class PrimaryHostFinder {
          * @throws PgSqlException   if the host cannot be connected to
          * @throws RuntimeException any other error of the driver, e.g. a timeout; the host is skipped as well
          */
-        boolean test(PgHost host, String pgUrl, String userName, String password, Predicate<PgConnection> check);
+        boolean test(PgHost host, String userName, String password, Predicate<PgConnection> check);
     }
 }

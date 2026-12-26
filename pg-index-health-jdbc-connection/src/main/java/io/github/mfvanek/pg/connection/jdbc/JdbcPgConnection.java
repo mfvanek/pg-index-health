@@ -202,7 +202,8 @@ public final class JdbcPgConnection implements PgConnection {
      * {@code jdbc:tc:postgresql:...}), it is obtained from the connection metadata.
      * <p>
      * When the connection string contains several hosts (e.g. {@code jdbc:postgresql://host-1:5432,host-2:5432/db?targetServerType=primary}),
-     * the primary host is found among them: a short-lived connection to each host is opened with the given credentials.
+     * the primary host is found among them: a short-lived connection to each host is opened with the given credentials
+     * (the driver prefers the {@code user} and {@code password} parameters of the connection string to them).
      * The given {@code dataSource} must connect to the primary host.
      *
      * @param dataSource  a factory for connections to the physical database; must not be null
@@ -260,12 +261,11 @@ public final class JdbcPgConnection implements PgConnection {
     }
 
     private static boolean testHost(final PgHost host,
-                                    final String pgUrl,
                                     final String userName,
                                     final String password,
                                     final Predicate<PgConnection> check) {
         // A short-lived data source: it is closed right after the check
-        try (BasicDataSource dataSourceToHost = PgConnectionHelper.createDataSource(pgUrl, userName, password)) {
+        try (BasicDataSource dataSourceToHost = PgConnectionHelper.createDataSource(host.getPgUrl(), userName, password)) {
             return check.test(of(dataSourceToHost, host));
         } catch (SQLException ex) {
             throw JdbcExceptions.wrap(ex);

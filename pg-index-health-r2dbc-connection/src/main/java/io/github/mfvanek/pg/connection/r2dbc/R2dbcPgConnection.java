@@ -29,6 +29,7 @@ import io.r2dbc.spi.ConnectionFactoryOptions;
 import io.r2dbc.spi.R2dbcException;
 import io.r2dbc.spi.Statement;
 import org.jspecify.annotations.Nullable;
+import org.reactivestreams.Publisher;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -41,6 +42,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -54,12 +56,13 @@ import java.util.logging.Logger;
  *     .subscribeOn(Schedulers.boundedElastic());
  * }</pre>
  * <p>
- * When the timeout expires, the connection stops waiting and closes the R2DBC connection (returns it to the pool),
- * but the database keeps executing the query unless the connection has a statement timeout.
- * If you pass a {@link ConnectionFactory} of your application with a connection pool, the next query of the application
- * may get this connection and wait for the query to finish. Set {@code statementTimeout} of that connection factory
- * not greater than the timeout or use a separate connection factory: {@code R2dbcPgConnectionFactory} sets the statement timeout by default.
- * When the database cancels such a query later, nobody waits for its result, so Reactor logs the error as dropped ({@code onErrorDropped}).
+ * When the timeout expires, the query is cancelled on the server, and then the physical connection that executed it is closed.
+ * It does not return to a connection pool, also to the one of your application: the pool opens a new connection when it needs it.
+ * A connection that your {@link ConnectionFactory} shares between queries (e.g. {@code SingleConnectionFactory} from Spring
+ * with a close-suppressing proxy) stays open, and the query is not cancelled: the cancel request could hit a query of your application.
+ * The next query on this connection waits for the timed out one, so limit it with {@code statement_timeout}.
+ * If the server does not receive the cancel request (e.g. it does not accept new connections), it executes the query until it finishes
+ * or exceeds the statement timeout: {@code R2dbcPgConnectionFactory} sets this timeout by default.
  *
  * @author Ivan Vakhrushev
  * @see PgConnection
@@ -140,7 +143,9 @@ public final class R2dbcPgConnection implements PgConnection {
                 Mono.from(connectionFactory.create())
                     .onErrorMap(e -> !(e instanceof R2dbcException), e -> new PgSqlException("Cannot get a connection: " + e.getMessage(), null, e)),
                 connection -> execute(connection, sql, values, extractor),
-                Connection::close)
+                Connection::close,
+                (connection, error) -> connection.close(),
+                R2dbcPgConnection::cancelQuery)
             .onErrorMap(R2dbcException.class, R2dbcExceptions::wrap)
             .collectList()
             .timeout(Collections.min(List.of(timeout, MAX_QUERY_TIMEOUT)))
@@ -159,6 +164,16 @@ public final class R2dbcPgConnection implements PgConnection {
         }
         return Flux.from(statement.execute())
             .concatMap(result -> result.map((row, metadata) -> extractor.extractData(R2dbcDbRow.of(row))));
+    }
+
+    private static Publisher<Void> cancelQuery(final Connection connection) {
+        try {
+            return R2dbcQueryCanceller.cancelAndClose(connection);
+        } catch (LinkageError e) {
+            // Otherwise the connection would never be closed
+            LOGGER.log(Level.WARNING, e, () -> "The timed out query is not cancelled on the server: the R2DBC driver is not accessible");
+            return connection.close();
+        }
     }
 
     /**
@@ -331,12 +346,11 @@ public final class R2dbcPgConnection implements PgConnection {
     }
 
     private static boolean testHost(final PgHost host,
-                                    final String pgUrl,
                                     final String userName,
                                     final String password,
                                     final Predicate<PgConnection> check) {
         // Without a pool: each query opens and closes its own connection, so nothing has to be disposed
-        final ConnectionFactoryOptions.Builder options = ConnectionFactoryOptions.parse(R2dbcPgUrlParser.withoutConnectionPool(pgUrl))
+        final ConnectionFactoryOptions.Builder options = ConnectionFactoryOptions.parse(R2dbcPgUrlParser.withoutConnectionPool(host.getPgUrl()))
             .mutate()
             .option(ConnectionFactoryOptions.USER, userName)
             .option(ConnectionFactoryOptions.PASSWORD, password);

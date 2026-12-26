@@ -11,12 +11,12 @@
 package io.github.mfvanek.pg.spring.jdbc;
 
 import io.github.mfvanek.pg.connection.host.JdbcPgUrlParser;
-import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionMessage;
 import org.springframework.boot.autoconfigure.condition.ConditionOutcome;
 import org.springframework.boot.autoconfigure.condition.SpringBootCondition;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.ConditionContext;
+import org.springframework.core.env.Environment;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 
 /**
@@ -38,8 +38,8 @@ public class DatabaseStructureHealthJdbcCondition extends SpringBootCondition {
     public ConditionOutcome getMatchOutcome(final ConditionContext context, final AnnotatedTypeMetadata metadata) {
         final ConditionMessage.Builder message = ConditionMessage.forCondition("pg.index.health.test PostgreSQL condition");
         final String datasourceUrlPropertyName = getDatasourceUrlPropertyName(context);
-        final String jdbcUrl = getJdbcUrl(context, datasourceUrlPropertyName);
-        if (jdbcUrl != null && !jdbcUrl.isBlank()) {
+        final String jdbcUrl = readProperty(context.getEnvironment(), datasourceUrlPropertyName);
+        if (!jdbcUrl.isBlank()) {
             if (jdbcUrl.startsWith(JdbcPgUrlParser.URL_HEADER) || jdbcUrl.startsWith(JdbcPgUrlParser.TESTCONTAINERS_PG_URL_PREFIX)) {
                 return ConditionOutcome.match(message.foundExactly("PostgreSQL connection in " + datasourceUrlPropertyName));
             }
@@ -48,12 +48,19 @@ public class DatabaseStructureHealthJdbcCondition extends SpringBootCondition {
         return ConditionOutcome.match(message.didNotFind(datasourceUrlPropertyName).items());
     }
 
-    @Nullable
-    private static String getJdbcUrl(final ConditionContext context,
-                                     final String datasourceUrlPropertyName) {
-        return Binder.get(context.getEnvironment())
-            .bind(datasourceUrlPropertyName, String.class)
-            .orElse(null);
+    /**
+     * Retrieves the value of the given property.
+     * <p>
+     * Unlike {@link Binder}, it accepts any name, e.g. {@code app.datasource.jdbcUrl} and not only {@code app.datasource.jdbc-url}.
+     * Unlike {@link Environment#getProperty(String)}, it does not fail on a placeholder that cannot be resolved:
+     * the application may not use the property, e.g. with {@code @ServiceConnection}.
+     *
+     * @param environment  the environment to get the property from
+     * @param propertyName the name of the property
+     * @return the value or an empty string if there is no such property
+     */
+    static String readProperty(final Environment environment, final String propertyName) {
+        return environment.resolvePlaceholders("${" + propertyName + ":}");
     }
 
     private static String getDatasourceUrlPropertyName(final ConditionContext context) {

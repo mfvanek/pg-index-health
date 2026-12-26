@@ -37,6 +37,7 @@ class R2dbcDbRowTest extends R2dbcAwareTestBase {
             42::bigint as long_value,
             7::integer as integer_value,
             3::smallint as smallint_value,
+            3000000000::oid as oid_value,
             null::bigint as null_long,
             12.5::numeric as numeric_value,
             0.25::double precision as double_value,
@@ -48,6 +49,8 @@ class R2dbcDbRowTest extends R2dbcAwareTestBase {
             array[]::text[] as empty_array,
             null::text[] as null_array,
             '2025-01-02 03:04:05+00'::timestamptz as timestamp_value,
+            'infinity'::timestamptz as infinity_value,
+            '-infinity'::timestamptz as negative_infinity_value,
             null::timestamptz as null_timestamp""");
 
     @Test
@@ -58,15 +61,20 @@ class R2dbcDbRowTest extends R2dbcAwareTestBase {
             row.getLong("long_value"),
             row.getLong("integer_value"),
             row.getLong("smallint_value"),
+            row.getLong("oid_value"),
             row.getDouble("numeric_value"),
             row.getDouble("double_value"),
             row.getDouble("real_value"),
             row.getDouble("integer_value"),
+            row.getDouble("oid_value"),
             row.getBoolean("boolean_value"),
             Objects.requireNonNull(row.getObject("timestamp_value", OffsetDateTime.class)),
+            Objects.requireNonNull(row.getObject("infinity_value", OffsetDateTime.class)),
+            Objects.requireNonNull(row.getObject("negative_infinity_value", OffsetDateTime.class)),
             Objects.requireNonNull(row.getObject("string_value", String.class))));
         assertThat(values)
-            .containsExactly("abc", "pg_class", 42L, 7L, 3L, 12.5, 0.25, 1.5, 7.0, Boolean.TRUE, OffsetDateTime.parse("2025-01-02T03:04:05Z"), "abc");
+            .containsExactly("abc", "pg_class", 42L, 7L, 3L, 3_000_000_000L, 12.5, 0.25, 1.5, 7.0, 3.0e9, Boolean.TRUE,
+                OffsetDateTime.parse("2025-01-02T03:04:05Z"), OffsetDateTime.MAX, OffsetDateTime.MIN, "abc");
     }
 
     @Test

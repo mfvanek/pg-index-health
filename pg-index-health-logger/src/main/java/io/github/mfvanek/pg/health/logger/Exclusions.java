@@ -178,7 +178,8 @@ public final class Exclusions {
 
         private static final String THRESHOLD_UNITS_COUNT = "thresholdUnitsCount";
 
-        private @Nullable Exclusions template = new Exclusions();
+        @Nullable
+        private Exclusions template = new Exclusions();
 
         private Builder() {
         }

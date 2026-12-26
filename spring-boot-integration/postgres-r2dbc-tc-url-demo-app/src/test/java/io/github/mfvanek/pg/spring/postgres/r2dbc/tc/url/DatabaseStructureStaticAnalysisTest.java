@@ -10,6 +10,7 @@
 
 package io.github.mfvanek.pg.spring.postgres.r2dbc.tc.url;
 
+import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.core.checks.common.DatabaseCheckOnHost;
 import io.github.mfvanek.pg.core.checks.common.Diagnostic;
 import io.github.mfvanek.pg.model.dbobject.DbObject;
@@ -32,24 +33,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DatabaseStructureStaticAnalysisTest {
 
     @Autowired
+    private PgConnection pgConnection;
+
+    @Autowired
     private List<DatabaseCheckOnHost<? extends @NonNull DbObject>> checks;
 
     @Test
     void checksShouldWork(@NonNull final CapturedOutput output) {
+        // A Testcontainers URL has no real host: it is obtained from the database (the address of the container inside the Docker network)
+        assertThat(pgConnection.getHost().getPgUrl())
+            .matches("r2dbc:postgresql://\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}:5432/demo_for_pg_index_health_starter");
+
         assertThat(checks)
             .hasSameSizeAs(Diagnostic.values());
 
         checks.stream()
             .filter(DatabaseCheckOnHost::isStatic)
-            .forEach(c -> {
-                assertThat(c.check())
-                    .as(c.getName())
-                    .isEmpty();
-
-                // A Testcontainers URL has no real host: it is obtained from the database (the address of the container inside the Docker network)
-                assertThat(c.getHost().getPgUrl())
-                    .matches("r2dbc:postgresql://\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}:5432/demo_for_pg_index_health_starter");
-            });
+            .forEach(c -> assertThat(c.check())
+                .as(c.getName())
+                .isEmpty());
 
         assertThat(output.getAll())
             .contains("Query completed with result []");

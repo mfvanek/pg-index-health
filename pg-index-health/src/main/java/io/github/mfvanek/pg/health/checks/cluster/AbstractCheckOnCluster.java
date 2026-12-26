@@ -47,7 +47,8 @@ public abstract class AbstractCheckOnCluster<T extends DbObject> implements Data
     private final HighAvailabilityPgConnection haPgConnection;
     private final Function<PgConnection, DatabaseCheckOnHost<T>> checkOnHostFactory;
     private final Map<PgHost, DatabaseCheckOnHost<T>> checksOnHosts;
-    private final @Nullable Function<List<List<T>>, List<T>> acrossClusterResultsMapper;
+    @Nullable
+    private final Function<List<List<T>>, List<T>> acrossClusterResultsMapper;
 
     /**
      * Constructs a new instance of {@code AbstractCheckOnCluster}.

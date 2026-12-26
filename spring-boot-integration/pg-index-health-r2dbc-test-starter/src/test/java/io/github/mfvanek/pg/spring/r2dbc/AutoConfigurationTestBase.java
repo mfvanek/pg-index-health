@@ -21,6 +21,8 @@ import io.r2dbc.spi.Result;
 import io.r2dbc.spi.Row;
 import io.r2dbc.spi.RowMetadata;
 import io.r2dbc.spi.Statement;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.r2dbc.autoconfigure.R2dbcAutoConfiguration;
 import org.springframework.boot.r2dbc.autoconfigure.R2dbcConnectionDetails;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -64,6 +66,7 @@ abstract class AutoConfigurationTestBase {
         .option(ConnectionFactoryOptions.HOST, "remote-host")
         .option(ConnectionFactoryOptions.PORT, 6432)
         .option(ConnectionFactoryOptions.DATABASE, "demo")
+        .option(ConnectionFactoryOptions.USER, "demo")
         .build();
 
     private static final String CUSTOM_CONNECTION_FACTORY_BEAN_NAME = "customConnectionFactory";
@@ -81,6 +84,15 @@ abstract class AutoConfigurationTestBase {
 
     protected ApplicationContextRunner assertWithTestConfig() {
         return contextRunner.withUserConfiguration(DatabaseStructureHealthR2dbcAutoConfiguration.class, DatabaseStructureChecksAutoConfiguration.class);
+    }
+
+    /**
+     * The connection factory is created by Spring Boot; nothing connects to its database.
+     */
+    protected ApplicationContextRunner assertWithSpringBootConnectionFactory() {
+        return contextRunner.withConfiguration(AutoConfigurations.of(R2dbcAutoConfiguration.class,
+                DatabaseStructureHealthR2dbcAutoConfiguration.class, DatabaseStructureChecksAutoConfiguration.class))
+            .withPropertyValues("spring.r2dbc.username=demo");
     }
 
     protected static <C extends ConfigurableApplicationContext> void initialize(final C applicationContext) {
@@ -148,7 +160,7 @@ abstract class AutoConfigurationTestBase {
     private static ConnectionFactory mockConnectionFactory() {
         final Row row = mock(Row.class);
         when(row.get("server_address", String.class)).thenReturn("db-container");
-        when(row.get("port", Number.class)).thenReturn(5432L);
+        when(row.get("port", Long.class)).thenReturn(5432L);
         when(row.get("database_name", String.class)).thenReturn("demo");
         final Result result = mock(Result.class);
         when(result.map(any(BiFunction.class))).thenAnswer(invocation -> {

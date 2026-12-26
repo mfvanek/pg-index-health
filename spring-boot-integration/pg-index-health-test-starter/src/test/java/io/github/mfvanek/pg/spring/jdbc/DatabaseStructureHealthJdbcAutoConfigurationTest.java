@@ -15,16 +15,21 @@ import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.jdbc.JdbcPgConnection;
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
 import java.util.NoSuchElementException;
+import javax.sql.DataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -68,13 +73,80 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
 
     @Test
     void withDataSourceWithOtherName() {
+        // The connection details are ignored: Spring Boot does not create them for a data source of the application
         assertWithTestConfig()
             .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432")
             .withInitializer(AutoConfigurationTestBase::initializeWithOtherName)
+            .withInitializer(c -> registerConnectionDetails(c, URL_FROM_DETAILS))
             .run(context -> {
                 assertThatBeansPresent(context);
                 assertThatBeansAreNotNullBean(context);
+                assertThatPgConnectionHasUrl(context, "jdbc:postgresql://localhost:5432");
             });
+    }
+
+    @Test
+    void withConnectionDetails() {
+        // With @ServiceConnection the properties are not used: their hosts must not be connected to, and their placeholders may be unresolvable
+        assertWithSpringBootDataSource()
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://${UNKNOWN_HOST}:5432,host-2:5432/demo",
+                "spring.datasource.username=${UNKNOWN_USER}",
+                "spring.datasource.password=${UNKNOWN_PASSWORD}")
+            .withInitializer(c -> registerConnectionDetails(c, URL_FROM_DETAILS))
+            .run(context -> assertThatPgConnectionHasUrl(context, URL_FROM_DETAILS));
+    }
+
+    @Test
+    void withConnectionDetailsAndDataSourceOfApplication() {
+        // The application's own data source may connect to another database than the container with @ServiceConnection
+        assertWithSpringBootDataSource()
+            .withUserConfiguration(DataSourceOfApplication.class)
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432")
+            .withInitializer(c -> registerConnectionDetails(c, URL_FROM_DETAILS))
+            .run(context -> assertThatPgConnectionHasUrl(context, "jdbc:postgresql://localhost:5432"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "jdbc:postgresql://[::1]:49153/demo",
+        "jdbc:postgresql://container-host:80/demo",
+        "jdbc:tc:postgresql:17.6:///test"
+    })
+    void withConnectionDetailsWithUnsupportedHost(final String urlFromDetails) {
+        assertWithSpringBootDataSource()
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432")
+            .withInitializer(c -> registerConnectionDetails(c, urlFromDetails))
+            .run(context -> assertThatPgConnectionHasUrl(context, "jdbc:postgresql://localhost:5432"));
+    }
+
+    @Test
+    void withConnectionDetailsCreatedFromProperties() {
+        // The configured URL property takes precedence over spring.datasource.url, from which Spring Boot creates the connection details
+        assertWithSpringBootDataSource()
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://spring-host:5432/demo",
+                "custom.datasource.url=jdbc:postgresql://custom-host:5432/demo",
+                "pg.index.health.test.datasource-url-property-name=custom.datasource.url")
+            .run(context -> assertThatPgConnectionHasUrl(context, "jdbc:postgresql://custom-host:5432/demo"));
+    }
+
+    @Test
+    void withUnresolvablePlaceholderInConnectionString() {
+        // The error must not contain values of other placeholders
+        assertWithTestConfig()
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://${UNKNOWN_HOST}:5432/demo?password=${DB_PASSWORD}",
+                "DB_PASSWORD=secret")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .run(context -> assertThat(context)
+                .getFailure()
+                .hasStackTraceContaining("Could not resolve placeholder 'UNKNOWN_HOST' in value \"jdbc:postgresql://${UNKNOWN_HOST}:5432/demo?password=${DB_PASSWORD}\""));
+    }
+
+    @Test
+    void withEscapedPlaceholderInConnectionString() {
+        assertWithTestConfig()
+            .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432/demo?password=\\${x}")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .run(context -> assertThatPgConnectionHasUrl(context, "jdbc:postgresql://localhost:5432/demo?password=${x}"));
     }
 
     @Test
@@ -132,15 +204,34 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
     }
 
     @Test
+    void shouldPassCredentialsFromConnectionDetails() {
+        final String multiHostUrl = "jdbc:postgresql://host-1:5432,host-2:5432/demo?targetServerType=primary";
+        final PgConnection pgConnection = mock(PgConnection.class);
+        try (MockedStatic<JdbcPgConnection> jdbcPgConnection = mockStatic(JdbcPgConnection.class)) {
+            jdbcPgConnection.when(() -> JdbcPgConnection.ofUrl(any(), eq(multiHostUrl), eq("demo"), eq("secret")))
+                .thenReturn(pgConnection);
+
+            assertWithSpringBootDataSource()
+                .withPropertyValues("spring.datasource.url=jdbc:postgresql://localhost:5432",
+                    "spring.datasource.username=other-user",
+                    "spring.datasource.password=other-secret")
+                .withInitializer(c -> registerConnectionDetails(c, multiHostUrl))
+                .run(context -> assertThat(context.getBean(PgConnection.class)).isSameAs(pgConnection));
+        }
+    }
+
+    @Test
     void withCustomDataSource() {
         assertWithTestConfig()
-            .withPropertyValues("custom.datasource.url=jdbc:postgresql://localhost:5432",
+            .withPropertyValues("custom.datasource.jdbcUrl=jdbc:postgresql://localhost:5432",
                 "pg.index.health.test.datasource-bean-name=customDataSource",
-                "pg.index.health.test.datasource-url-property-name=custom.datasource.url")
+                "pg.index.health.test.datasource-url-property-name=custom.datasource.jdbcUrl")
             .withInitializer(AutoConfigurationTestBase::initializeCustom)
+            .withInitializer(c -> registerConnectionDetails(c, URL_FROM_DETAILS))
             .run(context -> {
                 assertThatBeansPresent(context);
                 assertThatBeansAreNotNullBean(context);
+                assertThatPgConnectionHasUrl(context, "jdbc:postgresql://localhost:5432");
             });
     }
 
@@ -247,6 +338,7 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
         try (Connection connectionMock = mock(Connection.class)) {
             setMocks(connectionMock);
 
+            // The connection details contain no real host for a Testcontainers URL
             assertWithTestConfig()
                 .withPropertyValues("spring.datasource.url=jdbc:tc:postgresql:17.6:///test")
                 .withInitializer(AutoConfigurationTestBase::initialize)
@@ -337,5 +429,14 @@ class DatabaseStructureHealthJdbcAutoConfigurationTest extends AutoConfiguration
             .thenReturn(metaDataMock);
         when(metaDataMock.getURL())
             .thenReturn("jdbc:postgresql://192.168.1.1:6432");
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class DataSourceOfApplication {
+
+        @Bean
+        DataSource dataSource() {
+            return DATA_SOURCE_MOCK;
+        }
     }
 }

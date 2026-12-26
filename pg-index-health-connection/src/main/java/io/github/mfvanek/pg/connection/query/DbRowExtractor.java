@@ -25,7 +25,7 @@ public interface DbRowExtractor<T> {
      * Converts the given row to an arbitrary domain model.
      *
      * @param row the current row of a query result; must not be null; valid only during this call
-     * @return an arbitrary result object
+     * @return an arbitrary result object; must not be null
      */
     T extractData(DbRow row);
 }

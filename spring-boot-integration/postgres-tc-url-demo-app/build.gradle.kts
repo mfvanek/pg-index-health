@@ -27,5 +27,6 @@ dependencies {
     runtimeOnly(libs.jdbc.postgresql)
 
     testImplementation(libs.spring.boot.v4.starter.jdbc.test)
+    testImplementation(libs.spring.boot.v4.testcontainers)
     testImplementation(project(":spring-boot-integration:pg-index-health-test-starter"))
 }

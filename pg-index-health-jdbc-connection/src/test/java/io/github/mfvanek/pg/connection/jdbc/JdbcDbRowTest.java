@@ -36,6 +36,7 @@ class JdbcDbRowTest extends DatabaseAwareTestBase {
             null::text as null_string,
             42::bigint as long_value,
             7::integer as integer_value,
+            3000000000::oid as oid_value,
             null::bigint as null_long,
             12.5::numeric as numeric_value,
             0.25::double precision as double_value,
@@ -46,6 +47,8 @@ class JdbcDbRowTest extends DatabaseAwareTestBase {
             array[]::text[] as empty_array,
             null::text[] as null_array,
             '2025-01-02 03:04:05+00'::timestamptz as timestamp_value,
+            'infinity'::timestamptz as infinity_value,
+            '-infinity'::timestamptz as negative_infinity_value,
             null::timestamptz as null_timestamp""";
 
     @Test
@@ -57,6 +60,8 @@ class JdbcDbRowTest extends DatabaseAwareTestBase {
                 .isEqualTo(42L);
             assertThat(row.getLong("integer_value"))
                 .isEqualTo(7L);
+            assertThat(row.getLong("oid_value"))
+                .isEqualTo(3_000_000_000L);
             assertThat(row.getDouble("numeric_value"))
                 .isEqualTo(12.5);
             assertThat(row.getDouble("double_value"))
@@ -69,6 +74,10 @@ class JdbcDbRowTest extends DatabaseAwareTestBase {
                 .isEmpty();
             assertThat(row.getObject("timestamp_value", OffsetDateTime.class))
                 .isEqualTo(OffsetDateTime.of(2025, 1, 2, 3, 4, 5, 0, ZoneOffset.UTC));
+            assertThat(row.getObject("infinity_value", OffsetDateTime.class))
+                .isEqualTo(OffsetDateTime.MAX);
+            assertThat(row.getObject("negative_infinity_value", OffsetDateTime.class))
+                .isEqualTo(OffsetDateTime.MIN);
         });
     }
 

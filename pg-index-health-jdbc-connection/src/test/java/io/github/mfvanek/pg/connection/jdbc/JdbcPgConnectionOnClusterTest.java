@@ -10,6 +10,8 @@
 
 package io.github.mfvanek.pg.connection.jdbc;
 
+import io.github.mfvanek.pg.connection.PrimaryHostFinder;
+import io.github.mfvanek.pg.connection.fixtures.support.LogsCaptor;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import io.github.mfvanek.pg.connection.jdbc.factory.PgConnectionHelper;
@@ -18,6 +20,7 @@ import org.apache.commons.dbcp2.BasicDataSource;
 import org.junit.jupiter.api.Test;
 
 import java.sql.SQLException;
+import java.util.logging.Level;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,7 +28,8 @@ class JdbcPgConnectionOnClusterTest {
 
     @Test
     void ofUrlShouldFindPrimaryHostAmongMultipleHosts() throws SQLException {
-        try (PostgreSqlClusterWrapper cluster = PostgreSqlClusterWrapper.builder().build()) {
+        try (LogsCaptor logsCaptor = new LogsCaptor(PrimaryHostFinder.class, Level.WARNING);
+             PostgreSqlClusterWrapper cluster = PostgreSqlClusterWrapper.builder().build()) {
             final String commonUrl = cluster.getCommonUrlToPrimary();
             final PgHost primaryHost = PgHostImpl.ofUrl(cluster.getFirstContainerJdbcUrl());
             assertThat(JdbcPgConnection.ofUrl(cluster.getDataSourceForPrimary(), commonUrl, cluster.getUsername(), cluster.getPassword()).getHost())
@@ -39,6 +43,10 @@ class JdbcPgConnectionOnClusterTest {
 
             assertThat(JdbcPgConnection.ofUrl(cluster.getDataSourceForStandBy(), commonUrl, cluster.getUsername(), cluster.getPassword()).getHost())
                 .isEqualTo(primaryHost);
+
+            assertThat(logsCaptor.getLogs())
+                .as("the replica is available, so it is skipped without a warning")
+                .isEmpty();
         }
     }
 }

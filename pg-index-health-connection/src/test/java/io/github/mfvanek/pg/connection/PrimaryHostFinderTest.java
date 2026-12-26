@@ -50,37 +50,51 @@ class PrimaryHostFinderTest {
     @Test
     void findPrimaryHostShouldCheckHostsOneByOne() {
         final List<String> checkedUrls = new ArrayList<>();
-        final PrimaryHostFinder.HostConnector hostConnector = (host, pgUrl, userName, password, check) -> {
+        final PrimaryHostFinder.HostConnector hostConnector = (host, userName, password, check) -> {
             assertThat(userName).isEqualTo("user");
             assertThat(password).isEqualTo("password");
-            checkedUrls.add(pgUrl);
+            checkedUrls.add(host.getPgUrl());
             // host-1 is a replica, host-2 is the primary
-            return check.test(connectionTo(pgUrl, "host-2".equals(host.getName())));
+            return check.test(connectionTo(host.getPgUrl(), "host-2".equals(host.getName())));
         };
         assertThat(PrimaryHostFinder.findPrimaryHost(URL_WITH_MULTIPLE_HOSTS, "user", "password", hostConnector))
             .isEqualTo(PgHostImpl.ofUrl("jdbc:postgresql://host-2:5432/db"));
         assertThat(checkedUrls)
-            .as("each host is connected to with the primary as the target server type")
+            .as("with targetServerType=primary a driver would refuse to connect to the replica")
             .containsExactly(
-                "jdbc:postgresql://host-1:5432/db?targetServerType=primary",
-                "jdbc:postgresql://host-2:5432/db?targetServerType=primary");
+                "jdbc:postgresql://host-1:5432/db?targetServerType=any",
+                "jdbc:postgresql://host-2:5432/db?targetServerType=any");
+    }
+
+    @Test
+    void findPrimaryHostShouldPreferHostThatAcceptsWrites() {
+        // After a failover host-1 is the read-only former primary, and host-2 is the new one
+        final PrimaryHostFinder.HostConnector afterFailover = (host, userName, password, check) ->
+            check.test(connectionTo(host.getPgUrl(), true, "host-1".equals(host.getName())));
+        assertThat(PrimaryHostFinder.findPrimaryHost(URL_WITH_MULTIPLE_HOSTS, "user", "password", afterFailover))
+            .isEqualTo(PgHostImpl.ofUrl("jdbc:postgresql://host-2:5432/db"));
+
+        final PrimaryHostFinder.HostConnector readOnlyHosts = (host, userName, password, check) -> check.test(connectionTo(host.getPgUrl(), true, true));
+        assertThat(PrimaryHostFinder.findPrimaryHost(URL_WITH_MULTIPLE_HOSTS, "user", "password", readOnlyHosts))
+            .as("the only primary may be read-only, e.g. for maintenance")
+            .isEqualTo(PgHostImpl.ofUrl("jdbc:postgresql://host-1:5432/db"));
     }
 
     @Test
     void findPrimaryHostShouldSkipHostsThatCannotBeConnectedTo() {
-        final PrimaryHostFinder.HostConnector hostConnector = (host, pgUrl, userName, password, check) -> {
+        final PrimaryHostFinder.HostConnector hostConnector = (host, userName, password, check) -> {
             // Not only driver errors: a host that does not answer in time fails with a timeout of the driver and is skipped too
             if ("host-1".equals(host.getName())) {
                 throw new IllegalStateException("Timeout on blocking read for 10000000000 NANOSECONDS");
             }
-            return check.test(connectionTo(pgUrl, true));
+            return check.test(connectionTo(host.getPgUrl(), true));
         };
         try (LogsCaptor logsCaptor = new LogsCaptor(PrimaryHostFinder.class, Level.WARNING)) {
             assertThat(PrimaryHostFinder.findPrimaryHost(URL_WITH_MULTIPLE_HOSTS, "user", "password", hostConnector))
                 .isEqualTo(PgHostImpl.ofUrl("jdbc:postgresql://host-2:5432/db"));
             assertThat(logsCaptor.getLogs())
                 .singleElement()
-                .satisfies(r -> assertThat(r.getMessage()).isEqualTo("Host host-1:5432 is skipped: it cannot be connected to or is not the primary"))
+                .satisfies(r -> assertThat(r.getMessage()).isEqualTo("Host host-1:5432 is skipped: it cannot be connected to"))
                 .extracting(LogRecord::getThrown)
                 .isInstanceOf(IllegalStateException.class);
         }
@@ -88,7 +102,7 @@ class PrimaryHostFinderTest {
 
     @Test
     void findPrimaryHostShouldFailWithoutPrimary() {
-        final PrimaryHostFinder.HostConnector unavailableHosts = (host, pgUrl, userName, password, check) -> {
+        final PrimaryHostFinder.HostConnector unavailableHosts = (host, userName, password, check) -> {
             throw new PgSqlException("Connection to " + host.getName() + " refused", "08001", new SQLException("Connection refused"));
         };
         assertThatThrownBy(() -> PrimaryHostFinder.findPrimaryHost(URL_WITH_MULTIPLE_HOSTS, "user", "password", unavailableHosts))
@@ -98,14 +112,14 @@ class PrimaryHostFinderTest {
                 .extracting(Throwable::getMessage)
                 .containsExactly("Connection to host-1 refused", "Connection to host-2 refused"));
 
-        final PrimaryHostFinder.HostConnector replicas = (host, pgUrl, userName, password, check) -> check.test(connectionTo(pgUrl, false));
+        final PrimaryHostFinder.HostConnector replicas = (host, userName, password, check) -> check.test(connectionTo(host.getPgUrl(), false));
         assertThatThrownBy(() -> PrimaryHostFinder.findPrimaryHost(URL_WITH_MULTIPLE_HOSTS, "user", "password", replicas))
             .isInstanceOf(NoSuchElementException.class)
             .hasMessage("Primary host not found among [host-1:5432, host-2:5432]")
             .satisfies(e -> assertThat(e.getSuppressed()).isEmpty());
 
         // Hosts of a connection string to replicas cannot be primary: no query is executed
-        final PrimaryHostFinder.HostConnector connectorWithoutQueries = (host, pgUrl, userName, password, check) -> check.test(connectionTo(host.getPgUrl()));
+        final PrimaryHostFinder.HostConnector connectorWithoutQueries = (host, userName, password, check) -> check.test(connectionTo(host.getPgUrl()));
         assertThatThrownBy(() -> PrimaryHostFinder.findPrimaryHost("jdbc:postgresql://host-1:5432,host-2:5432/db?targetServerType=secondary",
             "user", "password", connectorWithoutQueries))
             .isInstanceOf(NoSuchElementException.class)

@@ -10,6 +10,7 @@
 
 package io.github.mfvanek.pg.spring.postgres.with.custom.user;
 
+import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.core.checks.common.DatabaseCheckOnHost;
 import io.github.mfvanek.pg.core.checks.common.Diagnostic;
 import io.github.mfvanek.pg.model.column.Column;
@@ -35,24 +36,25 @@ import static org.assertj.core.api.InstanceOfAssertFactories.list;
 class DatabaseStructureStaticAnalysisTest {
 
     @Autowired
+    private PgConnection pgConnection;
+
+    @Autowired
     private List<DatabaseCheckOnHost<? extends @NonNull DbObject>> checks;
 
     @Test
     void checksShouldWorkForPublicSchema() {
+        assertThat(pgConnection.getHost().getPgUrl())
+            .startsWith("jdbc:postgresql://localhost:")
+            .endsWith("/demo_for_pgih_with_custom_user?loggerLevel=OFF");
+
         assertThat(checks)
             .hasSameSizeAs(Diagnostic.values());
 
         checks.stream()
             .filter(DatabaseCheckOnHost::isStatic)
-            .forEach(c -> {
-                assertThat(c.check())
-                    .as(c.getName())
-                    .isEmpty();
-
-                assertThat(c.getHost().getPgUrl())
-                    .startsWith("jdbc:postgresql://localhost:")
-                    .endsWith("/demo_for_pgih_with_custom_user?loggerLevel=OFF");
-            });
+            .forEach(c -> assertThat(c.check())
+                .as(c.getName())
+                .isEmpty());
     }
 
     @Test

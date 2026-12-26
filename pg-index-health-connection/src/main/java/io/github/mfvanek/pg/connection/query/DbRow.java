@@ -23,6 +23,9 @@ import org.jspecify.annotations.Nullable;
  * <p>
  * Conversions between types depend on the driver (e.g. only JDBC reads {@code text} as a {@code long} and {@code integer} as a {@code boolean}).
  * To get the same result with every driver, cast the value in the query: {@code value::bigint}, {@code value::boolean}, {@code value::text[]}.
+ * <p>
+ * The exception for an unknown column or for a value that cannot be read also depends on the driver
+ * (e.g. for an unknown column it is {@code PgSqlException} with JDBC and {@code NoSuchElementException} with R2DBC).
  *
  * @author Ivan Vakhrushev
  * @see DbRowExtractor

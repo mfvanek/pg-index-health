@@ -75,3 +75,9 @@ new DatabaseStructureHealthProperties(true, "dataSource", "spring.datasource.url
 // After
 new DatabaseStructureHealthJdbcProperties(true, "dataSource", "spring.datasource.url", "spring.datasource.username", "spring.datasource.password");
 ```
+
+With `@ServiceConnection` the host of the `PgConnection` bean is now the host of the container, even if `spring.datasource.url` is set.
+Previously it was the host from this property, and a placeholder in it that could not be resolved (e.g. `${DB_HOST}`) failed the startup.
+Without `@ServiceConnection` (or another `JdbcConnectionDetails` bean of your own) and for a `DataSource` bean that you declare yourself,
+the URL property is used as before,
+including the one set with `pg.index.health.test.datasource-url-property-name`.

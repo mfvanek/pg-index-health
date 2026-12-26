@@ -15,10 +15,14 @@ import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.stubbing.Answer;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 
@@ -132,6 +136,37 @@ class HighAvailabilityPgConnectionUnitTest {
                     .containsOnly("Current primary is PgHostImpl{pgUrl='r2dbc:postgresql://*****@localhost-1:5432/db', " +
                         "hostName=localhost-1, port=5432, maybePrimary=true}");
             }
+        }
+    }
+
+    @Test
+    void closeShouldStopCheckOfPrimaryWithoutWarnings() {
+        final AtomicInteger queriesCount = new AtomicInteger();
+        final CompletableFuture<Thread> updaterThread = new CompletableFuture<>();
+        // The hosts are checked in any order: the query to the first of them waits until close() interrupts it
+        final Answer<List<Object>> endlessQuery = invocation -> {
+            queriesCount.incrementAndGet();
+            updaterThread.complete(Thread.currentThread());
+            new CountDownLatch(1).await();
+            return List.of();
+        };
+        when(firstConnectionMocks.pgConnection.executeQuery(any(), any(), any(), any())).thenAnswer(endlessQuery);
+        when(secondConnectionMocks.pgConnection.executeQuery(any(), any(), any(), any())).thenAnswer(endlessQuery);
+
+        final List<PgConnection> pgConnections = prepareConnections();
+        try (LogsCaptor logsCaptor = new LogsCaptor(HighAvailabilityPgConnectionImpl.class, Level.WARNING)) {
+            try (HighAvailabilityPgConnection ignored = HighAvailabilityPgConnectionImpl.of(pgConnections.get(0), pgConnections, 10L)) {
+                updaterThread.join();
+            }
+            Awaitility
+                .await()
+                .atMost(Duration.ofSeconds(5L))
+                .until(() -> !updaterThread.join().isAlive());
+
+            assertThat(queriesCount)
+                .hasValue(1);
+            assertThat(logsCaptor.getLogs())
+                .isEmpty();
         }
     }
 

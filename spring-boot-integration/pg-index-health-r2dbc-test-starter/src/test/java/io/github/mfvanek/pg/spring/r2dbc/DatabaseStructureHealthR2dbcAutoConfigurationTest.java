@@ -13,11 +13,15 @@ package io.github.mfvanek.pg.spring.r2dbc;
 import io.github.mfvanek.pg.connection.PgConnection;
 import io.github.mfvanek.pg.connection.r2dbc.R2dbcPgConnection;
 import io.github.mfvanek.pg.spring.autoconfigure.DatabaseStructureChecksAutoConfiguration;
+import io.r2dbc.spi.ConnectionFactories;
+import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.ConnectionFactoryOptions;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
 import java.util.NoSuchElementException;
 
@@ -28,8 +32,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
 class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfigurationTestBase {
-
-    private static final String TESTCONTAINERS_URL = "r2dbc:tc:postgresql:///demo?TC_IMAGE_TAG=17";
 
     @Test
     void propertiesDefaultValueShouldBeUsed() {
@@ -55,7 +57,6 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
             .withPropertyValues("spring.r2dbc.url=r2dbc:pool:postgresql://localhost:5432/demo")
             .withInitializer(AutoConfigurationTestBase::initialize)
             .withInitializer(AutoConfigurationTestBase::initializeCustom)
-            .withInitializer(c -> registerConnectionDetails(c, FULL_OPTIONS))
             .run(context -> {
                 assertThatBeansPresent(context);
                 assertThatPgConnectionHasUrl(context, "r2dbc:pool:postgresql://localhost:5432/demo");
@@ -75,6 +76,26 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
     }
 
     @Test
+    void withUnresolvablePlaceholderInConnectionString() {
+        // The error must not contain values of other placeholders
+        assertWithTestConfig()
+            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql://app:${DB_PASSWORD}@${UNKNOWN_HOST}:5432/demo",
+                "DB_PASSWORD=secret")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .run(context -> assertThat(context)
+                .getFailure()
+                .hasStackTraceContaining("Could not resolve placeholder 'UNKNOWN_HOST' in value \"r2dbc:postgresql://app:${DB_PASSWORD}@${UNKNOWN_HOST}:5432/demo\""));
+    }
+
+    @Test
+    void withEscapedPlaceholderInConnectionString() {
+        assertWithTestConfig()
+            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql://app:\\${x}@localhost:5432/demo")
+            .withInitializer(AutoConfigurationTestBase::initialize)
+            .run(context -> assertThatPgConnectionHasUrl(context, "r2dbc:postgresql://app:${x}@localhost:5432/demo"));
+    }
+
+    @Test
     void withMissingCustomConnectionFactory() {
         assertWithTestConfig()
             .withPropertyValues("pg.index.health.test.connection-factory-bean-name=customConnectionFactory")
@@ -87,13 +108,13 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
 
     @Test
     void withConnectionFactoryAndFailoverConnectionString() {
-        // Hosts of a connection string to replicas cannot be primary: the error proves that the connection details are not used
-        assertWithTestConfig()
-            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql:failover://host-1:5432,host-2:5432/demo?targetServerType=secondary",
-                "spring.r2dbc.username=demo",
+        // The connection details are ignored because they contain several hosts.
+        // Hosts of a connection string to replicas cannot be primary
+        final String failoverUrl = "r2dbc:postgresql:failover://demo@host-1:5432,host-2:5432/demo?targetServerType=secondary";
+        assertWithSpringBootConnectionFactory()
+            .withPropertyValues("spring.r2dbc.url=" + failoverUrl,
                 "spring.r2dbc.password=secret")
-            .withInitializer(AutoConfigurationTestBase::initialize)
-            .withInitializer(c -> registerConnectionDetails(c, FULL_OPTIONS))
+            .withInitializer(c -> registerConnectionDetails(c, ConnectionFactoryOptions.parse(failoverUrl)))
             .run(context -> assertThat(context)
                 .getFailure()
                 .hasRootCauseInstanceOf(NoSuchElementException.class)
@@ -131,9 +152,9 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
     @Test
     void withCustomConnectionFactory() {
         assertWithTestConfig()
-            .withPropertyValues("custom.r2dbc.url=r2dbcs:postgresql://localhost:5432/demo",
+            .withPropertyValues("custom.r2dbc.databaseUrl=r2dbcs:postgresql://localhost:5432/demo",
                 "pg.index.health.test.connection-factory-bean-name=customConnectionFactory",
-                "pg.index.health.test.r2dbc-url-property-name=custom.r2dbc.url")
+                "pg.index.health.test.r2dbc-url-property-name=custom.r2dbc.databaseUrl")
             .withInitializer(AutoConfigurationTestBase::initializeCustom)
             .run(context -> {
                 assertThatBeansPresent(context);
@@ -196,11 +217,9 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
 
     @Test
     void withConnectionFactoryAndTestcontainersConnectionString() {
-        // Spring Boot creates connection details from the URL property: they contain no host for a Testcontainers URL
         assertWithTestConfig()
-            .withPropertyValues("spring.r2dbc.url=" + TESTCONTAINERS_URL)
+            .withPropertyValues("spring.r2dbc.url=r2dbc:tc:postgresql:///demo?TC_IMAGE_TAG=17")
             .withInitializer(AutoConfigurationTestBase::initialize)
-            .withInitializer(c -> registerConnectionDetails(c, ConnectionFactoryOptions.parse(TESTCONTAINERS_URL)))
             .run(context -> {
                 assertThatBeansPresent(context);
                 assertThatPgConnectionHasUrl(context, URL_FROM_DATABASE);
@@ -209,29 +228,52 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
 
     @Test
     void withConnectionDetails() {
-        assertWithTestConfig()
-            .withInitializer(AutoConfigurationTestBase::initialize)
+        // With @ServiceConnection the properties are not used: their hosts must not be connected to, and their placeholders may be unresolvable
+        // (except for spring.r2dbc.url: Spring Boot itself reads it)
+        assertWithSpringBootConnectionFactory()
+            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql:failover://host-1:5432,host-2:5432/demo",
+                "spring.r2dbc.username=${UNKNOWN_USER}",
+                "spring.r2dbc.password=${UNKNOWN_PASSWORD}")
             .withInitializer(c -> registerConnectionDetails(c, FULL_OPTIONS))
-            .run(context -> {
-                assertThatBeansPresent(context);
-                assertThatPgConnectionHasUrl(context, "r2dbc:postgresql://remote-host:6432/demo");
-            });
+            .run(context -> assertThatPgConnectionHasUrl(context, "r2dbc:postgresql://remote-host:6432/demo"));
+    }
+
+    @Test
+    void withConnectionDetailsAndConnectionFactoryOfApplication() {
+        // The application's own connection factory may connect to another database than the container with @ServiceConnection
+        assertWithSpringBootConnectionFactory()
+            .withUserConfiguration(ConnectionFactoryOfApplication.class)
+            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql://localhost:5432/demo")
+            .withInitializer(c -> registerConnectionDetails(c, FULL_OPTIONS))
+            .run(context -> assertThatPgConnectionHasUrl(context, "r2dbc:postgresql://localhost:5432/demo"));
+    }
+
+    @Test
+    void withConnectionDetailsCreatedFromProperties() {
+        // The URL property is used as is
+        final String r2dbcUrl = "r2dbcs:postgresql://replica:5432/demo?targetServerType=secondary";
+        assertWithSpringBootConnectionFactory()
+            .withPropertyValues("spring.r2dbc.url=" + r2dbcUrl)
+            .run(context -> assertThatPgConnectionHasUrl(context, r2dbcUrl));
+    }
+
+    @Test
+    void withConnectionDetailsCreatedFromPropertiesAndCustomConnectionString() {
+        // The configured URL property takes precedence over spring.r2dbc.url, from which Spring Boot creates the connection details
+        assertWithSpringBootConnectionFactory()
+            .withPropertyValues("spring.r2dbc.url=r2dbc:postgresql://spring-host:5432/demo",
+                "custom.r2dbc.url=r2dbc:postgresql://custom-host:5432/demo",
+                "pg.index.health.test.r2dbc-url-property-name=custom.r2dbc.url")
+            .run(context -> assertThatPgConnectionHasUrl(context, "r2dbc:postgresql://custom-host:5432/demo"));
     }
 
     @Test
     void withConnectionDetailsWithoutPortAndDatabase() {
-        final ConnectionFactoryOptions options = ConnectionFactoryOptions.builder()
-            .option(ConnectionFactoryOptions.DRIVER, "postgresql")
-            .option(ConnectionFactoryOptions.HOST, "remote-host")
-            .build();
-        assertWithTestConfig()
+        final ConnectionFactoryOptions options = ConnectionFactoryOptions.parse("r2dbc:postgresql://demo@remote-host");
+        assertWithSpringBootConnectionFactory()
             .withPropertyValues("spring.r2dbc.url=")
-            .withInitializer(AutoConfigurationTestBase::initialize)
             .withInitializer(c -> registerConnectionDetails(c, options))
-            .run(context -> {
-                assertThatBeansPresent(context);
-                assertThatPgConnectionHasUrl(context, "r2dbc:postgresql://remote-host");
-            });
+            .run(context -> assertThatPgConnectionHasUrl(context, "r2dbc:postgresql://remote-host"));
     }
 
     @Test
@@ -259,5 +301,14 @@ class DatabaseStructureHealthR2dbcAutoConfigurationTest extends AutoConfiguratio
         assertThat(annotation.afterName())
             .as("The checks need the PgConnection bean created by this autoconfiguration")
             .contains(DatabaseStructureHealthR2dbcAutoConfiguration.class.getName());
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class ConnectionFactoryOfApplication {
+
+        @Bean
+        ConnectionFactory connectionFactory() {
+            return ConnectionFactories.get(FULL_OPTIONS);
+        }
     }
 }
