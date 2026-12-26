@@ -51,6 +51,7 @@ New check:
 
 - 100% JaCoCo coverage (lines, branches, instructions) — add tests, never exclusions; 100% PiTest score in modules with the pitest plugin.
 - Checkstyle (199-char lines, copyright header from any existing file), PMD, SpotBugs, Forbidden APIs, ErrorProne + NullAway, ArchUnit — zero warnings.
+- **`//NOSONAR` is prohibited**, as are Sonar rule keys in `@SuppressWarnings` (`"java:S..."`): fix the cause; a false positive is marked in SonarCloud, not in the code.
 - Never remove argument validation to silence a linter in tests; exclude the pattern for `*Test` instead (e.g. in `config/spotbugs/exclude.xml`).
 - Production code is `@NullMarked` (via `package-info.java`) with JSpecify annotations; NullAway skips unmarked code and tests.
   A new production package must be exported in `module-info.java` and get a `package-info.java`.

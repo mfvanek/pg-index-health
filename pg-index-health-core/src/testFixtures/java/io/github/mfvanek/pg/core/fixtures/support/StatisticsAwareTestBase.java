@@ -139,7 +139,7 @@ public abstract class StatisticsAwareTestBase extends DatabaseAwareTestBase {
         try {
             // see PGSTAT_STAT_INTERVAL at https://github.com/postgres/postgres/blob/6b9501660c9384476ca9a04918f5cf94379e419e/src/backend/postmaster/pgstat.c#L78
             // see also https://github.com/postgres/postgres/blob/6cbed0ec791f3829d0e2092fd4c36d493ae75a50/src/backend/utils/activity/pgstat.c#L2
-            Thread.sleep(500L); //NOSONAR
+            Thread.sleep(500L);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

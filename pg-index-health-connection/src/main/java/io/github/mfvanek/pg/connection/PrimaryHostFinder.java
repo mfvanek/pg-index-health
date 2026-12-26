@@ -106,7 +106,8 @@ public final class PrimaryHostFinder {
         if (!PRIMARY_HOST_DETERMINER.isPrimary(pgConnection)) {
             return false;
         }
-        if (pgConnection.executeQuery(READ_ONLY_QUERY, Map.of(), row -> row.getBoolean(IS_READ_ONLY), QUERY_TIMEOUT).get(0)) {
+        final boolean readOnly = pgConnection.executeQuery(READ_ONLY_QUERY, Map.of(), row -> row.getBoolean(IS_READ_ONLY), QUERY_TIMEOUT).get(0);
+        if (readOnly) {
             readOnlyHosts.add(pgConnection.getHost());
             return false;
         }

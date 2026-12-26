@@ -229,7 +229,7 @@ public final class PostgreSqlClusterWrapper implements AutoCloseable {
         final DockerImageName dockerImage = DockerImageName.parse(dockerImageName)
             .withTag(postgresVersion);
         //noinspection resource
-        return new PostgresBitnamiRepmgrContainer(dockerImage, envVars) //NOSONAR
+        return new PostgresBitnamiRepmgrContainer(dockerImage, envVars)
             .withCreateContainerCmdModifier(cmd -> cmd.withName(alias))
             .withSharedMemorySize(MemoryUnit.MB.convertToBytes(768))
             .withTmpFs(Map.of(PostgreSqlClusterAliasHolder.TMPFS_MOUNT_POINT, "rw"))

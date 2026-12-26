@@ -47,7 +47,7 @@ public final class PostgreSqlContainerWrapper implements AutoCloseable, Postgres
     PostgreSqlContainerWrapper(final PostgresVersionHolder pgVersion,
                                final List<Map.Entry<String, String>> additionalParameters) {
         this.pgVersion = Objects.requireNonNull(pgVersion, "pgVersion cannot be null");
-        this.container = new PostgreSQLContainer(DockerImageName.parse("postgres") //NOSONAR
+        this.container = new PostgreSQLContainer(DockerImageName.parse("postgres")
             .withTag(pgVersion.getVersion()))
             .withSharedMemorySize(MemoryUnit.MB.convertToBytes(512))
             .withTmpFs(Map.of(pgVersion.getMountVolume(), "rw"))
