@@ -30,13 +30,13 @@ dependencies {
     testImplementation(libs.equalsverifier)
     testImplementation(libs.awaitility)
     testImplementation(libs.r2dbc.postgresql)
+    testImplementation(libs.reactor.test)
 }
 
 pitest {
     // Tests on a PostgreSQL cluster (PostgreSqlClusterWrapper) are too slow and heavy for mutation testing
     excludedTestClasses.set(
         setOf(
-            "io.github.mfvanek.pg.connection.r2dbc.HighAvailabilityPgConnectionWithR2dbcTest",
             "io.github.mfvanek.pg.connection.r2dbc.R2dbcPgConnectionOnClusterTest"
         )
     )

@@ -38,10 +38,6 @@ public abstract class DatabaseAwareTestBase {
         return POSTGRES.getDataSource();
     }
 
-    protected static int getPort() {
-        return POSTGRES.getPort();
-    }
-
     @NonNull
     protected static String getUrl() {
         return POSTGRES.getUrl();

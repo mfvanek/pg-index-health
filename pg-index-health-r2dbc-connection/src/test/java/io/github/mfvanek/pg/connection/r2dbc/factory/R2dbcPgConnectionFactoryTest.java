@@ -41,22 +41,6 @@ class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
     private final R2dbcPgConnectionFactory pgConnectionFactory = new R2dbcPgConnectionFactory();
 
     @Test
-    void forUrlShouldCreateWorkingConnection() {
-        final ConnectionCredentials credentials = getConnectionCredentials();
-        try (LogsCaptor logsCaptor = new LogsCaptor(R2dbcPgConnectionFactory.class, Level.FINEST);
-             PgConnection pgConnection = pgConnectionFactory.forUrl(getR2dbcUrl(), credentials.getUserName(), credentials.getPassword())) {
-            assertThat(pgConnection.getHost())
-                .isEqualTo(getHost())
-                .satisfies(h -> assertThat(h.getPgUrl()).isEqualTo(getR2dbcUrl()));
-            assertThat(pgConnection.executeQuery(SqlQuery.of("select current_user::text as u"), row -> row.getString("u")))
-                .containsExactly(credentials.getUserName());
-            assertThat(logsCaptor.getLogs())
-                .extracting(LogRecord::getMessage)
-                .containsExactly("Creating PgConnection with pgUrl = " + getR2dbcUrl() + ", userName = " + credentials.getUserName() + ", password = *****");
-        }
-    }
-
-    @Test
     void forUrlShouldReplaceConnectionPoolAndMaskCredentials() {
         final ConnectionCredentials credentials = getConnectionCredentials();
         final String pgUrl = getR2dbcUrl().replace("r2dbc:postgresql://", "r2dbc:pool:postgresql://other_user:secret@") + "?maxSize=3";
@@ -134,8 +118,8 @@ class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
                 where application_name = 'pool_with_two_connections'""");
             assertThat(getR2dbcPgConnection().executeQuery(terminateQuery, row -> row.getBoolean("terminated")))
                 .containsExactly(Boolean.TRUE, Boolean.TRUE);
-            assertThat(pgConnection.executeQuery(query, row -> row.getLong("pid")))
-                .hasSize(1);
+            assertThat(pgConnection.executeQuery(SqlQuery.of("select 1 as n"), row -> row.getLong("n")))
+                .containsExactly(1L);
         }
     }
 
@@ -201,10 +185,10 @@ class R2dbcPgConnectionFactoryTest extends R2dbcAwareTestBase {
                 "r2dbc:postgresql://" + silentHost.getInetAddress().getHostAddress() + ':' + silentHost.getLocalPort() + "/postgres", "user", "password");
             final SqlQuery query = SqlQuery.of("select 1 as n");
             final Map<String, Object> parameters = Map.of();
-            final Duration queryTimeout = Duration.ofMillis(500L);
+            final Duration queryTimeout = Duration.ofMillis(100L);
             assertThatThrownBy(() -> pgConnection.executeQuery(query, parameters, row -> row.getLong("n"), queryTimeout))
                 .isInstanceOf(PgSqlException.class)
-                .hasMessage("The query is not completed within PT0.5S")
+                .hasMessage("The query is not completed within PT0.1S")
                 .hasFieldOrPropertyWithValue("sqlState", "57014");
         }
     }

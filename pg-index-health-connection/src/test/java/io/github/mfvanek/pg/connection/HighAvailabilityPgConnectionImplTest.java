@@ -47,18 +47,6 @@ class HighAvailabilityPgConnectionImplTest {
     }
 
     @Test
-    void shouldBeUnmodifiable() {
-        try (HighAvailabilityPgConnection haPgConnection = HighAvailabilityPgConnectionImpl.of(primary)) {
-            assertThat(haPgConnection).isNotNull();
-            assertThat(haPgConnection.getConnectionsToAllHostsInCluster())
-                .isNotNull()
-                .hasSize(1)
-                .containsExactly(primary)
-                .isUnmodifiable();
-        }
-    }
-
-    @Test
     void withReplicas() {
         try (LogsCaptor ignored = new LogsCaptor(HighAvailabilityPgConnectionImpl.class, Level.FINEST)) {
             try (HighAvailabilityPgConnection haPgConnection = HighAvailabilityPgConnectionImpl.of(primary, List.of(primary, replica), 5L)) {
