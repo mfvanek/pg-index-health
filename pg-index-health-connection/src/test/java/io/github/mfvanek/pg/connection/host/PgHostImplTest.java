@@ -23,13 +23,6 @@ import static org.mockito.Mockito.when;
 class PgHostImplTest {
 
     @Test
-    void ofUrl() {
-        assertThatThrownBy(() -> PgHostImpl.ofUrl("jdbc:postgresql://host-4:6432,host-2:6432,host-3:6432,host-1:6432/db_name?ssl=true&sslmode=require"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("pgUrl couldn't contain multiple hosts");
-    }
-
-    @Test
     void ofUrlWithMultipleHosts() {
         assertThatThrownBy(() -> PgHostImpl.ofUrl("jdbc:postgresql://host-4:6432,host-2:6432,host-3:6432,host-1:6432/db_name?ssl=true&sslmode=require"))
             .isInstanceOf(IllegalArgumentException.class)
@@ -82,15 +75,6 @@ class PgHostImplTest {
         assertThatThrownBy(() -> PgHostImpl.ofUrl("jdbc:postgresql://localhost:65536"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("the port number must be in the range from 1024 to 65535");
-    }
-
-    @Test
-    void ofUncompletedUrl() {
-        final PgHost host = PgHostImpl.ofUrl("jdbc:postgresql://host-1:6432");
-        assertThat(host).isNotNull();
-        assertThat(host.getName()).isEqualTo("host-1");
-        assertThat(host.getPort()).isEqualTo(6432);
-        assertThat(host.getPgUrl()).isEqualTo("jdbc:postgresql://host-1:6432");
     }
 
     @Test

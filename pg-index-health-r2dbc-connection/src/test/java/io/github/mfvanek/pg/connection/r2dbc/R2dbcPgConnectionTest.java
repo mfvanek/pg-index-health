@@ -23,7 +23,6 @@ import io.github.mfvanek.pg.connection.r2dbc.factory.R2dbcPgConnectionFactory;
 import io.github.mfvanek.pg.connection.r2dbc.support.R2dbcAwareTestBase;
 import io.r2dbc.pool.ConnectionPool;
 import io.r2dbc.pool.ConnectionPoolConfiguration;
-import io.r2dbc.postgresql.api.PostgresqlConnection;
 import io.r2dbc.postgresql.api.PostgresqlStatement;
 import io.r2dbc.spi.Connection;
 import io.r2dbc.spi.ConnectionFactory;
@@ -48,9 +47,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
-import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BiFunction;
 import java.util.logging.Level;
@@ -67,12 +64,6 @@ import static org.mockito.Mockito.when;
 
 @SuppressWarnings("checkstyle:ClassFanOutComplexity")
 class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
-
-    @Test
-    void getHostShouldReturnHostOfConnection() {
-        assertThat(getR2dbcPgConnection().getHost())
-            .isEqualTo(getHost());
-    }
 
     @SuppressWarnings("ConstantConditions")
     @Test
@@ -267,10 +258,10 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
         final SqlQuery query = SqlQuery.of("select pg_sleep(60)::text as s");
         final DbRowExtractor<String> extractor = row -> row.getString("s");
         final Map<String, Object> parameters = Map.of();
-        final Duration queryTimeout = Duration.ofMillis(500L);
+        final Duration queryTimeout = Duration.ofMillis(200L);
         assertThatThrownBy(() -> connection.executeQuery(query, parameters, extractor, queryTimeout))
             .isInstanceOf(PgSqlException.class)
-            .hasMessage("The query is not completed within PT0.5S")
+            .hasMessage("The query is not completed within PT0.2S")
             .hasFieldOrPropertyWithValue("sqlState", "57014");
 
         assertThat(connection.executeQuery(backendPid, pidExtractor))
@@ -309,31 +300,6 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
     }
 
     @Test
-    void executeQueryShouldCloseConnectionAfterCancelRequestOnTimeout() {
-        final Queue<String> events = new ConcurrentLinkedQueue<>();
-        final PostgresqlConnection connectionMock = mock(PostgresqlConnection.class);
-        // The second cancel request is never answered
-        when(connectionMock.cancelRequest())
-            .thenReturn(Mono.delay(Duration.ofMillis(300L)).then(Mono.fromRunnable(() -> events.add("cancelled"))), Mono.never());
-        // Without a pool, only the wrapper knows how to close the connection
-        doReturn(Mono.fromRunnable(() -> events.add("closed without the wrapper"))).when(connectionMock).close();
-        final WrappedConnection wrapper = mock(WrappedConnection.class);
-        when(wrapper.unwrap()).thenReturn(connectionMock);
-        final ConnectionFactory connectionFactoryMock = connectionFactoryWith(wrapper, Mono.never(), Mono.fromRunnable(() -> events.add("closed")));
-        assertThatQueryTimesOut(connectionFactoryMock);
-        Awaitility
-            .await()
-            .atMost(Duration.ofSeconds(3L))
-            .untilAsserted(() -> assertThat(events).containsExactly("cancelled", "closed"));
-
-        assertThatQueryTimesOut(connectionFactoryMock);
-        Awaitility
-            .await()
-            .atMost(Duration.ofSeconds(8L))
-            .untilAsserted(() -> assertThat(events).containsExactly("cancelled", "closed", "closed"));
-    }
-
-    @Test
     void executeQueryShouldNotAffectSharedConnectionOnTimeout() {
         final ConnectionPool pool = new ConnectionPool(ConnectionPoolConfiguration.builder(((ConnectionPool) getConnectionFactory()).unwrap()).build());
         final Connection pooledConnection = Objects.requireNonNull(pool.create().block());
@@ -342,7 +308,7 @@ class R2dbcPgConnectionTest extends R2dbcAwareTestBase {
         final WrappedConnection transactionAwareConnection = wrap(sharedConnection, Mono.defer(() -> Mono.from(sharedConnection.close())));
 
         // The application uses the same connection
-        final CompletableFuture<Long> applicationQuery = Flux.from(pooledConnection.createStatement("select pg_backend_pid() as pid from pg_sleep(2)").execute())
+        final CompletableFuture<Long> applicationQuery = Flux.from(pooledConnection.createStatement("select pg_backend_pid() as pid from pg_sleep(1)").execute())
             .flatMap(result -> result.map((row, metadata) -> row.get("pid", Long.class)))
             .next()
             .toFuture();

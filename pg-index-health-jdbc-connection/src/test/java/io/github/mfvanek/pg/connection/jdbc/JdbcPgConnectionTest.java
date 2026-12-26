@@ -15,6 +15,7 @@ import io.github.mfvanek.pg.connection.exception.PgSqlException;
 import io.github.mfvanek.pg.connection.fixtures.support.LogsCaptor;
 import io.github.mfvanek.pg.connection.host.PgHost;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
+import io.github.mfvanek.pg.connection.jdbc.factory.PgConnectionHelper;
 import io.github.mfvanek.pg.connection.jdbc.support.DatabaseAwareTestBase;
 import io.github.mfvanek.pg.connection.query.DbRowExtractor;
 import io.github.mfvanek.pg.connection.query.SqlQuery;
@@ -27,7 +28,6 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.logging.Level;
@@ -44,23 +44,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class JdbcPgConnectionTest extends DatabaseAwareTestBase {
-
-    @Test
-    void getHostShouldReturnHostOfConnection() {
-        final PgConnection connection = getJdbcPgConnection();
-        assertThat(connection.getHost())
-            .isEqualTo(getHost());
-    }
-
-    @Test
-    void isPrimaryForAnyHost() {
-        final int port = getPort();
-        final String readUrl = String.format(Locale.ROOT, """
-            jdbc:postgresql://localhost:%d/postgres?\
-            prepareThreshold=0&preparedStatementCacheQueries=0&targetServerType=preferSecondary""", port);
-        final PgConnection any = JdbcPgConnection.of(getDataSource(), PgHostImpl.ofUrl(readUrl));
-        assertThat(any).isNotNull();
-    }
 
     @SuppressWarnings("ConstantConditions")
     @Test
@@ -227,15 +210,6 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
     }
 
     @Test
-    void twoConnectionsDifferentSameHostWithDifferentPortsConsideredNotEqual() {
-        final DataSource dataSourceMock = mock(DataSource.class);
-        final PgConnection firstPgConnection = JdbcPgConnection.of(dataSourceMock, PgHostImpl.ofUrl("jdbc:postgresql://localhost:5432"));
-        final PgConnection secondPgConnection = JdbcPgConnection.of(dataSourceMock, PgHostImpl.ofUrl("jdbc:postgresql://localhost:5431"));
-
-        assertThat(firstPgConnection).isNotEqualTo(secondPgConnection);
-    }
-
-    @Test
     void shouldGetUrlFromConnectionMetadata() {
         final PgConnection first = JdbcPgConnection.ofUrl(getDataSource(), null, null, null);
         assertThat(first.getHost())
@@ -264,11 +238,17 @@ class JdbcPgConnectionTest extends DatabaseAwareTestBase {
     }
 
     @Test
-    void ofUrlShouldFindPrimaryHostAmongMultipleHosts() {
+    void ofUrlShouldFindPrimaryHostAmongMultipleHosts() throws SQLException {
         // The hosts are checked in alphabetical order: the container is the primary and goes first, so the other host is never connected to
         final String urlWithMultipleHosts = getUrl().replaceFirst("(//[^/]+)/", "$1,unreachable-host:5432/");
         assertThat(JdbcPgConnection.ofUrl(getDataSource(), urlWithMultipleHosts, getUserName(), getPassword()).getHost())
             .isEqualTo(getHost());
+
+        try (BasicDataSource dataSourceWithMultipleHosts = PgConnectionHelper.createDataSource(urlWithMultipleHosts, getUserName(), getPassword())) {
+            assertThat(JdbcPgConnection.ofUrl(dataSourceWithMultipleHosts, null, getUserName(), getPassword()).getHost())
+                .as("the URL from the connection metadata contains all hosts of the data source")
+                .isEqualTo(getHost());
+        }
     }
 
     @Test

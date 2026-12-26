@@ -58,25 +58,6 @@ class HighAvailabilityPgConnectionFactoryImplTest {
     }
 
     @Test
-    void writeAndReadUrl() {
-        doAnswer(invocation -> {
-            final PgConnection connection = invocation.getArgument(0, PgConnection.class);
-            return "host-2".equals(connection.getHost().getName());
-        }).when(primaryHostDeterminer).isPrimary(any(PgConnection.class));
-        try (HighAvailabilityPgConnection haPgConnection = connectionFactory.ofUrls(
-            List.of("jdbc:postgresql://host-1:6432,host-2:6432/db_name?ssl=true&sslmode=require",
-                "jdbc:postgresql://host-2:6432,host-3:6432,host-4:6432/db_name?ssl=true&sslmode=require"),
-            "postgres", "postgres")) {
-            assertThat(haPgConnection)
-                .isNotNull()
-                .satisfies(c -> assertThat(c.getConnectionsToAllHostsInCluster())
-                    .hasSize(4)
-                    .isUnmodifiable());
-            checkPrimary(haPgConnection);
-        }
-    }
-
-    @Test
     void writeAndReadR2dbcUrls() {
         doAnswer(invocation -> {
             final PgConnection connection = invocation.getArgument(0, PgConnection.class);

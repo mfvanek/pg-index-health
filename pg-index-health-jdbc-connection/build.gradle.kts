@@ -32,12 +32,3 @@ dependencies {
 
     testFixturesImplementation(libs.jspecify)
 }
-
-pitest {
-    // Tests on a PostgreSQL cluster (PostgreSqlClusterWrapper) are too slow and heavy for mutation testing
-    excludedTestClasses.set(
-        setOf(
-            "io.github.mfvanek.pg.connection.jdbc.JdbcPgConnectionOnClusterTest"
-        )
-    )
-}

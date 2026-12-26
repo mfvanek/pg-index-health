@@ -13,6 +13,7 @@ package io.github.mfvanek.pg.connection;
 import io.github.mfvanek.pg.connection.fixtures.support.LogsCaptor;
 import io.github.mfvanek.pg.connection.host.PgHostImpl;
 import org.awaitility.Awaitility;
+import org.awaitility.core.ConditionFactory;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.stubbing.Answer;
@@ -28,9 +29,7 @@ import java.util.logging.LogRecord;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @Tag("fast")
@@ -45,52 +44,25 @@ class HighAvailabilityPgConnectionUnitTest {
         initMocks(secondConnectionMocks, false);
 
         final List<PgConnection> pgConnections = prepareConnections();
-        try (HighAvailabilityPgConnection haPgConnection = HighAvailabilityPgConnectionImpl.of(pgConnections.get(0), pgConnections, 400L)) {
+        try (HighAvailabilityPgConnection haPgConnection = HighAvailabilityPgConnectionImpl.of(pgConnections.get(0), pgConnections, 10L)) {
             assertThat(haPgConnection.getConnectionToPrimary())
                 .as("First connection is primary")
                 .isEqualTo(pgConnections.get(0))
                 .as("Second connection is not primary")
                 .isNotEqualTo(pgConnections.get(1));
-            Awaitility
-                .await()
-                .atMost(Duration.ofMillis(1000L))
-                .pollDelay(Duration.ofMillis(500L))
-                .until(() -> Boolean.TRUE);
+            waitForSeveralChecksOfPrimary();
 
             firstConnectionMocks.primary.set(false);
-            Awaitility
-                .await()
-                .atMost(Duration.ofMillis(1000L))
-                .pollDelay(Duration.ofMillis(500L))
-                .until(() -> Boolean.TRUE);
+            waitForSeveralChecksOfPrimary();
             assertThat(haPgConnection.getConnectionToPrimary())
                 .as("Without new primary first connection considered as primary")
                 .isEqualTo(pgConnections.get(0));
 
             secondConnectionMocks.primary.set(true);
-            Awaitility
-                .await()
-                .atMost(Duration.ofMillis(1000L))
-                .pollDelay(Duration.ofMillis(500L))
-                .until(() -> Boolean.TRUE);
-            assertThat(haPgConnection.getConnectionToPrimary())
-                .as("Second connection become new primary")
-                .isEqualTo(pgConnections.get(1));
-        }
-    }
-
-    @Test
-    void primaryUpdaterExpectedToExecuteTenTimes() {
-        initMocks(firstConnectionMocks, false);
-        initMocks(secondConnectionMocks, false);
-
-        final List<PgConnection> pgConnections = prepareConnections();
-        try (HighAvailabilityPgConnection ignored = HighAvailabilityPgConnectionImpl.of(pgConnections.get(0), pgConnections, 50L)) {
-            // The delay between executions is OS dependent, so wait for the tenth one instead of a fixed time
-            Awaitility
-                .await()
-                .atMost(Duration.ofSeconds(10L))
-                .untilAsserted(() -> verify(firstConnectionMocks.pgConnection, atLeast(10)).executeQuery(any(), any(), any(), any()));
+            await()
+                .untilAsserted(() -> assertThat(haPgConnection.getConnectionToPrimary())
+                    .as("Second connection become new primary")
+                    .isEqualTo(pgConnections.get(1)));
         }
     }
 
@@ -102,14 +74,10 @@ class HighAvailabilityPgConnectionUnitTest {
 
             final List<PgConnection> pgConnections = prepareConnections();
             try (HighAvailabilityPgConnection ignored = HighAvailabilityPgConnectionImpl.of(pgConnections.get(0), pgConnections, 10L)) {
-                Awaitility
-                    .await()
-                    .pollDelay(Duration.ofMillis(200)) // start delay compensation + OS dependent behavior
-                    .until(() -> Boolean.TRUE);
-
-                assertThat(logsCaptor.getLogs())
-                    .hasSizeGreaterThanOrEqualTo(10)
-                    .allMatch(l -> l.getMessage().contains("Exception during primary detection for host"));
+                await()
+                    .untilAsserted(() -> assertThat(logsCaptor.getLogs())
+                        .hasSizeGreaterThanOrEqualTo(10)
+                        .allMatch(l -> l.getMessage().contains("Exception during primary detection for host")));
             }
         }
     }
@@ -126,9 +94,7 @@ class HighAvailabilityPgConnectionUnitTest {
 
             final List<PgConnection> pgConnections = List.of(firstConnectionMocks.pgConnection, secondConnectionMocks.pgConnection);
             try (HighAvailabilityPgConnection ignored = HighAvailabilityPgConnectionImpl.of(pgConnections.get(0), pgConnections, 10L)) {
-                Awaitility
-                    .await()
-                    .atMost(Duration.ofSeconds(2L))
+                await()
                     .until(() -> !logsCaptor.getLogs().isEmpty());
 
                 assertThat(logsCaptor.getLogs())
@@ -158,9 +124,7 @@ class HighAvailabilityPgConnectionUnitTest {
             try (HighAvailabilityPgConnection ignored = HighAvailabilityPgConnectionImpl.of(pgConnections.get(0), pgConnections, 10L)) {
                 updaterThread.join();
             }
-            Awaitility
-                .await()
-                .atMost(Duration.ofSeconds(5L))
+            await()
                 .until(() -> !updaterThread.join().isAlive());
 
             assertThat(queriesCount)
@@ -170,10 +134,28 @@ class HighAvailabilityPgConnectionUnitTest {
         }
     }
 
+    // the time of a check is OS dependent, so its result is awaited instead of a fixed delay
+    private static ConditionFactory await() {
+        return Awaitility
+            .await()
+            .atMost(Duration.ofSeconds(10L))
+            .pollInterval(Duration.ofMillis(10L));
+    }
+
+    private void waitForSeveralChecksOfPrimary() {
+        final int firstChecks = firstConnectionMocks.checksCount.get();
+        final int secondChecks = secondConnectionMocks.checksCount.get();
+        await()
+            .until(() -> firstConnectionMocks.checksCount.get() >= firstChecks + 3 && secondConnectionMocks.checksCount.get() >= secondChecks + 3);
+    }
+
     private static void initMocks(final ConnectionMocks connectionMocks, final boolean primary) {
         connectionMocks.primary.set(primary);
         when(connectionMocks.pgConnection.executeQuery(any(), any(), any(), any()))
-            .thenAnswer(invocation -> List.of(connectionMocks.primary.get()));
+            .thenAnswer(invocation -> {
+                connectionMocks.checksCount.incrementAndGet();
+                return List.of(connectionMocks.primary.get());
+            });
     }
 
     private static void initMocksWithException(final ConnectionMocks connectionMocks) {
@@ -193,5 +175,6 @@ class HighAvailabilityPgConnectionUnitTest {
 
         private final PgConnection pgConnection = mock(PgConnection.class);
         private final AtomicBoolean primary = new AtomicBoolean();
+        private final AtomicInteger checksCount = new AtomicInteger();
     }
 }

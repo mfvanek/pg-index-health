@@ -53,31 +53,6 @@ class JdbcPgUrlParserTest {
     }
 
     @Test
-    void shouldRejectR2dbcUrls() {
-        assertThatThrownBy(() -> PARSER.extractHostNames("r2dbc:postgresql://host-1:6432/db_name"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("pgUrl has invalid format");
-        assertThatThrownBy(() -> PARSER.extractNameWithPortAndUrlForEachHost("r2dbc:postgresql://host-1:6432/db_name"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("pgUrl has invalid format");
-        assertThatThrownBy(() -> PARSER.isReplicaUrl("r2dbc:postgresql://host-1:6432/db_name"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("pgUrl has invalid format");
-        final Set<String> pgUrls = Set.of("jdbc:postgresql://host:5432/db1", "r2dbc:postgresql://host:6432/db1");
-        assertThatThrownBy(() -> JdbcPgUrlParser.buildCommonUrlToPrimary(pgUrls))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("pgUrl has invalid format");
-    }
-
-    @Test
-    void extractNamesAndUrlsForEachHostWithoutDatabase() {
-        assertThat(PARSER.extractNameWithPortAndUrlForEachHost("jdbc:postgresql://host-2:6432,host-1:6432"))
-            .containsExactly(
-                Map.entry("host-1:6432", "jdbc:postgresql://host-1:6432"),
-                Map.entry("host-2:6432", "jdbc:postgresql://host-2:6432"));
-    }
-
-    @Test
     void extractNamesAndUrlsForEachHost() {
         assertThat(PARSER.extractNameWithPortAndUrlForEachHost(
             "jdbc:postgresql://host-1:6432,host-2:6432,host-3:6432,host-4:6432/db_name?ssl=true&sslmode=require"))
@@ -88,37 +63,19 @@ class JdbcPgUrlParserTest {
                 Map.entry("host-3:6432", "jdbc:postgresql://host-3:6432/db_name?ssl=true&sslmode=require"),
                 Map.entry("host-4:6432", "jdbc:postgresql://host-4:6432/db_name?ssl=true&sslmode=require"))
             .isUnmodifiable();
-    }
-
-    @SuppressWarnings("ConstantConditions")
-    @Test
-    void extractNamesAndUrlsForEachHostWithInvalidUrl() {
-        assertThatThrownBy(() -> PARSER.extractNameWithPortAndUrlForEachHost(null))
-            .isInstanceOf(NullPointerException.class)
-            .hasMessage("pgUrl cannot be null");
-        assertThatThrownBy(() -> PARSER.extractNameWithPortAndUrlForEachHost(""))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("pgUrl cannot be blank");
-        assertThatThrownBy(() -> PARSER.extractNameWithPortAndUrlForEachHost("host-name:5432"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("pgUrl has invalid format");
-    }
-
-    @Test
-    void extractNamesAndUrlsForDeprecatedMaster() {
-        assertThat(PARSER.extractNameWithPortAndUrlForEachHost(
-            "jdbc:postgresql://host-1:6432,host-2:6432,host-3:6432,host-4:6432/db_name?targetServerType=master&ssl=true&prepareThreshold=0&preparedStatementCacheQueries=0&sslmode=require"))
-            .hasSize(4)
-            .containsExactlyInAnyOrder(
-                Map.entry("host-1:6432", "jdbc:postgresql://host-1:6432/db_name?targetServerType=any&ssl=true&prepareThreshold=0&preparedStatementCacheQueries=0&sslmode=require"),
-                Map.entry("host-2:6432", "jdbc:postgresql://host-2:6432/db_name?targetServerType=any&ssl=true&prepareThreshold=0&preparedStatementCacheQueries=0&sslmode=require"),
-                Map.entry("host-3:6432", "jdbc:postgresql://host-3:6432/db_name?targetServerType=any&ssl=true&prepareThreshold=0&preparedStatementCacheQueries=0&sslmode=require"),
-                Map.entry("host-4:6432", "jdbc:postgresql://host-4:6432/db_name?targetServerType=any&ssl=true&prepareThreshold=0&preparedStatementCacheQueries=0&sslmode=require"))
-            .isUnmodifiable();
+        assertThat(PARSER.extractNameWithPortAndUrlForEachHost("jdbc:postgresql://host-2:6432,host-1:6432"))
+            .containsExactly(
+                Map.entry("host-1:6432", "jdbc:postgresql://host-1:6432"),
+                Map.entry("host-2:6432", "jdbc:postgresql://host-2:6432"));
     }
 
     @Test
     void extractNamesAndUrlsForPrimary() {
+        // the deprecated name of the primary
+        assertThat(PARSER.extractNameWithPortAndUrlForEachHost("jdbc:postgresql://host-1:6432,host-2:6432/db_name?targetServerType=master&ssl=true"))
+            .containsExactly(
+                Map.entry("host-1:6432", "jdbc:postgresql://host-1:6432/db_name?targetServerType=any&ssl=true"),
+                Map.entry("host-2:6432", "jdbc:postgresql://host-2:6432/db_name?targetServerType=any&ssl=true"));
         assertThat(PARSER.extractNameWithPortAndUrlForEachHost(
             "jdbc:postgresql://host-1:6432,host-2:6432,host-3:6432,host-4:6432/db_name?targetServerType=primary&ssl=true&prepareThreshold=0&preparedStatementCacheQueries=0&sslmode=require"))
             .hasSize(4)
@@ -136,13 +93,9 @@ class JdbcPgUrlParserTest {
             .hasSize(4)
             .containsExactly(Map.entry("host-1", 6432), Map.entry("host-2", 6432), Map.entry("host-3", 6432), Map.entry("host-4", 6432))
             .isUnmodifiable();
-    }
-
-    @Test
-    void extractHostNamesWithIncompleteUrl() {
-        assertThat(PARSER.extractHostNames("jdbc:postgresql://host-1:6432,host-2:6432,host-3:6432,host-4:6432"))
-            .hasSize(4)
-            .containsExactly(Map.entry("host-1", 6432), Map.entry("host-2", 6432), Map.entry("host-3", 6432), Map.entry("host-4", 6432))
+        // without a database and with duplicates
+        assertThat(PARSER.extractHostNames("jdbc:postgresql://host-1:6432,host-1:6432,host-1:6432,host-2:6432"))
+            .containsExactly(Map.entry("host-1", 6432), Map.entry("host-2", 6432))
             .isUnmodifiable();
     }
 
@@ -155,25 +108,13 @@ class JdbcPgUrlParserTest {
     }
 
     @Test
-    void extractHostNamesWithDuplicatesInUrl() {
-        assertThat(PARSER.extractHostNames("jdbc:postgresql://host-1:6432,host-1:6432,host-1:6432,host-2:6432"))
-            .hasSize(2)
-            .containsExactly(Map.entry("host-1", 6432), Map.entry("host-2", 6432))
-            .isUnmodifiable();
-    }
-
-    @Test
-    void extractHostNamesWithoutHosts() {
+    void shouldRejectInvalidHosts() {
         assertThatThrownBy(() -> PARSER.extractHostNames("jdbc:postgresql://"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl must contain at least one host");
         assertThatThrownBy(() -> PARSER.extractHostNames("jdbc:postgresql:///db_name"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl must contain at least one host");
-    }
-
-    @Test
-    void extractHostNamesWithInvalidHosts() {
         assertThatThrownBy(() -> PARSER.extractHostNames("jdbc:postgresql://host-1:6432,,host-2:6432/db_name"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl cannot contain an empty host");
@@ -251,7 +192,7 @@ class JdbcPgUrlParserTest {
 
     @SuppressWarnings("ConstantConditions")
     @Test
-    void extractHostNamesWithInvalidUrl() {
+    void shouldRejectInvalidUrls() {
         assertThatThrownBy(() -> PARSER.extractHostNames(null))
             .isInstanceOf(NullPointerException.class)
             .hasMessage("pgUrl cannot be null");
@@ -262,6 +203,35 @@ class JdbcPgUrlParserTest {
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl has invalid format");
         assertThatThrownBy(() -> PARSER.extractHostNames("jdbc:postgresql:/"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl has invalid format");
+        assertThatThrownBy(() -> PARSER.extractHostNames("r2dbc:postgresql://host-1:6432/db_name"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl has invalid format");
+
+        assertThatThrownBy(() -> PARSER.extractNameWithPortAndUrlForEachHost(null))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("pgUrl cannot be null");
+        assertThatThrownBy(() -> PARSER.extractNameWithPortAndUrlForEachHost(""))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl cannot be blank");
+        assertThatThrownBy(() -> PARSER.extractNameWithPortAndUrlForEachHost("host-name:5432"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl has invalid format");
+        assertThatThrownBy(() -> PARSER.extractNameWithPortAndUrlForEachHost("r2dbc:postgresql://host-1:6432/db_name"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl has invalid format");
+
+        assertThatThrownBy(() -> PARSER.isReplicaUrl(null))
+            .isInstanceOf(NullPointerException.class)
+            .hasMessage("pgUrl cannot be null");
+        assertThatThrownBy(() -> PARSER.isReplicaUrl(""))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl cannot be blank");
+        assertThatThrownBy(() -> PARSER.isReplicaUrl("host-name:5432"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl has invalid format");
+        assertThatThrownBy(() -> PARSER.isReplicaUrl("r2dbc:postgresql://host-1:6432/db_name"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrl has invalid format");
     }
@@ -277,20 +247,6 @@ class JdbcPgUrlParserTest {
             "jdbc:postgresql://host-1:6432/db_name?targetServerType=preferSecondary&ssl=true&prepareThreshold=0&preparedStatementCacheQueries=0&sslmode=require")).isFalse();
         assertThat(PARSER.isReplicaUrl("jdbc:postgresql://host-1:6432/db_name?targetServerType=slave&ssl=true&prepareThreshold=0&preparedStatementCacheQueries=0&sslmode=require")).isTrue();
         assertThat(PARSER.isReplicaUrl("jdbc:postgresql://host-1:6432/db_name?targetServerType=secondary&ssl=true&prepareThreshold=0&preparedStatementCacheQueries=0&sslmode=require")).isTrue();
-    }
-
-    @SuppressWarnings("ConstantConditions")
-    @Test
-    void isReplicaUrlWithInvalidUrl() {
-        assertThatThrownBy(() -> PARSER.isReplicaUrl(null))
-            .isInstanceOf(NullPointerException.class)
-            .hasMessage("pgUrl cannot be null");
-        assertThatThrownBy(() -> PARSER.isReplicaUrl(""))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("pgUrl cannot be blank");
-        assertThatThrownBy(() -> PARSER.isReplicaUrl("host-name:5432"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("pgUrl has invalid format");
     }
 
     @Test
@@ -333,13 +289,10 @@ class JdbcPgUrlParserTest {
     }
 
     @Test
-    void buildCommonUrlToPrimaryWithTwoUrls() {
+    void buildCommonUrlToPrimary() {
         assertThat(JdbcPgUrlParser.buildCommonUrlToPrimary("jdbc:postgresql://host:5432/db1", "jdbc:postgresql://host:6432/db1"))
             .isEqualTo("jdbc:postgresql://host:5432,host:6432/db1?connectTimeout=1&hostRecheckSeconds=2&socketTimeout=600&targetServerType=primary");
-    }
 
-    @Test
-    void buildCommonUrlToPrimaryWithSeveralUrls() {
         assertThat(JdbcPgUrlParser.buildCommonUrlToPrimary(Set.of("jdbc:postgresql://host2:5432/db1", "jdbc:postgresql://host:5432/db1", "jdbc:postgresql://host:6432/db1")))
             .isEqualTo("jdbc:postgresql://host2:5432,host:5432,host:6432/db1?connectTimeout=1&hostRecheckSeconds=2&socketTimeout=600&targetServerType=primary");
 
@@ -360,6 +313,10 @@ class JdbcPgUrlParserTest {
         assertThatThrownBy(() -> JdbcPgUrlParser.buildCommonUrlToPrimary(emptyUrls))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("pgUrls cannot be empty");
+        final Set<String> mixedUrls = Set.of("jdbc:postgresql://host:5432/db1", "r2dbc:postgresql://host:6432/db1");
+        assertThatThrownBy(() -> JdbcPgUrlParser.buildCommonUrlToPrimary(mixedUrls))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("pgUrl has invalid format");
         assertThatThrownBy(() -> JdbcPgUrlParser.buildCommonUrlToPrimary("jdbc:postgresql://host:5432", "jdbc:postgresql://host:6432"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageStartingWith("pgUrls contains a connection string without a database name: jdbc:postgresql://host:");
